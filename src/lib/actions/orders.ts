@@ -58,7 +58,7 @@ export async function updateOrderStatus(orderId: string, status: OrderStatus) {
       RECIBIDO: [],
       CONFIRMADO: [],
       PROCESANDO: ['DESPACHADO'],
-      DESPACHADO: [],
+      DESPACHADO: ['ENTREGADO'],
       ENTREGADO: [],
       CANCELADO: [],
       RECHAZADO: [],
