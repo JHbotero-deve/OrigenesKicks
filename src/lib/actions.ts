@@ -339,6 +339,15 @@ export async function updateShippingStatus(
       if (!allowedTransitions[envio.status]?.includes(status)) {
         throw new Error("Cambio de estado del envío no permitido.");
       }
+      if (status === "EN_RUTA" && envio.status === "PENDIENTE" && envio.pedido.status !== "DESPACHADO") {
+        throw new Error("El pedido debe estar despachado antes de iniciar la ruta.");
+      }
+      if (status === "EN_RUTA" && envio.status === "FALLIDO" && envio.pedido.status !== "RECHAZADO") {
+        throw new Error("El pedido no está en estado de reintento.");
+      }
+      if (["ENTREGADO", "FALLIDO", "RETORNADO"].includes(status) && envio.pedido.status !== "DESPACHADO" && !(status === "RETORNADO" && envio.pedido.status === "RECHAZADO")) {
+        throw new Error("El estado del pedido no permite cerrar esta entrega.");
+      }
 
       if (status === envio.status) return;
 

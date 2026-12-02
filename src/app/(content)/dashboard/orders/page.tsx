@@ -97,7 +97,7 @@ export default async function OrdersPage() {
                   )}
 
                   {isStaff && order.envio && (
-                    (["CONFIRMADO", "PROCESANDO", "DESPACHADO"].includes(order.status) || (order.status === "RECHAZADO" && order.envio.status === "FALLIDO")) && (
+                    (order.status === "DESPACHADO" || (order.status === "RECHAZADO" && order.envio.status === "FALLIDO")) && (
                       <ShippingStatusController shippingId={order.envio.id} currentStatus={order.envio.status} />
                     )
                   )}
