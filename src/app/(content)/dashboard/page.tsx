@@ -134,7 +134,7 @@ export default async function DashboardPage() {
   const months = Array.from({ length: 12 }, (_, index) => startOfBogotaMonthOffset(now, index - 11));
   const chart = months.map((date, index) => {
     const end = startOfBogotaMonthOffset(now, index - 10);
-    return { label: month(date), value: activeOrders.filter((order) => order.createdAt >= date && order.createdAt < end).reduce((sum, order) => sum + Number(order.totalAmount || 0), 0) };
+    return { label: month(date), value: salesOrders.filter((order) => order.createdAt >= date && order.createdAt < end).reduce((sum, order) => sum + Number(order.totalAmount || 0), 0) };
   });
   const maxChart = Math.max(...chart.map((item) => item.value), 1);
 
@@ -151,7 +151,7 @@ export default async function DashboardPage() {
   const topProducts = [...products.values()].sort((a, b) => b.revenue - a.revenue).slice(0, 4);
 
   const channels = new Map<string, number>();
-  for (const order of currentOrders) {
+  for (const order of currentSalesOrders) {
     const channel = order.paymentMethod || "Otros";
     channels.set(channel, (channels.get(channel) || 0) + Number(order.totalAmount || 0));
   }
