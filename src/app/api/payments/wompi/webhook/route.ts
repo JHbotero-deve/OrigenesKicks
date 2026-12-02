@@ -68,7 +68,7 @@ export async function POST(request: Request) {
 
   const order = await prisma.pedido.findUnique({
     where: { paymentReference: reference },
-    select: { id: true, totalAmount: true, paymentProvider: true },
+    select: { id: true, totalAmount: true, paymentProvider: true, status: true, expiresAt: true, notes: true },
   });
 
   if (!order || order.paymentProvider !== "WOMPI") {
@@ -85,12 +85,24 @@ export async function POST(request: Request) {
 
   try {
     if (status === "APPROVED") {
+      const reservationExpired = order.expiresAt !== null && order.expiresAt <= new Date();
+      if (order.status !== "RECIBIDO" || reservationExpired) {
+        await prisma.pedido.update({
+          where: { id: order.id },
+          data: {
+            paymentStatus: "APPROVED",
+            paymentTransactionId: transaction.id,
+            notes: [order.notes, "ATENCIÓN: Wompi aprobó el pago cuando el pedido ya estaba cerrado o vencido. Requiere conciliación manual."].filter(Boolean).join("\\n"),
+          },
+        });
+        return NextResponse.json({ received: true, reconciliationRequired: true });
+      }
       await prisma.$transaction(async (tx) => {
         await tx.pedido.update({
           where: { id: order.id },
           data: {
             paymentStatus: "APPROVED",
-            paymentTransactionId: transaction.id || null,
+            paymentTransactionId: transaction.id,
           },
         });
         await confirmOrderAsSale(tx, order.id, null);
