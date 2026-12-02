@@ -9,12 +9,13 @@ const StaffSchema = z.object({
   email: z.string().trim().email().transform((value) => value.toLowerCase()),
   password: z.string().min(8).max(128),
   role: z.enum(['SELLER', 'DELIVERY', 'ADMIN']),
+  workStoreId: z.string().trim().min(1).max(128),
 });
 
 /**
  * Crear una cuenta de trabajador o administrador.
  *
- * Restringido a OWNER y ADMIN. Un ADMIN puede crear SELLER/DELIVERY/ADMIN,
+ * Restringido a OWNER y ADMIN. Un ADMIN puede crear SELLER/DELIVERY,
  * pero el rol OWNER nunca se puede asignar por esta vía (solo se crea
  * manualmente en la base de datos por quien administra el proyecto).
  */
@@ -30,11 +31,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Datos inválidos' }, { status: 400 });
   }
 
-  const { name, email, password, role } = parsed.data;
+  const { name, email, password, role, workStoreId } = parsed.data;
 
   if (dbUser.role === 'ADMIN' && role === 'ADMIN') {
     return NextResponse.json({ error: 'Un ADMIN no puede crear otro ADMIN.' }, { status: 403 });
   }
+  if (dbUser.role === 'ADMIN' && (!dbUser.workStoreId || workStoreId !== dbUser.workStoreId)) {
+    return NextResponse.json({ error: 'Solo puedes crear personal para tu tienda asignada.' }, { status: 403 });
+  }
+  const store = await prisma.store.findFirst({ where: { id: workStoreId, active: true }, select: { id: true } });
+  if (!store) return NextResponse.json({ error: 'La tienda seleccionada no existe o está inactiva.' }, { status: 400 });
 
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) {
@@ -54,7 +60,7 @@ export async function POST(request: Request) {
 
   try {
     await prisma.user.create({
-      data: { id: created.user.id, email, name, password: '', role },
+      data: { id: created.user.id, email, name, password: '', role, workStoreId },
     });
   } catch {
     await supabase.auth.admin.deleteUser(created.user.id).catch(() => {});
@@ -68,13 +74,15 @@ export async function POST(request: Request) {
  * Lista el personal existente (para la pantalla de gestión de usuarios).
  */
 export async function GET() {
-  const { ok } = await requireRole(['OWNER', 'ADMIN']);
-  if (!ok) {
+  const auth = await requireRole(['OWNER', 'ADMIN']);
+  if (!auth.ok || !auth.dbUser) {
     return NextResponse.json({ error: 'No autorizado' }, { status: 403 });
   }
 
   const staff = await prisma.user.findMany({
-    where: { role: { in: ['SELLER', 'DELIVERY', 'ADMIN', 'OWNER'] } },
+    where: auth.dbUser.role === 'OWNER'
+      ? { role: { in: ['SELLER', 'DELIVERY', 'ADMIN', 'OWNER'] } }
+      : { role: { in: ['SELLER', 'DELIVERY', 'ADMIN'] }, workStoreId: auth.dbUser.workStoreId ?? '__NO_STORE__' },
     select: { id: true, name: true, email: true, role: true, createdAt: true },
     orderBy: { createdAt: 'desc' },
   });
