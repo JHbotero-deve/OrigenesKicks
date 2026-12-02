@@ -285,5 +285,7 @@ model AdminAccessLog {
   userAgent String?  @map("user_agent")
   createdAt DateTime @default(now())
 
+  @@index([createdAt])
+  @@index([userId])
   @@map("admin_access_logs")
 }

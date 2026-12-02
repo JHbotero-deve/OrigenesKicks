@@ -2,21 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, Boxes, ChevronRight, CircleDot, LayoutDashboard, Menu, Package, ShoppingBag, Users, X } from "lucide-react";
+import { BarChart3, Boxes, ChevronRight, CircleDot, LayoutDashboard, Menu, Package, ShoppingBag, ShieldCheck, Users, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useState } from "react";
 import type { Role } from "@prisma/client";
 
-type AdminSidebarProps = {
-  role: Role;
-  userName: string;
-};
-
-type NavItem = {
-  name: string;
-  href: string;
-  icon: LucideIcon;
-};
+type AdminSidebarProps = { role: Role; userName: string };
+type NavItem = { name: string; href: string; icon: LucideIcon };
 
 export const AdminSidebar = ({ role, userName }: AdminSidebarProps) => {
   const pathname = usePathname();
@@ -32,7 +24,10 @@ export const AdminSidebar = ({ role, userName }: AdminSidebarProps) => {
 
   const gestion: NavItem[] = [
     { name: "Inventario", href: "/dashboard/inventory", icon: Boxes },
-    ...(isOwner ? [{ name: "Analítica", href: "/dashboard/reports", icon: BarChart3 }] : []),
+    ...(isOwner ? [
+      { name: "Analítica", href: "/dashboard/reports", icon: BarChart3 },
+      { name: "Auditoría", href: "/dashboard/audit", icon: ShieldCheck },
+    ] : []),
   ];
 
   const nav = (items: NavItem[]) => items.map((item) => {
