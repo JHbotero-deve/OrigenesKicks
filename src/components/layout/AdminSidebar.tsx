@@ -26,7 +26,7 @@ export const AdminSidebar = ({ role, userName }: AdminSidebarProps) => {
   const principal: NavItem[] = [
     { name: "Resumen", href: "/dashboard", icon: LayoutDashboard },
     { name: "Pedidos", href: "/dashboard/orders", icon: ShoppingBag },
-    { name: "Productos", href: "/dashboard/products", icon: HeadphonesIcon },
+    { name: "Productos", href: "/dashboard/products", icon: Package },
     { name: "Clientes", href: "/dashboard/admin/users", icon: Users },
   ];
 
@@ -87,7 +87,3 @@ export const AdminSidebar = ({ role, userName }: AdminSidebarProps) => {
     </>
   );
 };
-
-function HeadphonesIcon({ size = 24, strokeWidth = 2, className = "" }: { size?: number; strokeWidth?: number; className?: string }) {
-  return <Package size={size} strokeWidth={strokeWidth} className={className} />;
-}
