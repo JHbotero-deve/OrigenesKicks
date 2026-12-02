@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BarChart3, Boxes, ChevronRight, CircleDot, LayoutDashboard, Menu, Package, ShoppingBag, Users, X } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { useState } from "react";
 import type { Role } from "@prisma/client";
 
@@ -11,24 +12,30 @@ type AdminSidebarProps = {
   userName: string;
 };
 
+type NavItem = {
+  name: string;
+  href: string;
+  icon: LucideIcon;
+};
+
 export const AdminSidebar = ({ role, userName }: AdminSidebarProps) => {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const isOwner = role === "OWNER";
 
-  const principal = [
+  const principal: NavItem[] = [
     { name: "Resumen", href: "/dashboard", icon: LayoutDashboard },
     { name: "Pedidos", href: "/dashboard/orders", icon: ShoppingBag },
     { name: "Productos", href: "/dashboard/products", icon: HeadphonesIcon },
     { name: "Clientes", href: "/dashboard/admin/users", icon: Users },
   ];
 
-  const gestion = [
+  const gestion: NavItem[] = [
     { name: "Inventario", href: "/dashboard/inventory", icon: Boxes },
     ...(isOwner ? [{ name: "Analítica", href: "/dashboard/reports", icon: BarChart3 }] : []),
   ];
 
-  const nav = (items: typeof principal) => items.map((item) => {
+  const nav = (items: NavItem[]) => items.map((item) => {
     const Icon = item.icon;
     const active = pathname === item.href;
     return (
