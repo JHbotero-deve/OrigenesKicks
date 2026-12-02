@@ -2,6 +2,7 @@
 
 import prisma from '@/lib/db';
 import { requireRole, ROLES_APPROVE_ORDERS, ROLES_OWNER_ONLY } from '@/lib/auth-guard';
+import { startOfBogotaDay, startOfNextBogotaDay } from '@/lib/date';
 
 export async function calculateDailyTotals(storeId?: string) {
   const auth = await requireRole(ROLES_APPROVE_ORDERS);
@@ -10,13 +11,12 @@ export async function calculateDailyTotals(storeId?: string) {
   }
 
   const user = auth.dbUser;
-  const effectiveStoreId =
-    user.role === 'OWNER' || user.role === 'ADMIN'
-      ? storeId
-      : user.workStoreId;
-
-  const today = startOfToday();
-  const tomorrow = startOfTomorrow();
+  if (user.role !== 'OWNER' && (!user.workStoreId || (storeId && storeId !== user.workStoreId))) {
+    return { totalSales: 0, totalOrders: 0 };
+  }
+  const effectiveStoreId = user.role === 'OWNER' ? storeId : user.workStoreId;
+  const today = startOfBogotaDay();
+  const tomorrow = startOfNextBogotaDay();
 
   const orders = await prisma.pedido.aggregate({
     where: {
@@ -73,7 +73,7 @@ export async function performDailyClosing(data: {
     where: {
       storeId: data.storeId,
       status: 'RECIBIDO',
-      createdAt: { gte: startOfToday(), lt: startOfTomorrow() },
+      createdAt: { gte: startOfBogotaDay(), lt: startOfNextBogotaDay() },
     },
   });
 
@@ -174,16 +174,4 @@ export async function getInventoryLossReport(startDate: Date, endDate: Date, sto
       totalUnitsMoved: report.reduce((sum, item) => sum + item.quantity, 0),
     },
   };
-}
-
-function startOfToday() {
-  const date = new Date();
-  date.setHours(0, 0, 0, 0);
-  return date;
-}
-
-function startOfTomorrow() {
-  const date = startOfToday();
-  date.setDate(date.getDate() + 1);
-  return date;
 }

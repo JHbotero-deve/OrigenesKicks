@@ -4,6 +4,7 @@ import prisma from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { requireRole, ROLES_DISPATCH } from '@/lib/auth-guard';
 import { confirmOrderAsSale } from '@/lib/order-confirmation';
+import { startOfBogotaDay, startOfNextBogotaDay } from '@/lib/date';
 
 type OrderStatus = 'CONFIRMADO' | 'PROCESANDO' | 'DESPACHADO' | 'ENTREGADO' | 'CANCELADO';
 
@@ -38,7 +39,7 @@ export async function updateOrderStatus(orderId: string, status: OrderStatus) {
     }
 
     const user = auth.dbUser;
-    if (user.role !== 'OWNER' && user.role !== 'ADMIN' && order.storeId !== user.workStoreId) {
+    if (user.role !== 'OWNER' && order.storeId !== user.workStoreId) {
       return { success: false, error: 'No tienes acceso a este pedido' };
     }
 
@@ -179,15 +180,13 @@ export async function getTodaysOrders(storeId?: string): Promise<StoreOrder[]> {
   }
 
   const user = auth.dbUser;
-  const effectiveStoreId =
-    user.role === 'OWNER' || user.role === 'ADMIN'
-      ? storeId
-      : user.workStoreId;
+  if (user.role !== 'OWNER' && (!user.workStoreId || (storeId && storeId !== user.workStoreId))) return [];
+  const effectiveStoreId = user.role === 'OWNER' ? storeId : user.workStoreId;
 
   const orders = await prisma.pedido.findMany({
     where: {
       ...(effectiveStoreId ? { storeId: effectiveStoreId } : {}),
-      createdAt: { gte: startOfToday(), lt: startOfTomorrow() },
+      createdAt: { gte: startOfBogotaDay(), lt: startOfNextBogotaDay() },
     },
     select: {
       id: true,
