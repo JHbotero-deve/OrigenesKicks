@@ -47,7 +47,7 @@ export default async function InventoryLogsPage() {
               <tr><td colSpan={6} className="p-10 text-center text-gray-500">No hay movimientos registrados.</td></tr>
             ) : logs.map((log) => (
               <tr key={log.id} className="transition-colors hover:bg-gray-50">
-                <td className="p-4 text-[11px] font-bold text-gray-500">{new Date(log.createdAt).toLocaleString("es-CO")}</td>
+                <td className="p-4 text-[11px] font-bold text-gray-500">{new Date(log.createdAt).toLocaleString("es-CO", { timeZone: "America/Bogota" })}</td>
                 <td className="p-4"><p className="text-xs font-black uppercase italic">{log.performedBy?.name || "Usuario sin nombre"}</p><p className="text-[9px] text-gray-400">{log.performedBy?.email || "—"} ({log.performedBy?.role || "—"})</p></td>
                 <td className="p-4 text-[9px] font-black uppercase">{log.changeType}</td>
                 <td className="p-4"><p className="text-xs font-bold text-gray-800">{log.variant.product.name}</p><p className="text-[9px] uppercase text-gray-400">Talla: {log.variant.size || "—"} | Color: {log.variant.color || "—"}</p></td>

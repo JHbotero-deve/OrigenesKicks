@@ -62,7 +62,7 @@ export default async function AuditLogsPage() {
                 const isForbidden = log.status === "FORBIDDEN";
                 return (
                   <tr key={log.id} className="hover:bg-white/[0.02] transition-colors">
-                    <td className="px-6 py-4 text-gray-300 font-mono whitespace-nowrap">{new Date(log.createdAt).toLocaleString("es-CO", { dateStyle: "short", timeStyle: "medium" })}</td>
+                    <td className="px-6 py-4 text-gray-300 font-mono whitespace-nowrap">{new Date(log.createdAt).toLocaleString("es-CO", { timeZone: "America/Bogota", dateStyle: "short", timeStyle: "medium" })}</td>
                     <td className="px-6 py-4"><div className="font-bold text-white">{log.name || "Sin nombre"}</div><div className="text-[10px] text-gray-400">{log.email}</div></td>
                     <td className="px-6 py-4"><span className="inline-block px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider bg-gray-800 text-gray-200">{log.role}</span></td>
                     <td className="px-6 py-4">
