@@ -99,7 +99,7 @@ export default async function DashboardPage() {
       },
     }),
     prisma.variant.findMany({
-      where: { active: true, ...(storeId ? { storeId } : {}) },
+      where: { active: true, ...storeScope },
       select: { id: true, sku: true, stock: true, product: { select: { name: true } } },
     }),
     prisma.user.findMany({
