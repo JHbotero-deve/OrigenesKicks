@@ -1,7 +1,9 @@
 import { getInventoryLossReport } from '@/lib/actions/finance';
+import { startOfBogotaMonth, startOfNextBogotaMonth } from '@/lib/date';
 
 function formatDate(value: Date | string) {
   return new Intl.DateTimeFormat('es-CO', {
+    timeZone: 'America/Bogota',
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -18,8 +20,8 @@ function formatMoney(value: unknown) {
 
 export default async function InventoryReportsPage() {
   const now = new Date();
-  const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-  const lastDayOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+  const firstDayOfMonth = startOfBogotaMonth(now);
+  const lastDayOfMonth = startOfNextBogotaMonth(now);
 
   const { summary, details } = await getInventoryLossReport(firstDayOfMonth, lastDayOfMonth);
 
@@ -31,7 +33,7 @@ export default async function InventoryReportsPage() {
           <p className='text-gray-500'>Movimientos de stock que no son ventas (daños, robos y ajustes)</p>
         </div>
         <div className='bg-white p-2 rounded-lg border shadow-sm text-sm font-medium'>
-          Mes: {new Intl.DateTimeFormat('es-CO', { month: 'long', year: 'numeric' }).format(now)}
+          Mes: {new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', month: 'long', year: 'numeric' }).format(now)}
         </div>
       </header>
 

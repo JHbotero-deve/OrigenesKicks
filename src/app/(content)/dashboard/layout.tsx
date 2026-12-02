@@ -11,20 +11,13 @@ const STAFF_ROLES = ["OWNER", "ADMIN", "SELLER", "DELIVERY"] as const;
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const auth = await requireAuthenticatedUser();
   const headersList = await headers();
-  const ipAddress = headersList.get("x-forwarded-for") || headersList.get("x-real-ip") || "unknown";
-  const userAgent = headersList.get("user-agent") || "unknown";
+  const ipAddress = headersList.get("x-real-ip")?.slice(0, 64) || null;
+  const userAgent = headersList.get("user-agent")?.slice(0, 512) || null;
 
   if (!auth.ok || !auth.dbUser) {
     await prisma.adminAccessLog.create({
-      data: {
-        email: "unknown",
-        role: "UNAUTHENTICATED",
-        action: "DASHBOARD_ACCESS",
-        status: "UNAUTHENTICATED",
-        ipAddress,
-        userAgent,
-      },
-    }).catch(() => {});
+      data: { email: "unknown", role: "UNAUTHENTICATED", action: "DASHBOARD_ACCESS", status: "UNAUTHENTICATED", ipAddress, userAgent },
+    }).catch((error) => console.error("No se pudo registrar el intento de acceso al dashboard:", error));
     redirect("/login?error=required");
   }
 
@@ -41,13 +34,13 @@ export default async function DashboardLayout({ children }: { children: React.Re
       ipAddress,
       userAgent,
     },
-  }).catch(() => {});
+  }).catch((error) => console.error("No se pudo registrar el acceso al dashboard:", error));
 
   if (!isStaff) redirect("/products");
 
   return (
     <div className="min-h-screen bg-[#07090d] text-[#f5f7fa] md:flex">
-      <AdminSidebar />
+      <AdminSidebar role={auth.dbUser.role} userName={auth.dbUser.name || auth.dbUser.email} />
       <main className="min-w-0 flex-1 overflow-x-hidden bg-[#07090d]">{children}</main>
     </div>
   );

@@ -5,7 +5,7 @@ import { confirmOrderAsSale } from "@/lib/order-confirmation";
 
 type WompiEvent = {
   event?: string;
-  data?: { transaction?: { id?: string; status?: string; amountInCents?: number; reference?: string } };
+  data?: { transaction?: { id?: string; status?: string; amount_in_cents?: number; reference?: string; currency?: string } };
   signature?: { properties?: string[]; checksum?: string };
   timestamp?: number;
 };
@@ -46,19 +46,24 @@ export async function POST(request: Request) {
     return NextResponse.json({ received: true });
   }
 
+  const properties = body.signature?.properties;
+  if (!Number.isSafeInteger(body.timestamp) || !Array.isArray(properties) || properties.length === 0 || properties.some((property) => typeof property !== "string" || !property.startsWith("transaction."))) {
+    return NextResponse.json({ error: "Firma de evento inválida." }, { status: 401 });
+  }
+
   const expected = checksumForEvent(body, secret);
-  const provided = request.headers.get("X-Event-Checksum") || body.signature?.checksum || "";
-  if (!provided || !safeEqual(expected, provided)) {
+  const provided = (request.headers.get("X-Event-Checksum") || body.signature?.checksum || "").trim().toLowerCase();
+  if (!/^[a-f0-9]{64}$/.test(provided) || !safeEqual(expected, provided)) {
     return NextResponse.json({ error: "Firma de evento inválida." }, { status: 401 });
   }
 
   const transaction = body.data.transaction;
   const reference = transaction.reference;
   const status = transaction.status;
-  const amountInCents = Number(transaction.amountInCents);
+  const amountInCents = Number(transaction.amount_in_cents);
 
-  if (!reference || !status || !Number.isSafeInteger(amountInCents)) {
-    return NextResponse.json({ error: "Evento incompleto." }, { status: 400 });
+  if (!transaction.id || !reference || !status || transaction.currency !== "COP" || !Number.isSafeInteger(amountInCents)) {
+    return NextResponse.json({ error: "Evento incompleto o moneda no soportada." }, { status: 400 });
   }
 
   const order = await prisma.pedido.findUnique({

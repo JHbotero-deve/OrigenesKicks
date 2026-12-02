@@ -41,10 +41,7 @@ export async function adjustInventory(data: {
       if (!variant) throw new Error('Variante de producto no encontrada');
 
       const user = auth.dbUser;
-      const effectiveStoreId =
-        user.role === 'OWNER' || user.role === 'ADMIN'
-          ? data.storeId ?? variant.storeId
-          : null;
+      const effectiveStoreId = user.role === 'OWNER' ? data.storeId ?? variant.storeId : user.workStoreId;
 
       if (!effectiveStoreId || variant.storeId !== effectiveStoreId) {
         throw new Error('La variante no pertenece a la tienda autorizada');

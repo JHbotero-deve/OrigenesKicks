@@ -1,4 +1,5 @@
 import { getFinancialReport } from '@/lib/actions/finance';
+import { startOfBogotaMonth, startOfNextBogotaMonth } from '@/lib/date';
 
 const money = (value: unknown) =>
   new Intl.NumberFormat('es-CO', {
@@ -8,10 +9,11 @@ const money = (value: unknown) =>
   }).format(Number(value ?? 0));
 
 const formatMonth = (date: Date) =>
-  new Intl.DateTimeFormat('es-CO', { month: 'long', year: 'numeric' }).format(date);
+  new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', month: 'long', year: 'numeric' }).format(date);
 
 const formatDate = (date: Date) =>
   new Intl.DateTimeFormat('es-CO', {
+    timeZone: 'America/Bogota',
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -19,8 +21,8 @@ const formatDate = (date: Date) =>
 
 export default async function ReportsPage() {
   const now = new Date();
-  const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-  const lastDayOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  const firstDayOfMonth = startOfBogotaMonth(now);
+  const lastDayOfMonth = startOfNextBogotaMonth(now);
 
   const { summary, closings } = await getFinancialReport(firstDayOfMonth, lastDayOfMonth);
 
