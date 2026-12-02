@@ -200,15 +200,4 @@ export async function getTodaysOrders(storeId?: string): Promise<StoreOrder[]> {
   return orders;
 }
 
-function startOfToday() {
-  const date = new Date();
-  date.setHours(0, 0, 0, 0);
-  return date;
-}
-
-function startOfTomorrow() {
-  const date = startOfToday();
-  date.setDate(date.getDate() + 1);
-  return date;
-}
 

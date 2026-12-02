@@ -342,10 +342,11 @@ export async function updateShippingStatus(
 
       if (status === envio.status) return;
 
-      await tx.envio.update({
-        where: { id: shippingId },
+      const updated = await tx.envio.updateMany({
+        where: { id: shippingId, status: envio.status },
         data: { status },
       });
+      if (updated.count !== 1) throw new Error("El envío cambió mientras se procesaba la actualización.");
 
       if (status === "EN_RUTA") {
         await tx.pedido.update({

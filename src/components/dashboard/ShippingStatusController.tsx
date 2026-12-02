@@ -30,7 +30,7 @@ export const ShippingStatusController: React.FC<Props> = ({ shippingId, currentS
       </p>
 
       <Button type="button" onClick={() => changeStatus("EN_RUTA")} disabled={loading || (currentStatus !== "PENDIENTE" && currentStatus !== "FALLIDO")} className={"flex items-center gap-1 rounded-lg px-3 py-2 text-[9px] font-black uppercase " + (currentStatus === "EN_RUTA" ? "bg-blue-600 text-white" : "border border-blue-200 bg-white text-blue-600")}>
-        <Truck size={12}/> En ruta
+        <Truck size={12}/> {currentStatus === "FALLIDO" ? "Reintentar entrega" : "En ruta"}
       </Button>
 
       <Button type="button" onClick={() => changeStatus("ENTREGADO")} disabled={loading || currentStatus !== "EN_RUTA"} className={"flex items-center gap-1 rounded-lg px-3 py-2 text-[9px] font-black uppercase " + (currentStatus === "ENTREGADO" ? "bg-green-600 text-white" : "border border-green-200 bg-white text-green-600")}>
