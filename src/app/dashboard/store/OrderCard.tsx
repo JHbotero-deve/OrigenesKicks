@@ -36,7 +36,7 @@ const nextStatus: Partial<Record<OrderStatus, { value: OrderStatus; label: strin
   RECIBIDO: { value: 'CONFIRMADO', label: 'PAGO RECIBIDO' },
   CONFIRMADO: { value: 'PROCESANDO', label: 'PREPARANDO' },
   PROCESANDO: { value: 'DESPACHADO', label: 'ENVIADO' },
-  DESPACHADO: { value: 'ENTREGADO', label: 'ENTREGADO' },
+
 };
 
 export default function OrderCard({ order, role }: { order: Order; role: Role | null }) {
