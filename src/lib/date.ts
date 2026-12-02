@@ -21,12 +21,14 @@ export function startOfNextBogotaDay(date = new Date()) {
   const next = new Date(Date.UTC(p.year, p.month - 1, p.day + 1));
   return atBogotaMidnight(next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate(), date);
 }
-export function startOfBogotaMonth(date = new Date()) {
+export function startOfBogotaMonthOffset(date = new Date(), monthOffset = 0) {
   const p = getParts(date);
-  return atBogotaMidnight(p.year, p.month, 1, date);
+  const target = new Date(Date.UTC(p.year, p.month - 1 + monthOffset, 1));
+  return atBogotaMidnight(target.getUTCFullYear(), target.getUTCMonth() + 1, 1, date);
+}
+export function startOfBogotaMonth(date = new Date()) {
+  return startOfBogotaMonthOffset(date, 0);
 }
 export function startOfNextBogotaMonth(date = new Date()) {
-  const p = getParts(date);
-  const next = new Date(Date.UTC(p.year, p.month, 1));
-  return atBogotaMidnight(next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate(), date);
+  return startOfBogotaMonthOffset(date, 1);
 }

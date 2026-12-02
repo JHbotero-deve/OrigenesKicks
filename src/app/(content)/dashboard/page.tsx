@@ -1,6 +1,7 @@
 import Link from "next/link";
 import prisma from "@/lib/db";
 import { requireAuthenticatedUser } from "@/lib/auth-guard";
+import { startOfBogotaMonth, startOfBogotaMonthOffset, startOfNextBogotaMonth } from "@/lib/date";
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -33,8 +34,14 @@ const ACTIVE_STATUSES = ["RECIBIDO", "CONFIRMADO", "PROCESANDO", "DESPACHADO", "
 const money = (value: number) => new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(value);
 const compactMoney = (value: number) => new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", notation: "compact", maximumFractionDigits: 1 }).format(value);
 const pct = (value: number) => `${value >= 0 ? "+" : ""}${value.toFixed(1)}%`;
-const month = (date: Date) => new Intl.DateTimeFormat("es-CO", { month: "short" }).format(date).replace(".", "").toUpperCase();
-const dateRange = (date: Date) => `01–${new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()} ${new Intl.DateTimeFormat("es-CO", { month: "short" }).format(date).replace(".", "")} ${date.getFullYear()}`;
+const month = (date: Date) => new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", month: "short" }).format(date).replace(".", "").toUpperCase();
+const dateRange = (date: Date) => {
+  const end = new Date(startOfNextBogotaMonth(date).getTime() - 1000);
+  const day = new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", day: "2-digit" }).format(end);
+  const label = new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", month: "short" }).format(date).replace(".", "");
+  const year = new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", year: "numeric" }).format(date);
+  return `01–${day} ${label} ${year}`;
+};
 const initials = (name?: string | null) => (name || "CL").split(" ").slice(0, 2).map((part) => part[0]).join("").toUpperCase();
 
 const statusStyle = (status: string) => {
@@ -60,17 +67,17 @@ export default async function DashboardPage() {
   }
 
   const user = auth.dbUser;
-  const globalRole = user.role === "OWNER" || user.role === "ADMIN";
-  const storeId = globalRole ? null : user.workStoreId;
+  const globalRole = user.role === "OWNER";
+  const storeScope = globalRole ? {} : { storeId: user.workStoreId ?? "__NO_STORE__" };
   const now = new Date();
-  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-  const startOfPreviousMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  const startOfNextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-  const startOfYearWindow = new Date(now.getFullYear(), now.getMonth() - 11, 1);
+  const startOfMonth = startOfBogotaMonth(now);
+  const startOfPreviousMonth = startOfBogotaMonthOffset(now, -1);
+  const startOfNextMonth = startOfNextBogotaMonth(now);
+  const startOfYearWindow = startOfBogotaMonthOffset(now, -11);
 
   const [orders, variants, clients] = await Promise.all([
     prisma.pedido.findMany({
-      where: { createdAt: { gte: startOfYearWindow, lt: startOfNextMonth }, ...(storeId ? { storeId } : {}) },
+      where: { createdAt: { gte: startOfYearWindow, lt: startOfNextMonth }, ...storeScope },
       orderBy: { createdAt: "desc" },
       select: {
         id: true,
@@ -96,7 +103,11 @@ export default async function DashboardPage() {
       select: { id: true, sku: true, stock: true, product: { select: { name: true } } },
     }),
     prisma.user.findMany({
-      where: { role: "CLIENT", createdAt: { gte: startOfPreviousMonth } },
+      where: {
+        role: "CLIENT",
+        createdAt: { gte: startOfPreviousMonth },
+        ...(globalRole ? {} : { pedidos: { some: { storeId: user.workStoreId ?? "__NO_STORE__" } } }),
+      },
       select: { id: true, createdAt: true },
     }),
   ]);
@@ -117,9 +128,9 @@ export default async function DashboardPage() {
   const totalStock = variants.reduce((sum, variant) => sum + variant.stock, 0);
   const lowStock = variants.filter((variant) => variant.stock <= 3).sort((a, b) => a.stock - b.stock).slice(0, 3);
 
-  const months = Array.from({ length: 12 }, (_, index) => new Date(now.getFullYear(), now.getMonth() - 11 + index, 1));
-  const chart = months.map((date) => {
-    const end = new Date(date.getFullYear(), date.getMonth() + 1, 1);
+  const months = Array.from({ length: 12 }, (_, index) => startOfBogotaMonthOffset(now, index - 11));
+  const chart = months.map((date, index) => {
+    const end = startOfBogotaMonthOffset(now, index - 10);
     return { label: month(date), value: activeOrders.filter((order) => order.createdAt >= date && order.createdAt < end).reduce((sum, order) => sum + Number(order.totalAmount || 0), 0) };
   });
   const maxChart = Math.max(...chart.map((item) => item.value), 1);
