@@ -119,7 +119,7 @@ export async function getFinancialReport(startDate: Date, endDate: Date, storeId
 
   const closings = await prisma.dailyClosing.findMany({
     where: {
-      date: { gte: startDate, lte: endDate },
+      date: { gte: startDate, lt: endDate },
       ...(storeId ? { storeId } : {}),
     },
     orderBy: { date: 'asc' },
@@ -149,7 +149,7 @@ export async function getInventoryLossReport(startDate: Date, endDate: Date, sto
 
   const logs = await prisma.inventoryLog.findMany({
     where: {
-      createdAt: { gte: startDate, lte: endDate },
+      createdAt: { gte: startDate, lt: endDate },
       changeType: 'ADJUSTMENT',
       quantity: { lt: 0 },
       ...(storeId ? { storeId } : {}),
