@@ -1,10 +1,11 @@
-﻿name: Node.js CI
+name: Node.js CI
 
 on:
   push:
     branches:
       - main
       - fix/production-auth-products
+      - fix/audit-reports-real-data
   pull_request:
     branches: [main]
 
@@ -47,11 +48,27 @@ jobs:
           node-version: 24
           cache: npm
 
+      - name: Refresh compatible dependency lockfile
+        run: |
+          npm install --package-lock-only --ignore-scripts
+          npm audit fix --package-lock-only
+
+      - name: Upload refreshed lockfile
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: refreshed-package-lock
+          path: package-lock.json
+          if-no-files-found: error
+
       - name: Install dependencies
         run: npm ci
 
       - name: Production dependency audit
         run: npm audit --omit=dev --audit-level=high
+
+      - name: Full dependency audit
+        run: npm audit --audit-level=high
 
       - name: Generate Prisma Client
         run: npx prisma generate
@@ -60,11 +77,10 @@ jobs:
         run: npm run lint
 
       - name: Type check
-        run: npx tsc --noEmit
+        run: npm run typecheck
 
       - name: Apply database migrations
         run: npx prisma migrate deploy
 
       - name: Build project
         run: npm run build
-

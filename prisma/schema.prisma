@@ -223,7 +223,7 @@ model Envio {
   address   String?
   city      String?
   phone     String?
-  status    String   @default("pending")
+  status    String   @default("PENDIENTE")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -285,5 +285,7 @@ model AdminAccessLog {
   userAgent String?  @map("user_agent")
   createdAt DateTime @default(now())
 
+  @@index([createdAt])
+  @@index([userId])
   @@map("admin_access_logs")
 }

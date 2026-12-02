@@ -1,7 +1,8 @@
 import prisma from "@/lib/db";
-import { createClient } from "@/lib/supabase-server";
+import { requireRole, ROLES_MANAGE_CATALOG } from "@/lib/auth-guard";
+import { redirect } from "next/navigation";
 import { Button } from "@/components/ui/Button";
-import { AlertTriangle, Package, ArrowRight } from "lucide-react";
+import { AlertTriangle, Package } from "lucide-react";
 import Link from "next/link";
 import { ManualRemovalForm } from "@/features/dashboard/ManualRemovalForm";
 import { PublicImage } from "@/components/ui/PublicImage";
@@ -9,24 +10,19 @@ import { PublicImage } from "@/components/ui/PublicImage";
 export const dynamic = 'force-dynamic';
 
 export default async function InventoryPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-
-  if (!user) return <div>No autorizado</div>;
-
-  const dbUser = await prisma.user.findUnique({
-    where: { email: user.email }
-  });
-
-  if (dbUser?.role !== 'OWNER' && dbUser?.role !== 'ADMIN') {
+  const auth = await requireRole(ROLES_MANAGE_CATALOG);
+  if (!auth.ok) {
+    if (auth.reason === "NOT_LOGGED_IN") redirect("/login?error=required");
     return <div>Acceso denegado</div>;
   }
 
-  // Obtener todos los productos con sus variantes
+  const isOwner = auth.dbUser.role === "OWNER";
+  if (!isOwner && !auth.dbUser.workStoreId) return <div>Tu usuario no tiene una tienda asignada.</div>;
+
   const products = await prisma.product.findMany({
     include: {
-      variants: true
-    }
+      variants: { where: isOwner ? {} : { storeId: auth.dbUser.workStoreId! } },
+    },
   });
 
   // Filtrar variantes con bajo stock (<= 2)

@@ -324,30 +324,29 @@ export async function updateShippingStatus(
 
       if (
         auth.dbUser.role !== "OWNER" &&
-        auth.dbUser.role !== "ADMIN" &&
         envio.pedido.storeId !== auth.dbUser.workStoreId
       ) {
         throw new Error("No tienes acceso a este envío");
       }
 
-      if (status === "EN_RUTA" && envio.status !== "PENDIENTE") {
-        throw new Error("El envío solo puede pasar a ruta desde estado pendiente.");
-      }
-
-      if (status === "ENTREGADO" && envio.status !== "EN_RUTA") {
-        throw new Error("Un envío solo puede marcarse entregado cuando está en ruta");
-      }
-
-      if (status === "RETORNADO" && envio.status !== "EN_RUTA") {
-        throw new Error("Un envío solo puede retornar después de salir a ruta.");
+      const allowedTransitions: Record<string, string[]> = {
+        PENDIENTE: ["EN_RUTA"],
+        EN_RUTA: ["ENTREGADO", "FALLIDO", "RETORNADO"],
+        FALLIDO: ["EN_RUTA", "RETORNADO"],
+        ENTREGADO: [],
+        RETORNADO: [],
+      };
+      if (!allowedTransitions[envio.status]?.includes(status)) {
+        throw new Error("Cambio de estado del envío no permitido.");
       }
 
       if (status === envio.status) return;
 
-      await tx.envio.update({
-        where: { id: shippingId },
+      const updated = await tx.envio.updateMany({
+        where: { id: shippingId, status: envio.status },
         data: { status },
       });
+      if (updated.count !== 1) throw new Error("El envío cambió mientras se procesaba la actualización.");
 
       if (status === "EN_RUTA") {
         await tx.pedido.update({

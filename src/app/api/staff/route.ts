@@ -5,9 +5,9 @@ import { requireRole } from '@/lib/auth-guard';
 import { createAdminClient } from '@/lib/supabase-admin';
 
 const StaffSchema = z.object({
-  name: z.string().min(2).max(100),
-  email: z.string().email(),
-  password: z.string().min(8),
+  name: z.string().trim().min(2).max(100),
+  email: z.string().trim().email().transform((value) => value.toLowerCase()),
+  password: z.string().min(8).max(128),
   role: z.enum(['SELLER', 'DELIVERY', 'ADMIN']),
 });
 
