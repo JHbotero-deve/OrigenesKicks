@@ -223,7 +223,7 @@ model Envio {
   address   String?
   city      String?
   phone     String?
-  status    String   @default("pending")
+  status    String   @default("PENDIENTE")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
