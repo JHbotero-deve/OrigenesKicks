@@ -25,7 +25,7 @@ export default async function AuditLogsPage() {
             <ShieldCheck className="text-orange-500" size={32} />
             Auditoría de Acceso Administrativo
           </h1>
-          <p className="text-xs text-gray-400 font-medium mt-1">Registro de intentos de ingreso y validación por roles en el Commerce OS.</p>
+          <p className="text-xs text-gray-400 font-medium mt-1">Registro de solicitudes al dashboard y validación de permisos por rol.</p>
         </div>
         <div className="bg-[#121620] border border-gray-800 rounded-2xl px-4 py-3 flex items-center gap-3">
           <Clock size={18} className="text-orange-500" />
