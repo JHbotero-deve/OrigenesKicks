@@ -1,141 +1,105 @@
 import prisma from "@/lib/db";
-import { createClient } from "@/lib/supabase-server";
-import { Button } from "@/components/ui/Button";
-import { FileText, Mail, Download, TrendingUp, Calendar } from "lucide-react";
+import { requireRole, ROLES_OWNER_ONLY } from "@/lib/auth-guard";
+import { redirect } from "next/navigation";
 
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
+
+const money = (value: number) => new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(value);
+const dateLabel = (value: Date) => new Intl.DateTimeFormat("es-CO", { day: "2-digit", month: "short", year: "numeric" }).format(value);
 
 export default async function ReportsPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return <div>No autorizado</div>;
+  const auth = await requireRole(ROLES_OWNER_ONLY);
+  if (!auth.ok) {
+    if (auth.reason === "NOT_LOGGED_IN") redirect("/login?error=required");
+    return <div className="p-8 text-center font-bold text-red-600">ACCESO DENEGADO: Solo el propietario puede consultar reportes financieros.</div>;
+  }
 
-  const dbUser = await prisma.user.findUnique({
-    where: { email: user.email },
-    include: { workStore: true }
-  });
-
-  const isAdmin = dbUser?.role === 'OWNER';
-
-  // Datos para el reporte rápido (últimos 30 días)
-  const lastMonth = new Date();
-  lastMonth.setDate(lastMonth.getDate() - 30);
-
-  const salesData = await prisma.pedido.findMany({
-    where: {
-      status: 'CONFIRMADO',
-      createdAt: { gte: lastMonth },
-      ...(isAdmin ? {} : { storeId: dbUser?.workStoreId || undefined })
+  const now = new Date();
+  const startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+  const endDate = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  const closings = await prisma.dailyClosing.findMany({
+    where: { date: { gte: startDate, lt: endDate } },
+    include: {
+      store: { select: { name: true } },
+      closedBy: { select: { name: true, email: true } },
     },
-    include: { store: true }
+    orderBy: { date: "desc" },
+    take: 100,
   });
 
-  const totalRevenue = salesData.reduce((sum, p) => sum + Number(p.totalAmount), 0);
+  const summary = closings.reduce((total, closing) => ({
+    revenue: total.revenue + Number(closing.totalSales),
+    cash: total.cash + Number(closing.cashAmount),
+    transfers: total.transfers + Number(closing.transferAmount),
+    difference: total.difference + Number(closing.cashAmount) + Number(closing.transferAmount) - Number(closing.totalSales),
+    orders: total.orders + closing.totalOrders,
+  }), { revenue: 0, cash: 0, transfers: 0, difference: 0, orders: 0 });
 
   return (
-    <div className="space-y-10">
-      <div className="flex justify-between items-end">
-        <div>
-          <h1 className="text-3xl font-black uppercase italic tracking-tighter">Centro de Reportes Reales</h1>
-          <p className="text-gray-500 text-sm font-bold uppercase tracking-widest">Documentos guardables y auditoría de caja</p>
+    <main className="mx-auto w-full max-w-7xl space-y-8 p-4 sm:p-6 lg:p-8">
+      <header>
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-gray-500">Administración · Solo propietario</p>
+        <h1 className="mt-2 text-3xl font-black tracking-tight text-gray-950">Reportes financieros</h1>
+        <p className="mt-2 text-sm text-gray-500">Cierres de caja registrados durante el mes actual.</p>
+      </header>
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        {[
+          ["Ventas registradas", summary.revenue],
+          ["Efectivo reportado", summary.cash],
+          ["Transferencias", summary.transfers],
+          ["Diferencia de caja", summary.difference],
+        ].map(([label, value]) => (
+          <div key={String(label)} className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+            <p className="text-xs font-bold uppercase tracking-wide text-gray-500">{label}</p>
+            <p className="mt-2 text-2xl font-black tracking-tight text-gray-950">{money(Number(value))}</p>
+          </div>
+        ))}
+        <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+          <p className="text-xs font-bold uppercase tracking-wide text-gray-500">Pedidos en cierres</p>
+          <p className="mt-2 text-2xl font-black tracking-tight text-gray-950">{summary.orders}</p>
         </div>
-        <div className="flex gap-2">
-           <Button variant="outline" className="border-2 border-black font-black uppercase italic text-[10px]">
-             <Mail className="w-4 h-4 mr-2" /> Enviar al Dueño
-           </Button>
+      </section>
+      <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+        <div className="border-b border-gray-200 px-5 py-4">
+          <h2 className="font-bold text-gray-950">Detalle de cierres diarios</h2>
         </div>
-      </div>
-
-      {/* 3 Niveles de Control */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* NIVEL 1: DIARIO */}
-        <div className="bg-white p-8 rounded-[2rem] border-2 border-gray-100 shadow-sm hover:shadow-xl transition-all">
-          <div className="w-12 h-12 bg-orange-100 text-orange-600 rounded-2xl flex items-center justify-center mb-6">
-            <Calendar size={24} />
-          </div>
-          <h3 className="font-black uppercase italic text-xl mb-2 text-gray-800">Cierre Diario</h3>
-          <p className="text-xs text-gray-400 font-bold uppercase mb-6 leading-tight">Obligatorio para cada local al finalizar la jornada.</p>
-          <div className="space-y-2 mb-8">
-            <p className="text-[10px] font-black uppercase">Ventas hoy: <span className="text-orange-600">$1&apos;250.000</span></p>
-            <p className="text-[10px] font-black uppercase">Pendientes: <span className="text-gray-400">4 Kicks</span></p>
-          </div>
-          <Button className="w-full bg-black text-white font-black uppercase italic text-[10px] rounded-xl py-4">
-            Generar Cierre Hoy
-          </Button>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[900px] text-left">
+            <thead>
+              <tr className="border-b border-gray-200 bg-gray-50 text-xs font-bold uppercase tracking-wide text-gray-500">
+                <th className="px-5 py-4">Fecha</th>
+                <th className="px-5 py-4">Tienda</th>
+                <th className="px-5 py-4">Responsable</th>
+                <th className="px-5 py-4">Ventas</th>
+                <th className="px-5 py-4">Efectivo</th>
+                <th className="px-5 py-4">Transferencias</th>
+                <th className="px-5 py-4">Diferencia</th>
+                <th className="px-5 py-4">Pendientes</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100 text-sm">
+              {closings.length === 0 ? (
+                <tr><td colSpan={8} className="px-5 py-12 text-center text-gray-500">No hay cierres registrados este mes.</td></tr>
+              ) : closings.map((closing) => {
+                const difference = Number(closing.cashAmount) + Number(closing.transferAmount) - Number(closing.totalSales);
+                return (
+                  <tr key={closing.id} className="transition-colors hover:bg-gray-50">
+                    <td className="px-5 py-4 font-medium text-gray-900">{dateLabel(closing.date)}</td>
+                    <td className="px-5 py-4">{closing.store?.name || "Sin tienda"}</td>
+                    <td className="px-5 py-4">{closing.closedBy?.name || closing.closedBy?.email || "Sin responsable"}</td>
+                    <td className="px-5 py-4 font-semibold">{money(Number(closing.totalSales))}</td>
+                    <td className="px-5 py-4">{money(Number(closing.cashAmount))}</td>
+                    <td className="px-5 py-4">{money(Number(closing.transferAmount))}</td>
+                    <td className={`px-5 py-4 font-bold ${difference === 0 ? "text-green-600" : "text-red-600"}`}>{money(difference)}</td>
+                    <td className="px-5 py-4">{closing.pendingOrders}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
-
-        {/* NIVEL 2: SEMANAL */}
-        <div className="bg-white p-8 rounded-[2rem] border-2 border-gray-100 shadow-sm hover:shadow-xl transition-all">
-          <div className="w-12 h-12 bg-blue-100 text-blue-600 rounded-2xl flex items-center justify-center mb-6">
-            <TrendingUp size={24} />
-          </div>
-          <h3 className="font-black uppercase italic text-xl mb-2 text-gray-800">Control Semanal</h3>
-          <p className="text-xs text-gray-400 font-bold uppercase mb-6 leading-tight">Resumen por tienda para administración.</p>
-          <div className="space-y-2 mb-8">
-            <p className="text-[10px] font-black uppercase">Rendimiento: <span className="text-blue-600">+12% vs anterior</span></p>
-            <p className="text-[10px] font-black uppercase">Mejor local: <span className="text-gray-400">Sede Chapinero</span></p>
-          </div>
-          <Button variant="outline" className="w-full border-2 border-blue-600 text-blue-600 font-black uppercase italic text-[10px] rounded-xl py-4">
-            Ver Comparativa
-          </Button>
-        </div>
-
-        {/* NIVEL 3: MENSUAL */}
-        <div className="bg-black p-8 rounded-[2rem] shadow-2xl relative overflow-hidden">
-          <div className="absolute top-0 right-0 opacity-10 text-[100px] font-black italic -rotate-12 translate-x-10 -translate-y-10 text-white select-none">
-            MONTH
-          </div>
-          <div className="w-12 h-12 bg-white text-black rounded-2xl flex items-center justify-center mb-6 relative z-10">
-            <FileText size={24} />
-          </div>
-          <h3 className="font-black uppercase italic text-xl mb-2 text-white relative z-10">Balance Mensual</h3>
-          <p className="text-xs text-white/50 font-bold uppercase mb-6 leading-tight relative z-10">Reporte real para el dueño del negocio.</p>
-          <div className="space-y-2 mb-8 relative z-10">
-            <p className="text-[10px] font-black uppercase text-white">Ingresos Mes: <span className="text-yellow-400">${totalRevenue.toLocaleString()}</span></p>
-            <p className="text-[10px] font-black uppercase text-white">Estado: <span className="text-green-400">Saludable</span></p>
-          </div>
-          <Button className="w-full bg-yellow-400 text-black font-black uppercase italic text-[10px] rounded-xl py-4 relative z-10 hover:bg-white transition-colors">
-            Guardar y Enviar al Correo
-          </Button>
-        </div>
-      </div>
-
-      {/* Tabla de Cierres Pasados (Auditoría) */}
-      <div className="bg-white rounded-3xl border-2 border-gray-100 overflow-hidden shadow-sm">
-         <div className="p-6 border-b-2 border-gray-50 flex justify-between items-center">
-            <h4 className="font-black uppercase italic text-sm tracking-tighter text-gray-800">Historial de Cierres de Caja</h4>
-            <span className="text-[9px] font-bold text-gray-400 uppercase">Últimos 15 registros</span>
-         </div>
-         <div className="p-0 overflow-x-auto">
-            <table className="w-full text-left">
-              <thead className="bg-gray-50 text-[10px] font-black uppercase text-gray-400 border-b">
-                <tr>
-                  <th className="p-4">Fecha</th>
-                  <th className="p-4">Local</th>
-                  <th className="p-4 text-right">Total Ventas</th>
-                  <th className="p-4">Encargado</th>
-                  <th className="p-4 text-center">Estado Email</th>
-                  <th className="p-4"></th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-50 text-[11px] font-bold text-gray-600">
-                <tr className="hover:bg-orange-50/30 transition-colors">
-                  <td className="p-4">{new Date().toLocaleDateString()}</td>
-                  <td className="p-4">Sede Principal</td>
-                  <td className="p-4 text-right text-orange-600 font-black">$2&apos;340.000</td>
-                  <td className="p-4 font-black italic uppercase">Camilo V.</td>
-                  <td className="p-4 text-center">
-                    <span className="bg-green-100 text-green-700 px-2 py-0.5 rounded text-[8px] font-black uppercase">ENVIADO</span>
-                  </td>
-                  <td className="p-4 text-right">
-                    <button className="text-gray-400 hover:text-black transition-colors"><Download size={16} /></button>
-                  </td>
-                </tr>
-                {/* Más filas se cargarían dinámicamente aquí */}
-              </tbody>
-            </table>
-         </div>
-      </div>
-    </div>
+      </section>
+      <p className="text-xs text-gray-500">Los totales corresponden a los cierres guardados en la base de datos; no incluyen ventas que aún no tengan cierre registrado.</p>
+    </main>
   );
 }

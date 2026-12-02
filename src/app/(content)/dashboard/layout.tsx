@@ -47,7 +47,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   return (
     <div className="min-h-screen bg-[#07090d] text-[#f5f7fa] md:flex">
-      <AdminSidebar />
+      <AdminSidebar role={auth.dbUser.role} userName={auth.dbUser.name || auth.dbUser.email} />
       <main className="min-w-0 flex-1 overflow-x-hidden bg-[#07090d]">{children}</main>
     </div>
   );
