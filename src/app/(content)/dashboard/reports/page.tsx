@@ -1,11 +1,12 @@
 import prisma from "@/lib/db";
 import { requireRole, ROLES_OWNER_ONLY } from "@/lib/auth-guard";
 import { redirect } from "next/navigation";
+import { startOfBogotaMonth, startOfNextBogotaMonth } from "@/lib/date";
 
 export const dynamic = "force-dynamic";
 
 const money = (value: number) => new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(value);
-const dateLabel = (value: Date) => new Intl.DateTimeFormat("es-CO", { day: "2-digit", month: "short", year: "numeric" }).format(value);
+const dateLabel = (value: Date) => new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", day: "2-digit", month: "short", year: "numeric" }).format(value);
 
 export default async function ReportsPage() {
   const auth = await requireRole(ROLES_OWNER_ONLY);
@@ -14,9 +15,8 @@ export default async function ReportsPage() {
     return <div className="p-8 text-center font-bold text-red-600">ACCESO DENEGADO: Solo el propietario puede consultar reportes financieros.</div>;
   }
 
-  const now = new Date();
-  const startDate = new Date(now.getFullYear(), now.getMonth(), 1);
-  const endDate = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  const startDate = startOfBogotaMonth();
+  const endDate = startOfNextBogotaMonth();
   const closings = await prisma.dailyClosing.findMany({
     where: { date: { gte: startDate, lt: endDate } },
     include: {
@@ -24,7 +24,6 @@ export default async function ReportsPage() {
       closedBy: { select: { name: true, email: true } },
     },
     orderBy: { date: "desc" },
-    take: 100,
   });
 
   const summary = closings.reduce((total, closing) => ({
