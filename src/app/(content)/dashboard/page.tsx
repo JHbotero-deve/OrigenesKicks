@@ -113,14 +113,17 @@ export default async function DashboardPage() {
   ]);
 
   const activeOrders = orders.filter((order) => ACTIVE_STATUSES.includes(order.status as (typeof ACTIVE_STATUSES)[number]));
+  const salesOrders = orders.filter((order) => ["CONFIRMADO", "PROCESANDO", "DESPACHADO", "ENTREGADO"].includes(order.status));
   const currentOrders = activeOrders.filter((order) => order.createdAt >= startOfMonth && order.createdAt < startOfNextMonth);
   const previousOrders = activeOrders.filter((order) => order.createdAt >= startOfPreviousMonth && order.createdAt < startOfMonth);
-  const currentSales = currentOrders.reduce((sum, order) => sum + Number(order.totalAmount || 0), 0);
-  const previousSales = previousOrders.reduce((sum, order) => sum + Number(order.totalAmount || 0), 0);
+  const currentSalesOrders = salesOrders.filter((order) => order.createdAt >= startOfMonth && order.createdAt < startOfNextMonth);
+  const previousSalesOrders = salesOrders.filter((order) => order.createdAt >= startOfPreviousMonth && order.createdAt < startOfMonth);
+  const currentSales = currentSalesOrders.reduce((sum, order) => sum + Number(order.totalAmount || 0), 0);
+  const previousSales = previousSalesOrders.reduce((sum, order) => sum + Number(order.totalAmount || 0), 0);
   const salesChange = previousSales ? ((currentSales - previousSales) / previousSales) * 100 : 0;
   const ordersChange = previousOrders.length ? ((currentOrders.length - previousOrders.length) / previousOrders.length) * 100 : 0;
-  const ticket = currentOrders.length ? currentSales / currentOrders.length : 0;
-  const previousTicket = previousOrders.length ? previousSales / previousOrders.length : 0;
+  const ticket = currentSalesOrders.length ? currentSales / currentSalesOrders.length : 0;
+  const previousTicket = previousSalesOrders.length ? previousSales / previousSalesOrders.length : 0;
   const ticketChange = previousTicket ? ((ticket - previousTicket) / previousTicket) * 100 : 0;
   const newClients = clients.filter((client) => client.createdAt >= startOfMonth).length;
   const previousClients = clients.filter((client) => client.createdAt >= startOfPreviousMonth && client.createdAt < startOfMonth).length;
@@ -136,7 +139,7 @@ export default async function DashboardPage() {
   const maxChart = Math.max(...chart.map((item) => item.value), 1);
 
   const products = new Map<string, { name: string; quantity: number; revenue: number }>();
-  for (const order of currentOrders) {
+  for (const order of currentSalesOrders) {
     for (const item of order.items) {
       const name = item.variant.product.name;
       const previous = products.get(name) || { name, quantity: 0, revenue: 0 };
