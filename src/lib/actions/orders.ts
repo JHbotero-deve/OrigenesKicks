@@ -119,6 +119,12 @@ export async function updateOrderStatus(orderId: string, status: OrderStatus) {
         });
 
         if (!current) throw new Error('Pedido no encontrado.');
+        if (current.status !== order.status) {
+          throw new Error('El pedido cambió de estado. Actualiza la página e inténtalo de nuevo.');
+        }
+        if (user.role !== 'OWNER' && (!user.workStoreId || current.storeId !== user.workStoreId)) {
+          throw new Error('No tienes acceso a este pedido.');
+        }
 
         if (status === 'CANCELADO') {
           if (current.paymentMethod === 'WOMPI' && current.paymentStatus === 'APPROVED') {
