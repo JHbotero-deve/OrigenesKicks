@@ -12,6 +12,7 @@ export type StoreOrder = {
   id: string;
   status: 'RECIBIDO' | 'CONFIRMADO' | 'PROCESANDO' | 'DESPACHADO' | 'ENTREGADO' | 'CANCELADO' | 'RECHAZADO';
   client: { name: string | null };
+  envio: { id: string; status: string } | null;
 };
 
 export async function updateOrderStatus(orderId: string, status: OrderStatus) {
@@ -31,6 +32,7 @@ export async function updateOrderStatus(orderId: string, status: OrderStatus) {
       include: {
         client: { select: { name: true } },
         items: { select: { variantId: true, quantity: true } },
+        envio: { select: { id: true, status: true } },
       },
     });
 
@@ -47,7 +49,7 @@ export async function updateOrderStatus(orderId: string, status: OrderStatus) {
       RECIBIDO: ['CONFIRMADO', 'CANCELADO'],
       CONFIRMADO: ['PROCESANDO'],
       PROCESANDO: ['DESPACHADO'],
-      DESPACHADO: [],
+      DESPACHADO: ['ENTREGADO'],
       ENTREGADO: [],
       CANCELADO: [],
       RECHAZADO: [],
@@ -61,6 +63,10 @@ export async function updateOrderStatus(orderId: string, status: OrderStatus) {
       CANCELADO: [],
       RECHAZADO: [],
     };
+    if (status === 'ENTREGADO' && order.envio) {
+      return { success: false, error: 'Actualiza la entrega desde el control de envío para registrar su estado y devolución.' };
+    }
+
     const allowedTransitions =
       user.role === 'OWNER' || user.role === 'ADMIN'
         ? managerTransitions
@@ -193,6 +199,7 @@ export async function getTodaysOrders(storeId?: string): Promise<StoreOrder[]> {
       id: true,
       status: true,
       client: { select: { name: true } },
+      envio: { select: { id: true, status: true } },
     },
     orderBy: { createdAt: 'desc' },
   });
