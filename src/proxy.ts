@@ -1,13 +1,8 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const SUPABASE_URL =
-  process.env.NEXT_PUBLIC_SUPABASE_URL ||
-  "https://sywrurccihbunpxljcud.supabase.co";
-
-const SUPABASE_ANON_KEY =
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-  "sb_publishable_fQndGPPr7bq65EBL8N_eUg_qIza7jSX";
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 type SupabaseCookie = {
   name: string;
@@ -16,11 +11,22 @@ type SupabaseCookie = {
 };
 
 export async function proxy(request: NextRequest) {
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+    return NextResponse.json(
+      { error: "Configuracion de Supabase incompleta" },
+      { status: 500 }
+    );
+  }
+
   const pathname = request.nextUrl.pathname;
   const isDashboard = pathname.startsWith("/dashboard");
   const isUserApi = pathname === "/api/user";
 
-  let response = NextResponse.next({ request: { headers: request.headers } });
+  let response = NextResponse.next({
+    request: {
+      headers: request.headers,
+    },
+  });
 
   const supabase = createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     cookies: {
@@ -28,9 +34,18 @@ export async function proxy(request: NextRequest) {
         return request.cookies.getAll();
       },
       setAll(cookiesToSet: SupabaseCookie[]) {
+        cookiesToSet.forEach(({ name, value }) => {
+          request.cookies.set(name, value);
+        });
+
+        response = NextResponse.next({
+          request: {
+            headers: request.headers,
+          },
+        });
+
         cookiesToSet.forEach(({ name, value, options }) => {
-          request.cookies.set({ name, value, ...options });
-          response.cookies.set({ name, value, ...options });
+          response.cookies.set(name, value, options);
         });
       },
     },
@@ -41,20 +56,36 @@ export async function proxy(request: NextRequest) {
     error,
   } = await supabase.auth.getUser();
 
+  const withCookies = (targetResponse: NextResponse) => {
+    response.cookies.getAll().forEach((cookie) => {
+      targetResponse.cookies.set(cookie);
+    });
+    targetResponse.headers.set("Cache-Control", "private, no-store");
+    return targetResponse;
+  };
+
   if (error && (isDashboard || isUserApi)) {
     if (isUserApi) {
-      return NextResponse.json({ error: "Sesión no válida" }, { status: 401 });
+      return withCookies(
+        NextResponse.json({ error: "Sesion no valida" }, { status: 401 })
+      );
     }
 
-    return NextResponse.redirect(new URL("/login?error=session", request.url));
+    return withCookies(
+      NextResponse.redirect(new URL("/login?error=session", request.url))
+    );
   }
 
   if (!user && isDashboard) {
-    return NextResponse.redirect(new URL("/login?error=required", request.url));
+    return withCookies(
+      NextResponse.redirect(new URL("/login?error=required", request.url))
+    );
   }
 
   if (!user && isUserApi) {
-    return NextResponse.json({ error: "No autenticado" }, { status: 401 });
+    return withCookies(
+      NextResponse.json({ error: "No autenticado" }, { status: 401 })
+    );
   }
 
   response.headers.set("Cache-Control", "private, no-store");

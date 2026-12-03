@@ -1,16 +1,16 @@
 {
-  "name": "AnalizisEstudio Core",
-  "short_name": "AnalizisCore",
-  "description": "Sistema de Gestión y Control AnalizisEstudio",
-  "start_url": "/analizis-control",
+  "name": "Orígenes Kicks · Commerce OS",
+  "short_name": "OrigenesKicks",
+  "description": "Plataforma de gestión, inventario y tienda de calzado Orígenes Kicks",
+  "start_url": "/dashboard",
   "display": "standalone",
-  "background_color": "#0F0F12",
-  "theme_color": "#5E5CE6",
+  "background_color": "#e5e0d7",
+  "theme_color": "#000000",
   "icons": [
     {
-      "src": "/analizis-factory.jpg",
+      "src": "/placeholder-shoe.svg",
       "sizes": "512x512",
-      "type": "image/jpeg",
+      "type": "image/svg+xml",
       "purpose": "any maskable"
     }
   ]
