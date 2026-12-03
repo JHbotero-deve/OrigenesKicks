@@ -39,20 +39,28 @@ function LoginFormContent() {
   const [loading, setLoading] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
 
-    supabase.auth.getSession().then(({ data }) => {
-      if (!active) return;
-
-      if (data.session?.user) {
-        window.location.replace("/dashboard");
-        return;
+    const checkSession = async () => {
+      try {
+        const { data, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError) throw sessionError;
+        if (!active) return;
+        if (data.session?.user) {
+          window.location.replace("/dashboard");
+          return;
+        }
+      } catch {
+        if (active) setError("No pudimos comprobar tu sesion. Revisa tu conexion e intenta de nuevo.");
+      } finally {
+        if (active) setCheckingSession(false);
       }
+    };
 
-      setCheckingSession(false);
-    });
+    void checkSession();
 
     return () => {
       active = false;
@@ -62,61 +70,54 @@ function LoginFormContent() {
   const handleLogin = async (event: React.FormEvent) => {
     event.preventDefault();
     if (loading) return;
-
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail || !password) {
       setError("Escribe tu correo y contrasena.");
       return;
     }
-
     setError(null);
+    setInfo(null);
     setLoading(true);
-
-    const { error: authError } = await supabase.auth.signInWithPassword({
-      email: cleanEmail,
-      password,
-    });
-
-    if (authError) {
-      setError(loginErrorMessage(authError.message));
+    try {
+      const { error: authError } = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
+      if (authError) {
+        setError(loginErrorMessage(authError.message));
+        return;
+      }
+      window.location.replace("/dashboard");
+    } catch {
+      setError("No se pudo conectar con el servicio de acceso. Revisa tu conexion e intenta de nuevo.");
+    } finally {
       setLoading(false);
-      return;
     }
-
-    window.location.replace("/dashboard");
   };
 
   const handleQuickLogin = async (event: React.FormEvent) => {
     event.preventDefault();
     if (loading) return;
-
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail || !cleanEmail.includes("@")) {
-      setError("Ingresa un correo electronico valido para empezar a trabajar.");
+      setError("Ingresa un correo electronico valido.");
       return;
     }
-
     setError(null);
+    setInfo(null);
     setLoading(true);
-
     try {
       const res = await fetch("/api/auth/quick-login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: cleanEmail }),
       });
-
       const data = await res.json();
-
-      if (!res.ok || !data.success || !data.actionLink) {
-        setError(data.error || "No se pudo iniciar sesion rapidamente.");
-        setLoading(false);
+      if (!res.ok || !data.success) {
+        setError(data.error || "No se pudo solicitar el acceso por correo.");
         return;
       }
-
-      window.location.replace(data.actionLink);
+      setInfo(data.message || "Si el correo pertenece a una cuenta activa del equipo, recibiras un enlace de acceso.");
     } catch {
-      setError("Error de conexion al procesar el acceso rapido.");
+      setError("No se pudo solicitar el acceso. Revisa tu conexion e intenta de nuevo.");
+    } finally {
       setLoading(false);
     }
   };
@@ -163,6 +164,7 @@ function LoginFormContent() {
             onClick={() => {
               setMode("password");
               setError(null);
+              setInfo(null);
             }}
             className={`py-3 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 ${
               mode === "password"
@@ -251,6 +253,7 @@ function LoginFormContent() {
                 {error || mappedQueryError}
               </p>
             )}
+            {info && <p role="status" className="text-green-800 text-[11px] bg-green-50 border border-green-200 rounded-xl py-3 px-3 font-bold text-center">{info}</p>}
 
             <div className="text-right">
               <Link
@@ -304,13 +307,14 @@ function LoginFormContent() {
                 {error || mappedQueryError}
               </p>
             )}
+            {info && <p role="status" className="text-green-800 text-[11px] bg-green-50 border border-green-200 rounded-xl py-3 px-3 font-bold text-center">{info}</p>}
 
             <button
               type="submit"
               disabled={loading}
               className="w-full bg-orange-600 text-white p-5 rounded-2xl font-black uppercase italic hover:bg-black transition-colors shadow-xl mt-4 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {loading ? "Entrando..." : "Empezar a trabajar"} {!loading && <ArrowRight size={16} />}
+              {loading ? "Enviando enlace..." : "Enviar enlace de acceso"} {!loading && <ArrowRight size={16} />}
             </button>
           </form>
         )}
