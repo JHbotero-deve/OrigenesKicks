@@ -307,13 +307,14 @@ function LoginFormContent() {
                 {error || mappedQueryError}
               </p>
             )}
+            {info && <p role="status" className="text-green-800 text-[11px] bg-green-50 border border-green-200 rounded-xl py-3 px-3 font-bold text-center">{info}</p>}
 
             <button
               type="submit"
               disabled={loading}
               className="w-full bg-orange-600 text-white p-5 rounded-2xl font-black uppercase italic hover:bg-black transition-colors shadow-xl mt-4 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {loading ? "Entrando..." : "Empezar a trabajar"} {!loading && <ArrowRight size={16} />}
+              {loading ? "Enviando enlace..." : "Enviar enlace de acceso"} {!loading && <ArrowRight size={16} />}
             </button>
           </form>
         )}
