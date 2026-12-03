@@ -7,7 +7,7 @@ import { requireAuthenticatedUser } from "./auth-guard";
 const WOMPI_CHECKOUT_URL = process.env.WOMPI_CHECKOUT_URL || "https://checkout.wompi.co/p/";
 const WOMPI_PUBLIC_KEY = process.env.WOMPI_PUBLIC_KEY;
 const WOMPI_INTEGRITY_SECRET = process.env.WOMPI_INTEGRITY_SECRET;
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://origenes-kicks.vercel.app";
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL;
 
 export type PaymentMethod = "WOMPI" | "TRANSFERENCIA" | "CONTRA_ENTREGA_MEDELLIN" | "EFECTIVO";
 
@@ -38,6 +38,8 @@ export async function initiateWompiCheckout(pedidoId: string, trackingCode?: str
       paymentMethod: true,
       paymentReference: true,
       paymentStatus: true,
+      status: true,
+      expiresAt: true,
       customerEmail: true,
       customerName: true,
       client: { select: { email: true, name: true } },
@@ -53,6 +55,27 @@ export async function initiateWompiCheckout(pedidoId: string, trackingCode?: str
   if (order.paymentMethod !== "WOMPI") {
     return { success: false, error: "El pedido no usa Wompi." };
   }
+
+  if (order.status !== "RECIBIDO" || (order.expiresAt && order.expiresAt <= new Date())) {
+    return { success: false, error: "La reserva venció o el pedido ya no está activo." };
+  }
+
+  if (!APP_URL) {
+    return { success: false, error: "Falta configurar NEXT_PUBLIC_APP_URL para iniciar el pago." };
+  }
+
+  let redirectUrl: URL;
+  try {
+    redirectUrl = new URL(APP_URL);
+  } catch {
+    return { success: false, error: "NEXT_PUBLIC_APP_URL no es una URL válida." };
+  }
+  if (process.env.NODE_ENV === "production" && redirectUrl.protocol !== "https:") {
+    return { success: false, error: "La URL de retorno de Wompi debe usar HTTPS." };
+  }
+  redirectUrl.pathname = "/payment/result";
+  redirectUrl.search = "";
+  redirectUrl.searchParams.set("tracking", order.trackingCode);
 
   if (order.paymentStatus === "APPROVED") {
     return { success: false, error: "Este pedido ya tiene un pago aprobado." };
@@ -75,7 +98,7 @@ export async function initiateWompiCheckout(pedidoId: string, trackingCode?: str
     "amount-in-cents": String(amountInCents),
     reference,
     "signature:integrity": signature,
-    "redirect-url": APP_URL + "/payment/result?tracking=" + encodeURIComponent(order.trackingCode),
+    "redirect-url": redirectUrl.toString(),
     "customer-data:email": order.customerEmail || order.client.email,
     "customer-data:full-name": order.customerName || order.client.name || "Cliente Orígenes Kicks",
   });

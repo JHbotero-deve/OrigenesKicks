@@ -13,7 +13,15 @@ export default async function AdminUsersPage() {
     );
   }
 
+  const isOwner = auth.dbUser.role === 'OWNER';
+  const storeId = auth.dbUser.workStoreId ?? '__NO_STORE__';
   const users = await prisma.user.findMany({
+    where: isOwner ? {} : {
+      OR: [
+        { role: { in: ['ADMIN', 'SELLER', 'DELIVERY'] }, workStoreId: storeId },
+        { role: 'CLIENT', pedidos: { some: { storeId } } },
+      ],
+    },
     select: {
       id: true,
       name: true,

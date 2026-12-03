@@ -1,0 +1,7 @@
+UPDATE "envios"
+SET "status" = CASE
+    WHEN UPPER("status") IN ('PENDING', 'PENDIENTE') THEN 'PENDIENTE'
+    ELSE UPPER("status")
+END;
+
+ALTER TABLE "envios" ALTER COLUMN "status" SET DEFAULT 'PENDIENTE';

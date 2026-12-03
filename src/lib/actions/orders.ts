@@ -4,6 +4,7 @@ import prisma from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { requireRole, ROLES_DISPATCH } from '@/lib/auth-guard';
 import { confirmOrderAsSale } from '@/lib/order-confirmation';
+import { startOfBogotaDay, startOfNextBogotaDay } from '@/lib/date';
 
 type OrderStatus = 'CONFIRMADO' | 'PROCESANDO' | 'DESPACHADO' | 'ENTREGADO' | 'CANCELADO';
 
@@ -11,6 +12,7 @@ export type StoreOrder = {
   id: string;
   status: 'RECIBIDO' | 'CONFIRMADO' | 'PROCESANDO' | 'DESPACHADO' | 'ENTREGADO' | 'CANCELADO' | 'RECHAZADO';
   client: { name: string | null };
+  envio: { id: string; status: string } | null;
 };
 
 export async function updateOrderStatus(orderId: string, status: OrderStatus) {
@@ -30,6 +32,7 @@ export async function updateOrderStatus(orderId: string, status: OrderStatus) {
       include: {
         client: { select: { name: true } },
         items: { select: { variantId: true, quantity: true } },
+        envio: { select: { id: true, status: true } },
       },
     });
 
@@ -38,7 +41,7 @@ export async function updateOrderStatus(orderId: string, status: OrderStatus) {
     }
 
     const user = auth.dbUser;
-    if (user.role !== 'OWNER' && user.role !== 'ADMIN' && order.storeId !== user.workStoreId) {
+    if (user.role !== 'OWNER' && order.storeId !== user.workStoreId) {
       return { success: false, error: 'No tienes acceso a este pedido' };
     }
 
@@ -60,6 +63,10 @@ export async function updateOrderStatus(orderId: string, status: OrderStatus) {
       CANCELADO: [],
       RECHAZADO: [],
     };
+    if (status === 'ENTREGADO' && order.envio) {
+      return { success: false, error: 'Actualiza la entrega desde el control de envío para registrar su estado y devolución.' };
+    }
+
     const allowedTransitions =
       user.role === 'OWNER' || user.role === 'ADMIN'
         ? managerTransitions
@@ -149,10 +156,11 @@ export async function updateOrderStatus(orderId: string, status: OrderStatus) {
           return;
         }
 
-        await tx.pedido.update({
-          where: { id: orderId },
+        const updated = await tx.pedido.updateMany({
+          where: { id: orderId, status: current.status },
           data: { status },
         });
+        if (updated.count !== 1) throw new Error("El pedido cambió mientras se procesaba la actualización.");
       });
     }
 
@@ -179,20 +187,19 @@ export async function getTodaysOrders(storeId?: string): Promise<StoreOrder[]> {
   }
 
   const user = auth.dbUser;
-  const effectiveStoreId =
-    user.role === 'OWNER' || user.role === 'ADMIN'
-      ? storeId
-      : user.workStoreId;
+  if (user.role !== 'OWNER' && (!user.workStoreId || (storeId && storeId !== user.workStoreId))) return [];
+  const effectiveStoreId = user.role === 'OWNER' ? storeId : user.workStoreId;
 
   const orders = await prisma.pedido.findMany({
     where: {
       ...(effectiveStoreId ? { storeId: effectiveStoreId } : {}),
-      createdAt: { gte: startOfToday(), lt: startOfTomorrow() },
+      createdAt: { gte: startOfBogotaDay(), lt: startOfNextBogotaDay() },
     },
     select: {
       id: true,
       status: true,
       client: { select: { name: true } },
+      envio: { select: { id: true, status: true } },
     },
     orderBy: { createdAt: 'desc' },
   });
@@ -200,15 +207,4 @@ export async function getTodaysOrders(storeId?: string): Promise<StoreOrder[]> {
   return orders;
 }
 
-function startOfToday() {
-  const date = new Date();
-  date.setHours(0, 0, 0, 0);
-  return date;
-}
-
-function startOfTomorrow() {
-  const date = startOfToday();
-  date.setDate(date.getDate() + 1);
-  return date;
-}
 
