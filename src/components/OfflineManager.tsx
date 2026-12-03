@@ -4,14 +4,11 @@ import { useEffect, useState } from "react";
 import { flushOfflineQueue, getOfflineQueue } from "@/lib/offline-queue";
 
 export function OfflineManager() {
-  const [isOnline, setIsOnline] = useState(true);
-  const [pendingCount, setPendingCount] = useState(0);
+  const [isOnline, setIsOnline] = useState(() => typeof navigator === "undefined" || navigator.onLine);
+  const [pendingCount, setPendingCount] = useState(() => getOfflineQueue().length);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    setIsOnline(navigator.onLine);
-    setPendingCount(getOfflineQueue().length);
-
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(() => undefined);
     }
