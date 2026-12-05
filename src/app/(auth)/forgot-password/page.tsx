@@ -37,7 +37,17 @@ export default function ForgotPasswordPage() {
       );
 
       if (resetError) {
-        setError("No fue posible enviar el correo. Inténtalo de nuevo más tarde.");
+        if (
+          resetError.status === 429 ||
+          resetError.code?.includes("rate_limit") ||
+          resetError.code?.includes("email_send")
+        ) {
+          setError(
+            "Supabase limitó temporalmente el envío de correos. Espera antes de volver a intentarlo. Si continúa, configura un SMTP propio en Supabase; el correo integrado tiene límites bajos.",
+          );
+        } else {
+          setError("No fue posible enviar el correo. Revisa la configuración de correo y URL en Supabase.");
+        }
       } else {
         setMessage(
           "Si el correo está registrado, recibirás las instrucciones para recuperar tu contraseña.",
