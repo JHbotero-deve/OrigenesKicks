@@ -3,130 +3,106 @@
 import React, { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { Mail, Lock, Eye, EyeOff, ArrowRight, Zap } from "lucide-react";
+import { ArrowRight, Mail } from "lucide-react";
 import Link from "next/link";
 
-function loginErrorMessage(message: string) {
+function authErrorMessage(message: string) {
   const value = message.toLowerCase();
 
-  if (value.includes("invalid login credentials")) {
-    return "El correo o la contrasena no son correctos.";
-  }
-
-  if (value.includes("email not confirmed")) {
-    return "Primero confirma tu correo electronico desde el mensaje que te enviamos.";
-  }
-
   if (value.includes("too many requests") || value.includes("rate limit")) {
-    return "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.";
+    return "Supabase limitó temporalmente los correos de acceso. No vuelvas a solicitar otro enlace hasta configurar el envío de correo en Supabase.";
   }
 
   if (value.includes("network") || value.includes("fetch")) {
-    return "No se pudo conectar con el servicio. Revisa tu conexion e intentalo de nuevo.";
+    return "No se pudo conectar con el servicio. Revisa tu conexión e inténtalo de nuevo.";
   }
 
-  return "No se pudo iniciar sesion. Revisa tus datos e intentalo de nuevo.";
+  return "No se pudo solicitar el acceso. Verifica la cuenta e inténtalo de nuevo.";
 }
 
 function LoginFormContent() {
   const searchParams = useSearchParams();
   const queryError = searchParams.get("error");
 
-  const [mode, setMode] = useState<"password" | "quick">("password");
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
 
-    supabase.auth.getSession().then(({ data }) => {
-      if (!active) return;
+    supabase.auth.getSession()
+      .then(({ data, error: sessionError }) => {
+        if (!active) return;
 
-      if (data.session?.user) {
-        window.location.replace("/dashboard");
-        return;
-      }
+        if (sessionError) {
+          setError(authErrorMessage(sessionError.message));
+          setCheckingSession(false);
+          return;
+        }
 
-      setCheckingSession(false);
-    });
+        if (data.session?.user) {
+          window.location.replace("/auth/redirect");
+          return;
+        }
+
+        setCheckingSession(false);
+      })
+      .catch(() => {
+        if (!active) return;
+        setError("No se pudo comprobar la sesión. Recarga la página e inténtalo de nuevo.");
+        setCheckingSession(false);
+      });
 
     return () => {
       active = false;
     };
   }, []);
 
-  const handleLogin = async (event: React.FormEvent) => {
+  const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (loading) return;
 
     const cleanEmail = email.trim().toLowerCase();
-    if (!cleanEmail || !password) {
-      setError("Escribe tu correo y contrasena.");
+    if (!cleanEmail) {
+      setError("Escribe tu correo electrónico.");
       return;
     }
 
     setError(null);
-    setLoading(true);
-
-    const { error: authError } = await supabase.auth.signInWithPassword({
-      email: cleanEmail,
-      password,
-    });
-
-    if (authError) {
-      setError(loginErrorMessage(authError.message));
-      setLoading(false);
-      return;
-    }
-
-    window.location.replace("/dashboard");
-  };
-
-  const handleQuickLogin = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (loading) return;
-
-    const cleanEmail = email.trim().toLowerCase();
-    if (!cleanEmail || !cleanEmail.includes("@")) {
-      setError("Ingresa un correo electronico valido para empezar a trabajar.");
-      return;
-    }
-
-    setError(null);
+    setNotice(null);
     setLoading(true);
 
     try {
-      const res = await fetch("/api/auth/quick-login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: cleanEmail }),
+      const { error: authError } = await supabase.auth.signInWithOtp({
+        email: cleanEmail,
+        options: {
+          shouldCreateUser: false,
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
+        },
       });
 
-      const data = await res.json();
-
-      if (!res.ok || !data.success || !data.actionLink) {
-        setError(data.error || "No se pudo iniciar sesion rapidamente.");
-        setLoading(false);
+      if (authError) {
+        setError(authErrorMessage(authError.message));
         return;
       }
 
-      window.location.replace(data.actionLink);
+      setNotice("Si la cuenta existe, enviaremos un enlace de acceso. Revisa tu correo y la carpeta de spam.");
     } catch {
-      setError("Error de conexion al procesar el acceso rapido.");
+      setError("No se pudo solicitar el enlace. Revisa tu conexión e inténtalo de nuevo.");
+    } finally {
       setLoading(false);
     }
   };
 
   if (checkingSession) {
     return (
-      <main className="min-h-screen bg-[#e5e0d7] flex items-center justify-center p-4">
-        <div className="rounded-3xl bg-[#f1eee7] px-8 py-6 shadow-xl border border-[#d8d2c7]">
+      <main className="flex min-h-screen items-center justify-center bg-[#e5e0d7] p-4">
+        <div className="rounded-3xl border border-[#d8d2c7] bg-[#f1eee7] px-8 py-6 shadow-xl">
           <p className="text-xs font-black uppercase tracking-widest text-gray-700">
-            Comprobando sesion...
+            Comprobando sesión...
           </p>
         </div>
       </main>
@@ -135,199 +111,81 @@ function LoginFormContent() {
 
   const mappedQueryError =
     queryError === "session" || queryError === "required"
-      ? "Tu sesion no esta disponible. Inicia sesion para continuar."
+      ? "Tu sesión no está disponible. Inicia sesión para continuar."
       : queryError === "system" || queryError === "dashboard"
-      ? "La sesion es valida, pero no pudimos abrir la informacion de la tienda. Intentalo de nuevo."
-      : queryError
-      ? "Error al autenticar."
-      : null;
+        ? "La sesión es válida, pero no pudimos abrir la información de la tienda. Inténtalo de nuevo."
+        : queryError
+          ? "Error al autenticar."
+          : null;
 
   return (
-    <div className="min-h-screen bg-[#e5e0d7] flex flex-col items-center justify-center p-4 font-sans">
-      <div className="w-full max-w-[420px] bg-[#f1eee7] rounded-[3rem] shadow-[0_24px_60px_rgba(0,0,0,0.16)] p-8 sm:p-10 border-2 border-[#d8d2c7]">
-        <div className="text-center mb-8">
+    <main className="flex min-h-screen flex-col items-center justify-center bg-[#e5e0d7] p-4 font-sans">
+      <section className="w-full max-w-[460px] rounded-[3rem] border-2 border-[#d8d2c7] bg-[#f1eee7] p-8 shadow-[0_24px_60px_rgba(0,0,0,0.16)] sm:p-10">
+        <div className="mb-8 text-center">
           <h1 className="text-3xl font-black italic uppercase tracking-tighter text-black">
-            Origenes <span className="text-orange-600">Kicks</span>
+            Orígenes <span className="text-orange-600">Kicks</span>
           </h1>
-          <p className="text-black text-[10px] font-bold uppercase tracking-widest mt-2">
-            Commerce OS — Acceso a Modulos
+          <p className="mt-2 text-[10px] font-bold uppercase tracking-widest text-black">
+            Commerce OS — Acceso a módulos
           </p>
           <p className="mt-2 text-[11px] font-medium text-gray-700">
-            Ingresa para operar el panel o gestionar tu cuenta.
+            Accede sin contraseña con un enlace de un solo uso.
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 bg-[#ded8cd] p-1.5 rounded-2xl mb-6">
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <label className="block space-y-2">
+            <span className="ml-2 text-[10px] font-black uppercase text-black">Correo electrónico</span>
+            <span className="relative block">
+              <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-600" size={18} />
+              <input
+                type="email"
+                value={email}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                  setError(null);
+                  setNotice(null);
+                }}
+                placeholder="ejemplo@correo.com"
+                required
+                autoComplete="email"
+                inputMode="email"
+                className="w-full rounded-2xl border-2 border-[#d3cdc2] bg-[#e7e2d9] p-4 pl-12 text-sm font-bold text-black outline-none transition-all placeholder:text-gray-500 focus:border-orange-600"
+              />
+            </span>
+          </label>
+
+          {(error || mappedQueryError) && (
+            <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-3 text-center text-[11px] font-bold text-red-700">
+              {error || mappedQueryError}
+            </p>
+          )}
+          {notice && (
+            <p role="status" className="rounded-xl border border-green-200 bg-green-50 px-3 py-3 text-center text-[11px] font-bold text-green-800">
+              {notice}
+            </p>
+          )}
+
           <button
-            type="button"
-            onClick={() => {
-              setMode("password");
-              setError(null);
-            }}
-            className={`py-3 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 ${
-              mode === "password"
-                ? "bg-black text-white shadow-md"
-                : "text-gray-700 hover:text-black"
-            }`}
+            type="submit"
+            disabled={loading}
+            className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-black p-5 font-black uppercase italic text-white shadow-xl transition-colors hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <Lock size={14} className="text-orange-500" />
-            Con Contrasena
+            {loading ? "Enviando enlace..." : "Enviar enlace de acceso"}
+            {!loading && <ArrowRight size={16} />}
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode("quick");
-              setError(null);
-            }}
-            className={`py-3 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 ${
-              mode === "quick"
-                ? "bg-black text-white shadow-md"
-                : "text-gray-700 hover:text-black"
-            }`}
-          >
-            <Zap size={14} className="text-orange-500" />
-            Acceso Rapido
-          </button>
-        </div>
+        </form>
 
-        {mode === "password" ? (
-          <form onSubmit={handleLogin} className="space-y-5">
-            <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase text-black ml-2">
-                Correo
-              </label>
-              <div className="relative">
-                <Mail
-                  className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-600"
-                  size={18}
-                />
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  placeholder="ejemplo@correo.com"
-                  required
-                  autoComplete="email"
-                  inputMode="email"
-                  className="w-full pl-12 p-4 bg-[#e7e2d9] text-black placeholder:text-gray-500 rounded-2xl border-2 border-[#d3cdc2] focus:border-orange-600 outline-none transition-all font-bold text-sm"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase text-black ml-2">
-                Contrasena
-              </label>
-              <div className="relative">
-                <Lock
-                  className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-700"
-                  size={18}
-                />
-                <input
-                  type={showPassword ? "text" : "password"}
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  placeholder="••••••••"
-                  required
-                  autoComplete="current-password"
-                  className="w-full pl-12 pr-12 p-4 bg-[#e7e2d9] text-black placeholder:text-gray-500 rounded-2xl border-2 border-[#d3cdc2] focus:border-orange-600 outline-none transition-all font-bold text-sm"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((value) => !value)}
-                  aria-label={showPassword ? "Ocultar contrasena" : "Mostrar contrasena"}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-700"
-                >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </div>
-            </div>
-
-            {(error || mappedQueryError) && (
-              <p
-                role="alert"
-                className="text-red-700 text-[11px] bg-red-50 border border-red-200 rounded-xl py-3 px-3 font-bold text-center"
-              >
-                {error || mappedQueryError}
-              </p>
-            )}
-
-            <div className="text-right">
-              <Link
-                href="/forgot-password"
-                className="text-xs font-bold text-orange-600 hover:text-orange-700 hover:underline"
-              >
-                Olvidaste tu contrasena?
-              </Link>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-black text-white p-5 rounded-2xl font-black uppercase italic hover:bg-orange-600 transition-colors shadow-xl mt-4 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {loading ? "Ingresando..." : "Ingresar"} {!loading && <ArrowRight size={16} />}
-            </button>
-          </form>
-        ) : (
-          <form onSubmit={handleQuickLogin} className="space-y-5">
-            <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase text-black ml-2">
-                Correo del Equipo
-              </label>
-              <div className="relative">
-                <Mail
-                  className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-600"
-                  size={18}
-                />
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  placeholder="equipo@origeneskicks.com"
-                  required
-                  autoComplete="email"
-                  inputMode="email"
-                  className="w-full pl-12 p-4 bg-[#e7e2d9] text-black placeholder:text-gray-500 rounded-2xl border-2 border-[#d3cdc2] focus:border-orange-600 outline-none transition-all font-bold text-sm"
-                />
-              </div>
-              <p className="text-[10px] text-gray-600 ml-2">
-                Disponible para cuentas de equipo autorizadas.
-              </p>
-            </div>
-
-            {(error || mappedQueryError) && (
-              <p
-                role="alert"
-                className="text-red-700 text-[11px] bg-red-50 border border-red-200 rounded-xl py-3 px-3 font-bold text-center"
-              >
-                {error || mappedQueryError}
-              </p>
-            )}
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-orange-600 text-white p-5 rounded-2xl font-black uppercase italic hover:bg-black transition-colors shadow-xl mt-4 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {loading ? "Entrando..." : "Empezar a trabajar"} {!loading && <ArrowRight size={16} />}
-            </button>
-          </form>
-        )}
-
-        <div className="mt-8 text-center border-t border-[#d8d2c7] pt-6">
+        <div className="mt-8 border-t border-[#d8d2c7] pt-6 text-center">
           <p className="text-[10px] font-bold uppercase tracking-wide text-gray-600">
-            Quieres registrarte como cliente?
+            ¿Quieres registrarte como cliente?
           </p>
-          <Link
-            href="/register"
-            className="inline-block mt-2 text-xs font-black uppercase text-orange-600 hover:underline"
-          >
+          <Link href="/register" className="mt-2 inline-block text-xs font-black uppercase text-orange-600 hover:underline">
             Crear cuenta de cliente
           </Link>
         </div>
-      </div>
-    </div>
+      </section>
+    </main>
   );
 }
 
@@ -335,8 +193,8 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <main className="min-h-screen bg-[#e5e0d7] flex items-center justify-center p-4">
-          <div className="rounded-3xl bg-[#f1eee7] px-8 py-6 shadow-xl border border-[#d8d2c7]">
+        <main className="flex min-h-screen items-center justify-center bg-[#e5e0d7] p-4">
+          <div className="rounded-3xl border border-[#d8d2c7] bg-[#f1eee7] px-8 py-6 shadow-xl">
             <p className="text-xs font-black uppercase tracking-widest text-gray-700">
               Cargando acceso...
             </p>
