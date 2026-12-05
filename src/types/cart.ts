@@ -1,5 +1,6 @@
 export interface CartItem {
   variantId: string;
+  storeId?: string;
   name: string;
   size: string;
   color: string;
@@ -10,7 +11,7 @@ export interface CartItem {
 
 export interface CartStore {
   items: CartItem[];
-  addItem: (item: CartItem) => void;
+  addItem: (item: CartItem) => boolean;
   removeItem: (variantId: string) => void;
   updateQuantity: (variantId: string, quantity: number) => void;
   clearCart: () => void;

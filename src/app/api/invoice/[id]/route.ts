@@ -77,7 +77,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
             <div style="font-size: 10px; font-weight: bold; color: #aaa;">CLIENTE</div>
             <div style="font-weight: bold;">${escapeHtml(factura.customerName)}</div>
             <div style="font-size: 11px;">${escapeHtml(factura.customerEmail || '')}</div>
-            <div style="font-size: 11px;">CC/NIT: ${escapeHtml(factura.customerId)}</div>
           </div>
           <div style="text-align: right;">
             <div style="font-size: 10px; font-weight: bold; color: #aaa;">MÉTODO DE PAGO</div>

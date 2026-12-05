@@ -1,29 +1,21 @@
 import Link from "next/link";
 import prisma from "@/lib/db";
 import { requireAuthenticatedUser } from "@/lib/auth-guard";
+import { startOfBogotaMonth, startOfBogotaMonthOffset, startOfNextBogotaMonth } from "@/lib/date";
 import {
   ArrowDownRight,
   ArrowUpRight,
-  BarChart3,
-  Bell,
-  Boxes,
   CalendarDays,
   Check,
-  ChevronDown,
   CircleDollarSign,
-  Download,
-  FileText,
-  Filter,
   MousePointerClick,
   Package,
   PackagePlus,
   Plus,
   ReceiptText,
   ShoppingCart,
-  SlidersHorizontal,
   TrendingUp,
   TriangleAlert,
-  Users,
 } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -33,8 +25,14 @@ const ACTIVE_STATUSES = ["RECIBIDO", "CONFIRMADO", "PROCESANDO", "DESPACHADO", "
 const money = (value: number) => new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(value);
 const compactMoney = (value: number) => new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", notation: "compact", maximumFractionDigits: 1 }).format(value);
 const pct = (value: number) => `${value >= 0 ? "+" : ""}${value.toFixed(1)}%`;
-const month = (date: Date) => new Intl.DateTimeFormat("es-CO", { month: "short" }).format(date).replace(".", "").toUpperCase();
-const dateRange = (date: Date) => `01–${new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()} ${new Intl.DateTimeFormat("es-CO", { month: "short" }).format(date).replace(".", "")} ${date.getFullYear()}`;
+const month = (date: Date) => new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", month: "short" }).format(date).replace(".", "").toUpperCase();
+const dateRange = (date: Date) => {
+  const end = new Date(startOfNextBogotaMonth(date).getTime() - 1000);
+  const day = new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", day: "2-digit" }).format(end);
+  const label = new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", month: "short" }).format(date).replace(".", "");
+  const year = new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", year: "numeric" }).format(date);
+  return `01–${day} ${label} ${year}`;
+};
 const initials = (name?: string | null) => (name || "CL").split(" ").slice(0, 2).map((part) => part[0]).join("").toUpperCase();
 
 const statusStyle = (status: string) => {
@@ -60,17 +58,17 @@ export default async function DashboardPage() {
   }
 
   const user = auth.dbUser;
-  const globalRole = user.role === "OWNER" || user.role === "ADMIN";
-  const storeId = globalRole ? null : user.workStoreId;
+  const globalRole = user.role === "OWNER";
+  const storeScope = globalRole ? {} : { storeId: user.workStoreId ?? "__NO_STORE__" };
   const now = new Date();
-  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-  const startOfPreviousMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  const startOfNextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-  const startOfYearWindow = new Date(now.getFullYear(), now.getMonth() - 11, 1);
+  const startOfMonth = startOfBogotaMonth(now);
+  const startOfPreviousMonth = startOfBogotaMonthOffset(now, -1);
+  const startOfNextMonth = startOfNextBogotaMonth(now);
+  const startOfYearWindow = startOfBogotaMonthOffset(now, -11);
 
   const [orders, variants, clients] = await Promise.all([
     prisma.pedido.findMany({
-      where: { createdAt: { gte: startOfYearWindow, lt: startOfNextMonth }, ...(storeId ? { storeId } : {}) },
+      where: { createdAt: { gte: startOfYearWindow, lt: startOfNextMonth }, ...storeScope },
       orderBy: { createdAt: "desc" },
       select: {
         id: true,
@@ -92,24 +90,31 @@ export default async function DashboardPage() {
       },
     }),
     prisma.variant.findMany({
-      where: { active: true, ...(storeId ? { storeId } : {}) },
+      where: { active: true, ...storeScope },
       select: { id: true, sku: true, stock: true, product: { select: { name: true } } },
     }),
     prisma.user.findMany({
-      where: { role: "CLIENT", createdAt: { gte: startOfPreviousMonth } },
+      where: {
+        role: "CLIENT",
+        createdAt: { gte: startOfPreviousMonth },
+        ...(globalRole ? {} : { pedidos: { some: { storeId: user.workStoreId ?? "__NO_STORE__" } } }),
+      },
       select: { id: true, createdAt: true },
     }),
   ]);
 
   const activeOrders = orders.filter((order) => ACTIVE_STATUSES.includes(order.status as (typeof ACTIVE_STATUSES)[number]));
+  const salesOrders = orders.filter((order) => ["CONFIRMADO", "PROCESANDO", "DESPACHADO", "ENTREGADO"].includes(order.status));
   const currentOrders = activeOrders.filter((order) => order.createdAt >= startOfMonth && order.createdAt < startOfNextMonth);
   const previousOrders = activeOrders.filter((order) => order.createdAt >= startOfPreviousMonth && order.createdAt < startOfMonth);
-  const currentSales = currentOrders.reduce((sum, order) => sum + Number(order.totalAmount || 0), 0);
-  const previousSales = previousOrders.reduce((sum, order) => sum + Number(order.totalAmount || 0), 0);
+  const currentSalesOrders = salesOrders.filter((order) => order.createdAt >= startOfMonth && order.createdAt < startOfNextMonth);
+  const previousSalesOrders = salesOrders.filter((order) => order.createdAt >= startOfPreviousMonth && order.createdAt < startOfMonth);
+  const currentSales = currentSalesOrders.reduce((sum, order) => sum + Number(order.totalAmount || 0), 0);
+  const previousSales = previousSalesOrders.reduce((sum, order) => sum + Number(order.totalAmount || 0), 0);
   const salesChange = previousSales ? ((currentSales - previousSales) / previousSales) * 100 : 0;
   const ordersChange = previousOrders.length ? ((currentOrders.length - previousOrders.length) / previousOrders.length) * 100 : 0;
-  const ticket = currentOrders.length ? currentSales / currentOrders.length : 0;
-  const previousTicket = previousOrders.length ? previousSales / previousOrders.length : 0;
+  const ticket = currentSalesOrders.length ? currentSales / currentSalesOrders.length : 0;
+  const previousTicket = previousSalesOrders.length ? previousSales / previousSalesOrders.length : 0;
   const ticketChange = previousTicket ? ((ticket - previousTicket) / previousTicket) * 100 : 0;
   const newClients = clients.filter((client) => client.createdAt >= startOfMonth).length;
   const previousClients = clients.filter((client) => client.createdAt >= startOfPreviousMonth && client.createdAt < startOfMonth).length;
@@ -117,15 +122,15 @@ export default async function DashboardPage() {
   const totalStock = variants.reduce((sum, variant) => sum + variant.stock, 0);
   const lowStock = variants.filter((variant) => variant.stock <= 3).sort((a, b) => a.stock - b.stock).slice(0, 3);
 
-  const months = Array.from({ length: 12 }, (_, index) => new Date(now.getFullYear(), now.getMonth() - 11 + index, 1));
-  const chart = months.map((date) => {
-    const end = new Date(date.getFullYear(), date.getMonth() + 1, 1);
-    return { label: month(date), value: activeOrders.filter((order) => order.createdAt >= date && order.createdAt < end).reduce((sum, order) => sum + Number(order.totalAmount || 0), 0) };
+  const months = Array.from({ length: 12 }, (_, index) => startOfBogotaMonthOffset(now, index - 11));
+  const chart = months.map((date, index) => {
+    const end = startOfBogotaMonthOffset(now, index - 10);
+    return { label: month(date), value: salesOrders.filter((order) => order.createdAt >= date && order.createdAt < end).reduce((sum, order) => sum + Number(order.totalAmount || 0), 0) };
   });
   const maxChart = Math.max(...chart.map((item) => item.value), 1);
 
   const products = new Map<string, { name: string; quantity: number; revenue: number }>();
-  for (const order of currentOrders) {
+  for (const order of currentSalesOrders) {
     for (const item of order.items) {
       const name = item.variant.product.name;
       const previous = products.get(name) || { name, quantity: 0, revenue: 0 };
@@ -137,24 +142,39 @@ export default async function DashboardPage() {
   const topProducts = [...products.values()].sort((a, b) => b.revenue - a.revenue).slice(0, 4);
 
   const channels = new Map<string, number>();
-  for (const order of currentOrders) {
+  for (const order of currentSalesOrders) {
     const channel = order.paymentMethod || "Otros";
     channels.set(channel, (channels.get(channel) || 0) + Number(order.totalAmount || 0));
   }
   const channelData = [...channels.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4);
-  const channelTotal = channelData.reduce((sum, [, value]) => sum + value, 0) || 1;
+  const channelTotal = channelData.reduce((sum, [, value]) => sum + value, 0);
+  const channelColors = ["#b6f23a", "#37d7ff", "#8d78ff", "#ffb84a"];
+  let channelStart = 0;
+  const channelGradient = channelTotal
+    ? `conic-gradient(${channelData.map(([, value], index) => {
+        const start = channelStart;
+        channelStart += (value / channelTotal) * 100;
+        const end = index === channelData.length - 1 ? 100 : channelStart;
+        return `${channelColors[index]} ${start}% ${end}%`;
+      }).join(", ")})`
+    : "conic-gradient(#2c3747 0 100%)";
 
   const recentOrders = currentOrders.slice(0, 5);
-  const goalSales = 2000000;
-  const goalOrders = 4500;
-  const salesGoal = Math.min(100, (currentSales / goalSales) * 100);
-  const orderGoal = Math.min(100, (currentOrders.length / goalOrders) * 100);
+  const orderStatusSummary = [
+    { label: "Recibidos", statuses: ["RECIBIDO"] },
+    { label: "En preparación", statuses: ["CONFIRMADO", "PROCESANDO"] },
+    { label: "Despachados", statuses: ["DESPACHADO"] },
+    { label: "Entregados", statuses: ["ENTREGADO"] },
+  ].map(({ label, statuses }) => ({
+    label,
+    count: currentOrders.filter((order) => statuses.includes(order.status)).length,
+  }));
 
   const stats = [
-    { label: "Ingresos netos", value: money(currentSales), change: pct(salesChange), icon: CircleDollarSign, accent: "text-[#b6f23a]", bars: [13,18,15,24,21,29,34] },
-    { label: "Pedidos", value: currentOrders.length.toLocaleString("es-CO"), change: pct(ordersChange), icon: ShoppingCart, accent: "text-[#37d7ff]", bars: [12,17,20,16,25,28,31] },
-    { label: "Ticket promedio", value: compactMoney(ticket), change: pct(ticketChange), icon: ReceiptText, accent: "text-[#8d78ff]", bars: [18,16,19,22,21,25,28] },
-    { label: "Clientes nuevos", value: newClients.toLocaleString("es-CO"), change: pct(clientChange), icon: MousePointerClick, accent: "text-[#ffb84a]", bars: [11,14,13,18,24,22,27] },
+    { label: "Ingresos netos", value: money(currentSales), change: pct(salesChange), icon: CircleDollarSign, accent: "text-[#b6f23a]" },
+    { label: "Pedidos", value: currentOrders.length.toLocaleString("es-CO"), change: pct(ordersChange), icon: ShoppingCart, accent: "text-[#37d7ff]" },
+    { label: "Ticket promedio", value: compactMoney(ticket), change: pct(ticketChange), icon: ReceiptText, accent: "text-[#8d78ff]" },
+    { label: "Clientes nuevos", value: newClients.toLocaleString("es-CO"), change: pct(clientChange), icon: MousePointerClick, accent: "text-[#ffb84a]" },
   ];
 
   return (
@@ -167,19 +187,16 @@ export default async function DashboardPage() {
           <h1 className="mt-1 font-['Space_Grotesk'] text-[26px] text-[#f5f7fa]">Centro de ventas</h1>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <button className="flex h-[38px] items-center gap-2 rounded-[10px] border border-[#2c3747] bg-[#0e121a] px-4 text-xs text-[#f5f7fa]"><CalendarDays size={15} />{dateRange(now)}<ChevronDown size={13} /></button>
-          <button className="flex h-[38px] items-center gap-2 rounded-[10px] border border-[#2c3747] bg-[#161d29] px-4 text-xs font-bold text-[#f5f7fa]"><SlidersHorizontal size={15} />Filtros</button>
-          <button className="flex h-[38px] items-center gap-2 rounded-[10px] border border-[#2c3747] bg-[#161d29] px-4 text-xs font-bold text-[#f5f7fa]"><Download size={15} />Exportar</button>
+          <div className="flex h-[38px] items-center gap-2 rounded-[10px] border border-[#2c3747] bg-[#0e121a] px-4 text-xs text-[#f5f7fa]"><CalendarDays size={15} />{dateRange(now)}</div>
           <Link href="/dashboard/products" className="flex h-[38px] items-center gap-2 rounded-[10px] bg-[#b6f23a] px-4 text-xs font-bold text-black"><Plus size={15} />Nuevo producto</Link>
-          <button className="flex size-[38px] items-center justify-center rounded-[10px] border border-[#2c3747] bg-[#161d29] text-[#f5f7fa]" aria-label="Notificaciones"><Bell size={17} /></button>
         </div>
       </header>
 
       <main className="space-y-6 px-5 py-6 sm:px-8">
         <section className="space-y-4">
           <div className="flex items-center justify-between">
-            <p className="text-sm text-[#8c97a8]">Rendimiento global de la tienda · todos los canales</p>
-            <p className="hidden items-center gap-2 text-[10px] text-[#8c97a8] sm:flex"><span className="size-[7px] rounded-full bg-[#b6f23a]" />Datos actualizados ahora</p>
+            <p className="text-sm text-[#8c97a8]">Rendimiento de la tienda · todos los canales</p>
+            <p className="hidden items-center gap-2 text-[10px] text-[#8c97a8] sm:flex"><span className="size-[7px] rounded-full bg-[#b6f23a]" />Datos consultados al cargar</p>
           </div>
           <div className="grid gap-4 xl:grid-cols-4">
             {stats.map((stat) => {
@@ -198,9 +215,6 @@ export default async function DashboardPage() {
                         <span className="text-[#5f6978]">vs. mes anterior</span>
                       </div>
                     </div>
-                    <div className="flex h-[34px] items-end gap-1">
-                      {stat.bars.map((height, index) => <span key={index} className={`w-[7px] rounded-[6px] ${index === stat.bars.length - 1 ? `bg-[currentColor] ${stat.accent}` : "bg-[#2c3747]"}`} style={{ height }} />)}
-                    </div>
                   </div>
                 </div>
               );
@@ -212,7 +226,7 @@ export default async function DashboardPage() {
           <div className="dashboard-card p-5 sm:p-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
               <div><h2 className="dashboard-title">Flujo de ventas</h2><p className="mt-1 text-xs text-[#5f6978]">Ingresos registrados por mes</p></div>
-              <div className="flex rounded-lg bg-[#161d29] p-1 text-[10px] font-semibold text-[#5f6978]"><span className="rounded-md bg-[#2c3747] px-3 py-1 text-[#f5f7fa]">12M</span><span className="px-3 py-1">6M</span><span className="px-3 py-1">3M</span></div>
+              <span className="rounded-lg bg-[#161d29] px-3 py-2 text-[10px] font-semibold text-[#8c97a8]">Últimos 12 meses</span>
             </div>
             <div className="mt-7 flex h-[210px] items-end gap-2 border-b border-[#202936]">
               {chart.map((item, index) => (
@@ -248,23 +262,35 @@ export default async function DashboardPage() {
           <div className="dashboard-card p-5 sm:p-6">
             <div><h2 className="dashboard-title">Participación por canal</h2><p className="mt-1 text-xs text-[#5f6978]">Distribución de ingresos del periodo</p></div>
             <div className="mt-7 grid gap-6 sm:grid-cols-[140px_1fr] sm:items-center">
-              <div className="mx-auto flex size-32 items-center justify-center rounded-full" style={{ background: `conic-gradient(#b6f23a 0 48%, #37d7ff 48% 77%, #8d78ff 77% 91%, #ffb84a 91% 100%)` }}>
+              <div className="mx-auto flex size-32 items-center justify-center rounded-full" style={{ background: channelGradient }}>
                 <div className="flex size-20 flex-col items-center justify-center rounded-full bg-[#0e121a]"><span className="font-['Space_Grotesk'] text-lg text-[#f5f7fa]">{compactMoney(channelTotal)}</span><span className="text-[8px] uppercase text-[#5f6978]">total</span></div>
               </div>
               <div className="space-y-4">
                 {channelData.length ? channelData.map(([name, value], index) => {
                   const colors = ["bg-[#b6f23a]", "bg-[#37d7ff]", "bg-[#8d78ff]", "bg-[#ffb84a]"];
-                  return <div key={name} className="flex items-center justify-between text-[10px]"><span className="flex items-center gap-2 text-[#8c97a8]"><i className={`size-[6px] rounded-full ${colors[index]}`} />{name}</span><span className="text-[#f5f7fa]">{compactMoney(value)} · {Math.round((value / channelTotal) * 100)}%</span></div>;
+                  return <div key={name} className="flex items-center justify-between text-[10px]"><span className="flex items-center gap-2 text-[#8c97a8]"><i className={`size-[6px] rounded-full ${colors[index]}`} />{name}</span><span className="text-[#f5f7fa]">{compactMoney(value)} · {channelTotal ? Math.round((value / channelTotal) * 100) : 0}%</span></div>;
                 }) : <p className="text-xs text-[#5f6978]">Sin pagos registrados.</p>}
               </div>
             </div>
           </div>
 
           <div className="dashboard-card p-5 sm:p-6">
-            <div><h2 className="dashboard-title">Metas del mes</h2><p className="mt-1 text-xs text-[#5f6978]">Seguimiento del objetivo operativo</p></div>
+            <div><h2 className="dashboard-title">Estado de pedidos</h2><p className="mt-1 text-xs text-[#5f6978]">Pedidos del mes por estado</p></div>
             <div className="mt-7 space-y-7">
-              <Goal label="Ingresos" value={`${money(currentSales)} / ${money(goalSales)}`} progress={salesGoal} />
-              <Goal label="Pedidos" value={`${currentOrders.length.toLocaleString("es-CO")} / ${goalOrders.toLocaleString("es-CO")}`} progress={orderGoal} />
+              {orderStatusSummary.map(({ label, count }) => {
+                const progress = currentOrders.length ? (count / currentOrders.length) * 100 : 0;
+                return (
+                  <div key={label}>
+                    <div className="mb-2 flex items-center justify-between text-[10px]">
+                      <span className="font-semibold text-[#8c97a8]">{label}</span>
+                      <span className="text-[#f5f7fa]">{count.toLocaleString("es-CO")}</span>
+                    </div>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-[#202936]">
+                      <div className="h-full rounded-full bg-[#b6f23a]" style={{ width: `${progress}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </section>
@@ -305,22 +331,13 @@ export default async function DashboardPage() {
         </section>
 
         <div className="flex flex-wrap gap-3 border-t border-[#202936] pt-5 text-[10px] text-[#5f6978]">
-          <span className="flex items-center gap-2"><Check size={12} className="text-[#b6f23a]" />Sincronización activa</span>
+          <span className="flex items-center gap-2"><Check size={12} className="text-[#b6f23a]" />Consulta directa a la base de datos</span>
           <span>·</span>
           <span>{globalRole ? "Vista global" : "Vista de tienda asignada"}</span>
           <span>·</span>
           <span>{user.role}</span>
         </div>
       </main>
-    </div>
-  );
-}
-
-function Goal({ label, value, progress }: { label: string; value: string; progress: number }) {
-  return (
-    <div>
-      <div className="mb-2 flex items-center justify-between text-[10px]"><span className="font-semibold text-[#8c97a8]">{label}</span><span className="text-[#f5f7fa]">{value}</span></div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-[#202936]"><div className="h-full rounded-full bg-[#b6f23a]" style={{ width: `${progress}%` }} /></div>
     </div>
   );
 }

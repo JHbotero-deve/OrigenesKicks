@@ -4,12 +4,12 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
 
 const SUPABASE_URL =
-  process.env.NEXT_PUBLIC_SUPABASE_URL ||
-  "https://sywrurccihbunpxljcud.supabase.co";
+  process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
 
-const SUPABASE_ANON_KEY =
+const SUPABASE_PUBLISHABLE_KEY =
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-  "sb_publishable_fQndGPPr7bq65EBL8N_eUg_qIza7jSX";
+  process.env.SUPABASE_PUBLISHABLE_KEY;
 
 type SupabaseCookie = {
   name: string;
@@ -18,9 +18,15 @@ type SupabaseCookie = {
 };
 
 export async function createClient() {
+  if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
+    throw new Error(
+      "Faltan la URL y la clave pública de Supabase en la configuración del servidor.",
+    );
+  }
+
   const cookieStore = await cookies();
 
-  return createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  return createServerClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
     cookies: {
       getAll() {
         return cookieStore.getAll();
@@ -37,10 +43,14 @@ export async function createClient() {
 }
 
 export function createAdminClient() {
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const serviceRoleKey =
+    process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (!serviceRoleKey) {
-    throw new Error("Falta SUPABASE_SERVICE_ROLE_KEY en el entorno de ejecución.");
+    throw new Error("Falta SUPABASE_SECRET_KEY en el entorno de ejecución.");
+  }
+  if (!SUPABASE_URL) {
+    throw new Error("Falta SUPABASE_URL en el entorno de ejecución.");
   }
 
   return createSupabaseClient(SUPABASE_URL, serviceRoleKey, {

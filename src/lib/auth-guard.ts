@@ -15,23 +15,53 @@ export async function getSessionUser() {
   const supabase = await createClient();
   const { data: { user: authUser } } = await supabase.auth.getUser();
 
-  if (!authUser || !authUser.email) {
+  if (!authUser || !authUser.email || !authUser.email_confirmed_at) {
     return { authUser: null, dbUser: null };
   }
 
+  const email = authUser.email.trim().toLowerCase();
+  const configuredOwnerEmail = process.env.APP_OWNER_EMAIL?.trim().toLowerCase();
+  const isConfiguredOwner = Boolean(configuredOwnerEmail && email === configuredOwnerEmail);
   let dbUser = await prisma.user.findUnique({
-    where: { email: authUser.email },
+    where: { email },
   });
 
   if (!dbUser) {
     dbUser = await prisma.user.create({
       data: {
         id: authUser.id,
-        email: authUser.email,
-        name: String(authUser.user_metadata?.name || authUser.email.split("@")[0]).slice(0, 100),
+        email,
+        name: String(authUser.user_metadata?.name || email.split("@")[0]).slice(0, 100),
         password: "",
         role: "CLIENT",
       },
+    });
+  }
+
+  if (isConfiguredOwner && dbUser.role !== "OWNER") {
+    const user = dbUser;
+    dbUser = await prisma.$transaction(async (tx) => {
+      const updated = await tx.user.updateMany({
+        where: { id: user.id, role: { not: "OWNER" } },
+        data: { role: "OWNER" },
+      });
+
+      if (updated.count === 1) {
+        await tx.adminAccessLog.create({
+          data: {
+            userId: user.id,
+            email: user.email,
+            name: user.name,
+            role: user.role,
+            action: `OWNER_BOOTSTRAP ${user.role} -> OWNER`,
+            status: "SUCCESS",
+          },
+        });
+      }
+
+      const owner = await tx.user.findUnique({ where: { id: user.id } });
+      if (!owner) throw new Error("No se encontró el usuario propietario después de asignar el rol.");
+      return owner;
     });
   }
 
@@ -68,7 +98,7 @@ export async function requireRole(allowedRoles: Role[]) {
 //   SELLER -> "trabajador": solo despacha pedidos (actualiza estado de envío)
 export const ROLES_STAFF: Role[] = ["OWNER", "ADMIN", "SELLER"];
 export const ROLES_MANAGE_CATALOG: Role[] = ["OWNER", "ADMIN"];
-export const ROLES_APPROVE_ORDERS: Role[] = ["OWNER", "ADMIN"];
+export const ROLES_APPROVE_ORDERS: Role[] = ["OWNER", "ADMIN", "SELLER"];
 export const ROLES_DISPATCH: Role[] = ["OWNER", "ADMIN", "SELLER", "DELIVERY"];
 export const ROLES_OWNER_ONLY: Role[] = ["OWNER"];
 

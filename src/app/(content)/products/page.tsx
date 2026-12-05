@@ -4,14 +4,13 @@ import { SpecialOffersSection } from "@/features/products/SpecialOffersSection";
 import { StoresShowcase } from "@/components/layout/StoresShowcase";
 import { PublicityStand } from "@/components/layout/PublicityStand";
 import { createClient } from "@/lib/supabase-server";
-import { releaseExpiredReservationsInternal } from "@/lib/reservations";
+import { releaseExpiredReservationsSafe } from "@/lib/reservations";
+import type { Product, ProductStore, Variant } from "@/types/product";
 
 export const dynamic = "force-dynamic";
 
-type Product = Record<string, any>;
-
 export default async function ProductsPage() {
-  await releaseExpiredReservationsInternal();
+  await releaseExpiredReservationsSafe();
 
   const supabase = await createClient();
   const [
@@ -28,16 +27,30 @@ export default async function ProductsPage() {
   if (variantsError) throw new Error("No se pudieron cargar las variantes.");
   if (storesError) throw new Error("No se pudieron cargar las tiendas.");
 
-  const storeMap = new Map((stores ?? []).map((store) => [store.id, store]));
-  const variantsByProduct = new Map<string, Product[]>();
+  const storeMap = new Map<string, ProductStore>(
+    (stores ?? []).map((store) => [
+      store.id,
+      { id: store.id, name: store.name, phone: store.phone ?? null },
+    ]),
+  );
+  const variantsByProduct = new Map<string, Variant[]>();
 
   for (const variant of variants ?? []) {
     const list = variantsByProduct.get(variant.product_id) ?? [];
-    list.push({ ...variant, store: storeMap.get(variant.store_id) ?? null });
+    list.push({
+      id: variant.id,
+      productId: variant.product_id,
+      storeId: variant.store_id,
+      size: String(variant.size ?? ""),
+      color: String(variant.color ?? ""),
+      stock: Number(variant.stock ?? 0),
+      sku: variant.sku ?? null,
+      store: storeMap.get(variant.store_id) ?? null,
+    });
     variantsByProduct.set(variant.product_id, list);
   }
 
-  const allProducts = (products ?? []).map((product) => ({
+  const allProducts: Product[] = (products ?? []).map((product) => ({
     id: product.id,
     name: product.name,
     description: product.description ?? null,
@@ -66,11 +79,11 @@ export default async function ProductsPage() {
           <div className="rounded-3xl border-2 border-dashed border-gray-200 py-16 text-center">
             <p className="text-sm font-black uppercase italic tracking-widest text-gray-600">Surtiendo la bodega... vuelve pronto.</p>
           </div>
-        ) : <ProductList products={regularProducts as any} />}
+        ) : <ProductList products={regularProducts} />}
       </div>
 
       <div className="mx-auto max-w-[1600px] px-3 sm:px-4">
-        <SpecialOffersSection specialProducts={specialProducts as any} />
+        <SpecialOffersSection specialProducts={specialProducts} />
       </div>
       <PublicityStand />
       <StoresShowcase stores={stores ?? []} />

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { adjustInventory } from '@/lib/actions/inventory';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 
 export default function AdjustInventoryModal({
   isOpen,
@@ -12,14 +13,22 @@ export default function AdjustInventoryModal({
   onClose: () => void;
   storeId: string | null;
 }) {
+  const isOnline = useOnlineStatus();
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
   const [formData, setFormData] = useState({ variantId: '', quantity: -1, reason: '' });
 
   if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isOnline || !navigator.onLine) {
+      setError('Necesitas conexión a internet para ajustar el inventario.');
+      return;
+    }
+
     setLoading(true);
+    setError('');
 
     try {
       const result = await adjustInventory({
@@ -34,8 +43,11 @@ export default function AdjustInventoryModal({
         setFormData({ variantId: '', quantity: -1, reason: '' });
         alert('Inventario actualizado correctamente');
       } else {
-        alert(result.error);
+        setError(result.error || 'No se pudo ajustar el inventario.');
       }
+    } catch (error) {
+      console.error('Error al ajustar el inventario:', error);
+      setError('No se pudo confirmar el resultado. Verifica el inventario antes de volver a intentarlo.');
     } finally {
       setLoading(false);
     }
@@ -50,6 +62,13 @@ export default function AdjustInventoryModal({
         </div>
 
         <form onSubmit={handleSubmit} className='space-y-4 p-6'>
+          {!isOnline && (
+            <p className='rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-800' role='status'>
+              Sin conexión. Este cambio necesita internet y no se guardará en cola.
+            </p>
+          )}
+          {error && <p className='rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700' role='alert'>{error}</p>}
+
           <div>
             <label htmlFor='variant-id' className='mb-1 block text-sm font-bold text-gray-700'>ID de la variante</label>
             <input
@@ -97,10 +116,10 @@ export default function AdjustInventoryModal({
             </button>
             <button
               type='submit'
-              disabled={loading || !storeId}
+              disabled={loading || !storeId || !isOnline}
               className='flex-1 rounded-xl bg-gray-950 py-3 font-black text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50'
             >
-              {loading ? 'Guardando...' : 'Confirmar'}
+              {loading ? 'Guardando...' : !isOnline ? 'Sin conexión' : 'Confirmar'}
             </button>
           </div>
         </form>

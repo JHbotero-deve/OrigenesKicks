@@ -46,18 +46,24 @@ async function main() {
     for (const size of ['37', '38', '39', '40', '41', '42', '43', '44']) {
       const variantSku = `${sku}-T${size}`;
 
-      await prisma.variant.upsert({
-        where: { sku: variantSku },
-        update: { stock: 3, color },
-        create: {
-          productId: p.id,
-          storeId: tienda.id,
-          size,
-          color,
-          stock: 3,
-          sku: variantSku,
-        },
-      });
+      const variant = await prisma.variant.findFirst({ where: { sku: variantSku } });
+      if (variant) {
+        await prisma.variant.update({
+          where: { id: variant.id },
+          data: { stock: 3, color },
+        });
+      } else {
+        await prisma.variant.create({
+          data: {
+            productId: p.id,
+            storeId: tienda.id,
+            size,
+            color,
+            stock: 3,
+            sku: variantSku,
+          },
+        });
+      }
     }
 
     console.log('OK:', p.name);
@@ -66,4 +72,9 @@ async function main() {
   console.log('Seed listo!');
 }
 
-main().catch(console.error).finally(() => prisma.$disconnect());
+main()
+  .catch((error) => {
+    console.error('Seed failed:', error);
+    process.exitCode = 1;
+  })
+  .finally(() => prisma.$disconnect());

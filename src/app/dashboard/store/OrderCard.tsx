@@ -1,6 +1,7 @@
 ﻿'use client';
 
 import { useState } from 'react';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 
 type Role = 'OWNER' | 'ADMIN' | 'SELLER' | 'DELIVERY' | 'CLIENT';
 
@@ -20,6 +21,7 @@ type Order = {
     name: string | null;
     phone?: string | null;
   };
+  envio: { id: string; status: string } | null;
 };
 
 const statusColors: Record<OrderStatus, string> = {
@@ -37,14 +39,21 @@ const nextStatus: Partial<Record<OrderStatus, { value: OrderStatus; label: strin
   CONFIRMADO: { value: 'PROCESANDO', label: 'PREPARANDO' },
   PROCESANDO: { value: 'DESPACHADO', label: 'ENVIADO' },
   DESPACHADO: { value: 'ENTREGADO', label: 'ENTREGADO' },
+
 };
 
 export default function OrderCard({ order, role }: { order: Order; role: Role | null }) {
+  const isOnline = useOnlineStatus();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [invoice, setInvoice] = useState<{ id: string; fullNumber: string } | null>(null);
 
   const handleStatusChange = async (status: OrderStatus) => {
+    if (!isOnline || !navigator.onLine) {
+      setError('Necesitas conexión a internet para actualizar el pedido.');
+      return;
+    }
+
     setLoading(true);
     setError('');
 
@@ -71,7 +80,7 @@ export default function OrderCard({ order, role }: { order: Order; role: Role | 
 
       window.location.reload();
     } catch {
-      setError('No se pudo conectar con el servidor');
+      setError('No se pudo confirmar el resultado. Recarga el pedido antes de volver a intentarlo.');
     } finally {
       setLoading(false);
     }
@@ -79,11 +88,13 @@ export default function OrderCard({ order, role }: { order: Order; role: Role | 
 
   const canManageOrder = role === 'OWNER' || role === 'ADMIN';
   const canDispatch = role === 'SELLER' || role === 'DELIVERY';
-  const action = canManageOrder
-    ? nextStatus[order.status]
-    : canDispatch && (order.status === 'PROCESANDO' || order.status === 'DESPACHADO')
+  const action = order.status === 'DESPACHADO' && order.envio
+    ? undefined
+    : canManageOrder
       ? nextStatus[order.status]
-      : undefined;
+      : canDispatch && (order.status === 'PROCESANDO' || order.status === 'DESPACHADO')
+        ? nextStatus[order.status]
+        : undefined;
 
   return (
     <div className='flex flex-col gap-4 rounded-xl border border-gray-200 bg-white p-4 shadow-sm md:flex-row md:items-center md:justify-between'>
@@ -113,14 +124,12 @@ export default function OrderCard({ order, role }: { order: Order; role: Role | 
         <button
           type='button'
           onClick={() => handleStatusChange(action.value)}
-          disabled={loading}
+          disabled={loading || !isOnline}
           className='min-h-11 w-full rounded-xl bg-gray-900 px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:w-auto'
         >
-          {loading ? 'Procesando...' : action.label}
+          {!isOnline ? 'Sin conexión' : loading ? 'Procesando...' : action.label}
         </button>
       )}
     </div>
   );
 }
-
-

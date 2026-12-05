@@ -49,8 +49,11 @@ export const CartDrawer: React.FC = () => {
     if (!finalName) return setError("Completa el nombre del cliente.");
     if (!finalEmail || !/^\S+@\S+\.\S+$/.test(finalEmail)) return setError("Ingresa un correo válido.");
     if (items.length === 0) return setError("El carrito está vacío.");
+    if (new Set(items.map((item) => item.storeId).filter(Boolean)).size > 1) {
+      return setError("El carrito puede incluir productos de una sola tienda. Retira los productos de otra tienda para continuar.");
+    }
     if (requiresDelivery && (!address.trim() || !phone.trim() || !city.trim())) return setError("Completa ciudad, dirección y teléfono para coordinar la entrega.");
-    if (!/^\+?[0-9\s()-]{7,20}$/.test(phone.trim())) return setError("Ingresa un número de teléfono válido.");
+    if (requiresDelivery && !/^\+?[0-9\s()-]{7,20}$/.test(phone.trim())) return setError("Ingresa un número de teléfono válido.");
     if (notes.trim().length > 500) return setError("Las observaciones no pueden superar 500 caracteres.");
     if (!acceptedTerms) return setError("Debes aceptar las condiciones de compra para continuar.");
 
@@ -61,37 +64,42 @@ export const CartDrawer: React.FC = () => {
       phone: phone.trim(),
     } : undefined;
 
-    const res = await createOrder({
-      clientId: dbUser?.id,
-      customerName: finalName,
-      customerEmail: finalEmail,
-      items: items.map((item) => ({ variantId: item.variantId, quantity: item.quantity, unitPrice: item.price })),
-      paymentMethod,
-      totalAmount: totalPrice,
-      shippingAddress,
-      notes: notes.trim() || undefined,
-    });
+    try {
+      const res = await createOrder({
+        clientId: dbUser?.id,
+        customerName: finalName,
+        customerEmail: finalEmail,
+        items: items.map((item) => ({ variantId: item.variantId, quantity: item.quantity, unitPrice: item.price })),
+        paymentMethod,
+        totalAmount: totalPrice,
+        shippingAddress,
+        notes: notes.trim() || undefined,
+      });
 
-    setSubmitting(false);
-    if (res.success) {
-      setLastTrackingCode(res.trackingCode ?? "");
-      if (paymentMethod === "WOMPI" && res.pedidoId) {
-        const payment = await initiateWompiCheckout(res.pedidoId, res.trackingCode);
-        if (!payment.success || !payment.checkoutUrl) {
-          setError(payment.error ?? "No se pudo iniciar el pago con Wompi.");
-          setSubmitting(false);
+      if (res.success) {
+        setLastTrackingCode(res.trackingCode ?? "");
+        if (paymentMethod === "WOMPI" && res.pedidoId) {
+          const payment = await initiateWompiCheckout(res.pedidoId, res.trackingCode);
+          if (!payment.success || !payment.checkoutUrl) {
+            setError(payment.error ?? "No se pudo iniciar el pago con Wompi.");
+            return;
+          }
+          clearCart();
+          resetCheckout();
+          window.location.assign(payment.checkoutUrl);
           return;
         }
+        setSuccess("Pedido " + (res.trackingCode ?? "") + " creado correctamente. Guarda este código para consultar el estado en Rastreo de Kicks.");
         clearCart();
         resetCheckout();
-        window.location.assign(payment.checkoutUrl);
-        return;
+      } else {
+        setError(res.error ?? "No se pudo crear el pedido. Revisa los datos e inténtalo nuevamente.");
       }
-      setSuccess("Pedido " + (res.trackingCode ?? "") + " creado correctamente. Guarda este código para consultar el estado en Rastreo de Kicks.");
-      clearCart();
-      resetCheckout();
-    } else {
-      setError(res.error ?? "No se pudo crear el pedido. Revisa los datos e inténtalo nuevamente.");
+    } catch (checkoutError) {
+      console.error("No se pudo completar el checkout:", checkoutError);
+      setError("No se pudo completar el pedido por un problema de conexión. No vuelvas a enviarlo hasta revisar si quedó registrado.");
+    } finally {
+      setSubmitting(false);
     }
   };
 

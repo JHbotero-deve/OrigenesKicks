@@ -16,7 +16,16 @@ export async function GET() {
       },
       { headers: { 'Cache-Control': 'no-store' } },
     );
-  } catch {
+  } catch (error) {
+    const code =
+      error && typeof error === "object" && "errorCode" in error &&
+      typeof error.errorCode === "string"
+        ? error.errorCode
+        : error instanceof Error
+          ? error.name
+          : "UnknownError";
+    console.error("Database health check failed", { code });
+
     return NextResponse.json(
       {
         status: 'DOWN',

@@ -42,7 +42,13 @@ export async function createProduct(data: unknown) {
     slug = `${baseSlug}-${suffix++}`;
   }
 
-  const store = await prisma.store.findFirst({ where: { active: true }, select: { id: true } });
+  if (auth.dbUser.role !== "OWNER" && !auth.dbUser.workStoreId) {
+    return { success: false, error: "Tu usuario no tiene una tienda asignada" };
+  }
+  const store = await prisma.store.findFirst({
+    where: { active: true, ...(auth.dbUser.role === "OWNER" ? {} : { id: auth.dbUser.workStoreId! }) },
+    select: { id: true },
+  });
   if (!store) return { success: false, error: "No existe una tienda activa para asociar el producto" };
 
   const variantSkus = input.variants.map((variant, index) =>

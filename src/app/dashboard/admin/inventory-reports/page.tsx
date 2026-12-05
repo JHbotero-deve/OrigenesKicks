@@ -1,25 +1,19 @@
 import { getInventoryLossReport } from '@/lib/actions/finance';
+import { startOfBogotaMonth, startOfNextBogotaMonth } from '@/lib/date';
 
 function formatDate(value: Date | string) {
   return new Intl.DateTimeFormat('es-CO', {
+    timeZone: 'America/Bogota',
     day: '2-digit',
     month: 'short',
     year: 'numeric',
   }).format(new Date(value));
 }
 
-function formatMoney(value: unknown) {
-  return new Intl.NumberFormat('es-CO', {
-    style: 'currency',
-    currency: 'COP',
-    maximumFractionDigits: 0,
-  }).format(Number(value ?? 0));
-}
-
 export default async function InventoryReportsPage() {
   const now = new Date();
-  const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-  const lastDayOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+  const firstDayOfMonth = startOfBogotaMonth(now);
+  const lastDayOfMonth = startOfNextBogotaMonth(now);
 
   const { summary, details } = await getInventoryLossReport(firstDayOfMonth, lastDayOfMonth);
 
@@ -31,18 +25,17 @@ export default async function InventoryReportsPage() {
           <p className='text-gray-500'>Movimientos de stock que no son ventas (daños, robos y ajustes)</p>
         </div>
         <div className='bg-white p-2 rounded-lg border shadow-sm text-sm font-medium'>
-          Mes: {new Intl.DateTimeFormat('es-CO', { month: 'long', year: 'numeric' }).format(now)}
+          Mes: {new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', month: 'long', year: 'numeric' }).format(now)}
         </div>
       </header>
 
-      <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-        <div className='bg-white p-6 rounded-2xl border shadow-sm border-l-8 border-l-red-500'>
-          <p className='text-sm text-gray-500 font-semibold uppercase'>Impacto Económico Total</p>
-          <p className='text-4xl font-black text-red-600'>{formatMoney(summary.totalLossValue)}</p>
-        </div>
+      <div className='grid grid-cols-1 gap-4'>
         <div className='bg-white p-6 rounded-2xl border shadow-sm border-l-8 border-l-orange-500'>
           <p className='text-sm text-gray-500 font-semibold uppercase'>Total Unidades Ajustadas</p>
           <p className='text-4xl font-black text-orange-600'>{summary.totalUnitsMoved} und.</p>
+          <p className='mt-2 text-xs text-gray-500'>
+            El costo de adquisición no está registrado; por eso este reporte no estima pérdidas en dinero.
+          </p>
         </div>
       </div>
 
@@ -59,13 +52,12 @@ export default async function InventoryReportsPage() {
                 <th className='p-4 border-b'>Cant.</th>
                 <th className='p-4 border-b'>Tipo</th>
                 <th className='p-4 border-b'>Razón / Observación</th>
-                <th className='p-4 border-b'>Valor Impacto</th>
               </tr>
             </thead>
             <tbody className='text-sm'>
               {details.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className='p-10 text-center text-gray-400'>No hay movimientos registrados este mes.</td>
+                  <td colSpan={5} className='p-10 text-center text-gray-400'>No hay movimientos registrados este mes.</td>
                 </tr>
               ) : (
                 details.map((item, i) => (
@@ -77,7 +69,6 @@ export default async function InventoryReportsPage() {
                       <span className='px-2 py-1 rounded-md bg-gray-100 text-[10px] font-bold uppercase'>{item.type}</span>
                     </td>
                     <td className='p-4 text-gray-600 italic'>&quot;{item.reason}&quot;</td>
-                    <td className='p-4 font-bold text-gray-800'>{formatMoney(item.impact)}</td>
                   </tr>
                 ))
               )}

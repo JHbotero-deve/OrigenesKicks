@@ -84,7 +84,22 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       }
     };
 
+    const handleOnline = async () => {
+      try {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+
+        if (isMounted && session?.user) {
+          await fetchDbUser();
+        }
+      } catch (error) {
+        console.error("Error al actualizar el usuario al recuperar la conexión:", error);
+      }
+    };
+
     void initializeSession();
+    window.addEventListener("online", handleOnline);
 
     const {
       data: { subscription },
@@ -107,6 +122,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
     return () => {
       isMounted = false;
+      window.removeEventListener("online", handleOnline);
       subscription.unsubscribe();
     };
   }, []);

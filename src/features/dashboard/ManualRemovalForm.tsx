@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { adjustInventory } from '@/lib/actions/inventory';
 import { Trash2, AlertCircle } from 'lucide-react';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 
 interface ManualRemovalFormProps {
   variantId: string;
@@ -20,13 +21,19 @@ export const ManualRemovalForm: React.FC<ManualRemovalFormProps> = ({
   currentStock,
   storeId,
 }) => {
+  const isOnline = useOnlineStatus();
   const [isOpen, setIsOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [quantity, setQuantity] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isOnline || !navigator.onLine) {
+      setError('Necesitas conexión a internet para retirar mercancía.');
+      return;
+    }
 
     const normalizedReason = reason.trim();
     if (normalizedReason.length < 5) {
@@ -41,23 +48,28 @@ export const ManualRemovalForm: React.FC<ManualRemovalFormProps> = ({
 
     setIsSubmitting(true);
 
-    const result = await adjustInventory({
-      variantId,
-      quantity: -quantity,
-      reason: normalizedReason,
-      storeId: storeId ?? undefined,
-    });
+    try {
+      const result = await adjustInventory({
+        variantId,
+        quantity: -quantity,
+        reason: normalizedReason,
+        storeId: storeId ?? undefined,
+      });
 
-    if (result.success) {
-      alert(`Se retiraron ${quantity} pares y el movimiento quedó registrado en auditoría.`);
-      setIsOpen(false);
-      setReason('');
-      setQuantity(1);
-    } else {
-      alert(`No se pudo realizar el retiro: ${result.error}`);
+      if (result.success) {
+        alert(`Se retiraron ${quantity} pares y el movimiento quedó registrado en auditoría.`);
+        setIsOpen(false);
+        setReason('');
+        setQuantity(1);
+      } else {
+        setError(`No se pudo realizar el retiro: ${result.error}`);
+      }
+    } catch (error) {
+      console.error('Error al retirar mercancía:', error);
+      setError('No se pudo confirmar el resultado. Verifica el inventario antes de volver a intentarlo.');
+    } finally {
+      setIsSubmitting(false);
     }
-
-    setIsSubmitting(false);
   };
 
   if (!isOpen) {
@@ -66,7 +78,10 @@ export const ManualRemovalForm: React.FC<ManualRemovalFormProps> = ({
         variant="ghost"
         size="sm"
         className="text-red-500 hover:bg-red-50 hover:text-red-700"
-        onClick={() => setIsOpen(true)}
+        onClick={() => {
+          setError('');
+          setIsOpen(true);
+        }}
         disabled={currentStock <= 0}
       >
         <Trash2 className="mr-1 h-4 w-4" />
@@ -89,6 +104,12 @@ export const ManualRemovalForm: React.FC<ManualRemovalFormProps> = ({
             Retirar mercancía manualmente
           </h3>
         </div>
+        {!isOnline && (
+          <p className="mb-4 rounded-lg bg-amber-50 p-3 text-sm font-semibold text-amber-800" role="status">
+            Sin conexión. Este cambio necesita internet y no se guardará en cola.
+          </p>
+        )}
+        {error && <p className="mb-4 text-sm font-semibold text-red-700" role="alert">{error}</p>}
 
         <p className="mb-6 text-xs text-gray-500">
           Vas a retirar stock de{' '}
@@ -144,9 +165,9 @@ export const ManualRemovalForm: React.FC<ManualRemovalFormProps> = ({
             <Button
               type="submit"
               className="flex-1 bg-red-600 text-white hover:bg-red-700"
-              disabled={isSubmitting}
+              disabled={isSubmitting || !isOnline}
             >
-              {isSubmitting ? 'Procesando...' : 'Confirmar retiro'}
+              {isSubmitting ? 'Procesando...' : !isOnline ? 'Sin conexión' : 'Confirmar retiro'}
             </Button>
           </div>
         </form>
@@ -154,4 +175,3 @@ export const ManualRemovalForm: React.FC<ManualRemovalFormProps> = ({
     </div>
   );
 };
-

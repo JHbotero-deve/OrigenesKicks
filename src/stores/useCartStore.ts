@@ -12,6 +12,7 @@ const normalizeItems = (items: unknown): CartItem[] => {
 
     const item = raw as Partial<CartItem>;
     const variantId = typeof item.variantId === "string" ? item.variantId.trim() : "";
+    const storeId = typeof item.storeId === "string" ? item.storeId.trim() : "";
     const name = typeof item.name === "string" ? item.name.trim() : "";
     const size = typeof item.size === "string" ? item.size : "";
     const color = typeof item.color === "string" ? item.color : "";
@@ -23,6 +24,7 @@ const normalizeItems = (items: unknown): CartItem[] => {
 
     const cleanItem: CartItem = {
       variantId,
+      ...(storeId ? { storeId } : {}),
       name,
       size,
       color,
@@ -54,10 +56,15 @@ export const useCartStore = create<CartStore>()(
           !Number.isInteger(newItem.quantity) ||
           newItem.quantity <= 0
         ) {
-          return;
+          return false;
         }
 
         const currentItems = normalizeItems(get().items);
+        const currentStoreId = currentItems.find((item) => item.storeId)?.storeId;
+        if (newItem.storeId && currentStoreId && newItem.storeId !== currentStoreId) {
+          return false;
+        }
+
         const existingItem = currentItems.find((item) => item.variantId === newItem.variantId);
 
         if (existingItem) {
@@ -71,6 +78,8 @@ export const useCartStore = create<CartStore>()(
         } else {
           set({ items: [...currentItems, newItem] });
         }
+
+        return true;
       },
 
       removeItem: (variantId: string) => {

@@ -1,10 +1,11 @@
-﻿name: Node.js CI
+name: Node.js CI
 
 on:
   push:
     branches:
       - main
       - fix/production-auth-products
+      - fix/audit-reports-real-data
   pull_request:
     branches: [main]
 
@@ -21,6 +22,9 @@ jobs:
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/origenes
       DIRECT_URL: postgresql://postgres:postgres@localhost:5432/origenes
+      SUPABASE_URL: https://example.supabase.co
+      SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci
+      SUPABASE_SECRET_KEY: sb_secret_ci
 
     services:
       postgres:
@@ -53,6 +57,9 @@ jobs:
       - name: Production dependency audit
         run: npm audit --omit=dev --audit-level=high
 
+      - name: Full dependency audit
+        run: npm audit --audit-level=high
+
       - name: Generate Prisma Client
         run: npx prisma generate
 
@@ -60,11 +67,10 @@ jobs:
         run: npm run lint
 
       - name: Type check
-        run: npx tsc --noEmit
+        run: npm run typecheck
 
       - name: Apply database migrations
         run: npx prisma migrate deploy
 
       - name: Build project
         run: npm run build
-

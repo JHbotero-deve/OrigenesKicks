@@ -1,8 +1,7 @@
 import prisma from "@/lib/db";
 import { requireAuthenticatedUser } from "@/lib/auth-guard";
-import { releaseExpiredReservationsInternal } from "@/lib/reservations";
-import { approveOrder } from "@/lib/actions";
 import { Button } from "@/components/ui/Button";
+import { ApproveOrderButton } from "@/components/dashboard/ApproveOrderButton";
 import { ShippingStatusController } from "@/components/dashboard/ShippingStatusController";
 import { PublicImage } from "@/components/ui/PublicImage";
 import Link from "next/link";
@@ -13,15 +12,12 @@ export default async function OrdersPage() {
   const auth = await requireAuthenticatedUser();
   if (!auth.ok || !auth.dbUser) return null;
 
-  await releaseExpiredReservationsInternal();
-
   const isStaff = ["OWNER", "ADMIN", "SELLER", "DELIVERY"].includes(auth.dbUser.role);
-  const canApprovePayments = auth.dbUser.role === "OWNER" || auth.dbUser.role === "ADMIN";
+  const isOwner = auth.dbUser.role === "OWNER";
+  const canApprovePayments = isOwner || auth.dbUser.role === "ADMIN";
 
   const orders = await prisma.pedido.findMany({
-    where: isStaff ? (
-      auth.dbUser.role === "OWNER" ? {} : { storeId: auth.dbUser.workStoreId ?? undefined }
-    ) : { clientId: auth.dbUser.id },
+    where: isStaff ? (isOwner ? {} : { storeId: auth.dbUser.workStoreId ?? "__NO_STORE__" }) : { clientId: auth.dbUser.id },
     include: {
       client: { select: { name: true, email: true } },
       store: true,
@@ -74,7 +70,7 @@ export default async function OrdersPage() {
                 <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                   <div><p className="meta-label">Total</p><p className="text-lg font-black italic">{"$"}{Number(order.totalAmount).toLocaleString("es-CO")}</p></div>
                   <div><p className="meta-label">Pago</p><p className="text-[10px] font-black uppercase text-gray-700">{order.paymentMethod?.replace(/_/g," ") || "Pendiente"}</p><p className="text-[9px] text-gray-400">{order.paymentStatus || "PENDING"}</p></div>
-                  <div><p className="meta-label">Fecha</p><p className="text-[10px] font-bold text-gray-700">{new Date(order.createdAt).toLocaleString("es-CO")}</p></div>
+                  <div><p className="meta-label">Fecha</p><p className="text-[10px] font-bold text-gray-700">{new Date(order.createdAt).toLocaleString("es-CO", { timeZone: "America/Bogota" })}</p></div>
                   <div><p className="meta-label">Cliente</p><p className="truncate text-[10px] font-bold text-gray-700">{order.client.name || order.client.email}</p></div>
                 </div>
 
@@ -93,21 +89,23 @@ export default async function OrdersPage() {
                   )}
 
                   {canApprovePayments && isPending && (
-                    <form action={async () => { "use server"; await approveOrder(order.id); }}>
-                      <Button type="submit" disabled={isWompiPending} className="w-full bg-black py-4 text-xs font-black uppercase italic text-white hover:bg-orange-600">
-                        {isWompiPending ? "Esperando aprobación Wompi" : "Validar pago y facturar"}
-                      </Button>
-                    </form>
+                    <ApproveOrderButton
+                      pedidoId={order.id}
+                      disabled={isWompiPending}
+                      label={isWompiPending ? "Esperando aprobación Wompi" : "Validar pago y facturar"}
+                    />
                   )}
 
-                  {isStaff && order.envio && ["CONFIRMADO","PROCESANDO","DESPACHADO"].includes(order.status) && (
-                    <ShippingStatusController shippingId={order.envio.id} currentStatus={order.envio.status} />
+                  {isStaff && order.envio && (
+                    (order.status === "DESPACHADO" || (order.status === "RECHAZADO" && order.envio.status === "FALLIDO")) && (
+                      <ShippingStatusController shippingId={order.envio.id} currentStatus={order.envio.status} />
+                    )
                   )}
 
                   {order.factura && <a href={"/api/invoice/" + order.factura.id} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center rounded-2xl border-2 border-gray-900 px-4 py-3 text-[10px] font-black uppercase italic">Ver recibo {order.factura.fullNumber}</a>}
                 </div>
 
-                {isPending && order.expiresAt && <p className="text-[9px] font-bold uppercase tracking-wide text-orange-600">Reserva válida hasta {new Date(order.expiresAt).toLocaleString("es-CO")}. Si vence sin pago/confirmación, el stock vuelve a estar disponible.</p>}
+                {isPending && order.expiresAt && <p className="text-[9px] font-bold uppercase tracking-wide text-orange-600">Reserva válida hasta {new Date(order.expiresAt).toLocaleString("es-CO", { timeZone: "America/Bogota" })}. Si vence sin pago/confirmación, el stock vuelve a estar disponible.</p>}
               </div>
             </article>
           );

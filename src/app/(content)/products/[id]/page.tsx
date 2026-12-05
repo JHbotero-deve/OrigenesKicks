@@ -1,13 +1,21 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase-server";
-import { releaseExpiredReservationsInternal } from "@/lib/reservations";
+import { releaseExpiredReservationsSafe } from "@/lib/reservations";
 import { ProductDetailView } from "@/features/products/ProductDetailView";
 
 export const dynamic = "force-dynamic";
 
 export default async function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  await releaseExpiredReservationsInternal();
+  const { id: rawId } = await params;
+  let id: string;
+  try {
+    id = decodeURIComponent(rawId);
+  } catch {
+    notFound();
+  }
+  if (!/^[\w-]{1,120}$/.test(id)) notFound();
+
+  await releaseExpiredReservationsSafe();
 
   const supabase = await createClient();
   const { data: product, error: productError } = await supabase
@@ -38,6 +46,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
         model3dUrl: product.model3d_url ?? product.model3dUrl ?? null,
         variants: (variants ?? []).map((variant) => ({
           id: variant.id,
+          storeId: variant.store_id,
           size: String(variant.size ?? ""),
           color: String(variant.color ?? ""),
           stock: Number(variant.stock ?? 0),

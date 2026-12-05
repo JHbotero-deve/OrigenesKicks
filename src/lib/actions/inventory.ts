@@ -42,16 +42,16 @@ export async function adjustInventory(data: {
 
       const user = auth.dbUser;
       const effectiveStoreId =
-        user.role === 'OWNER' || user.role === 'ADMIN'
+        user.role === 'OWNER'
           ? data.storeId ?? variant.storeId
-          : null;
+          : user.workStoreId;
 
       if (!effectiveStoreId || variant.storeId !== effectiveStoreId) {
         throw new Error('La variante no pertenece a la tienda autorizada');
       }
 
       if (quantity < 0 && variant.stock < Math.abs(quantity)) {
-        throw new Error('Stock insuficiente para realizar este retiro');
+        throw new Error('La cantidad solicitada excede el stock disponible (tienes ' + variant.stock + ', solicitas ' + Math.abs(quantity) + ')');
       }
 
       const update = await tx.variant.updateMany({

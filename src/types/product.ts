@@ -1,24 +1,32 @@
 export interface Product {
   id: string;
   name: string;
-  description?: string;
+  description?: string | null;
   basePrice: number;
-  discountPrice?: number;
+  discountPrice?: number | null;
   isSpecial: boolean;
   salesCount: number;
-  category?: string;
+  category?: string | null;
   active: boolean;
-  imageUrl?: string;
-  model3dUrl?: string;
-  sku?: string;
+  imageUrl?: string | null;
+  model3dUrl?: string | null;
+  sku?: string | null;
   variants?: Variant[];
+}
+
+export interface ProductStore {
+  id: string;
+  name: string;
+  phone?: string | null;
 }
 
 export interface Variant {
   id: string;
   productId: string;
+  storeId?: string;
   size: string;
   color: string;
   stock: number;
-  sku: string;
+  sku?: string | null;
+  store?: ProductStore | null;
 }

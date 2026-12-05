@@ -2,6 +2,7 @@
 
 import prisma from '@/lib/db';
 import { requireRole, ROLES_APPROVE_ORDERS, ROLES_OWNER_ONLY } from '@/lib/auth-guard';
+import { startOfBogotaDay, startOfNextBogotaDay } from '@/lib/date';
 
 export async function calculateDailyTotals(storeId?: string) {
   const auth = await requireRole(ROLES_APPROVE_ORDERS);
@@ -10,13 +11,12 @@ export async function calculateDailyTotals(storeId?: string) {
   }
 
   const user = auth.dbUser;
-  const effectiveStoreId =
-    user.role === 'OWNER' || user.role === 'ADMIN'
-      ? storeId
-      : user.workStoreId;
-
-  const today = startOfToday();
-  const tomorrow = startOfTomorrow();
+  if (user.role !== 'OWNER' && (!user.workStoreId || (storeId && storeId !== user.workStoreId))) {
+    return { totalSales: 0, totalOrders: 0 };
+  }
+  const effectiveStoreId = user.role === 'OWNER' ? storeId : user.workStoreId;
+  const today = startOfBogotaDay();
+  const tomorrow = startOfNextBogotaDay();
 
   const orders = await prisma.pedido.aggregate({
     where: {
@@ -68,26 +68,49 @@ export async function performDailyClosing(data: {
     return { success: false, error: 'No tienes acceso a esta tienda' };
   }
 
+  const today = startOfBogotaDay();
+  const tomorrow = startOfNextBogotaDay();
   const totals = await calculateDailyTotals(data.storeId);
   const pending = await prisma.pedido.count({
     where: {
       storeId: data.storeId,
       status: 'RECIBIDO',
-      createdAt: { gte: startOfToday(), lt: startOfTomorrow() },
+      createdAt: { gte: today, lt: tomorrow },
     },
   });
 
-  const closing = await prisma.dailyClosing.create({
-    data: {
-      storeId: data.storeId,
-      closedById: user.id,
-      totalSales: totals.totalSales,
-      totalOrders: totals.totalOrders,
-      pendingOrders: pending,
-      cashAmount,
-      transferAmount,
-      observations: data.observations?.trim() || null,
-    },
+  const closingData = {
+    closedById: user.id,
+    totalSales: totals.totalSales,
+    totalOrders: totals.totalOrders,
+    pendingOrders: pending,
+    cashAmount,
+    transferAmount,
+    observations: data.observations?.trim() || null,
+  };
+
+  const closing = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${data.storeId}), hashtext(${today.toISOString()}))`;
+
+    const existing = await tx.dailyClosing.findFirst({
+      where: {
+        storeId: data.storeId,
+        date: { gte: today, lt: tomorrow },
+      },
+      orderBy: { createdAt: 'desc' },
+      select: { id: true },
+    });
+
+    if (existing) {
+      return tx.dailyClosing.update({
+        where: { id: existing.id },
+        data: closingData,
+      });
+    }
+
+    return tx.dailyClosing.create({
+      data: { storeId: data.storeId, ...closingData },
+    });
   });
 
   return {
@@ -117,14 +140,33 @@ export async function getFinancialReport(startDate: Date, endDate: Date, storeId
     };
   }
 
-  const closings = await prisma.dailyClosing.findMany({
+  const storedClosings = await prisma.dailyClosing.findMany({
     where: {
-      date: { gte: startDate, lte: endDate },
+      date: { gte: startDate, lt: endDate },
       ...(storeId ? { storeId } : {}),
     },
-    orderBy: { date: 'asc' },
+    orderBy: { createdAt: 'desc' },
   });
 
+  // Keep the latest daily snapshot so legacy duplicate closings are not double-counted.
+  const latestClosingByStoreAndDay = new Map<string, (typeof storedClosings)[number]>();
+  const bogotaDay = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Bogota',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
+
+  for (const closing of storedClosings) {
+    const key = `${closing.storeId ?? ''}:${bogotaDay.format(closing.date)}`;
+    if (!latestClosingByStoreAndDay.has(key)) {
+      latestClosingByStoreAndDay.set(key, closing);
+    }
+  }
+
+  const closings = [...latestClosingByStoreAndDay.values()].sort(
+    (a, b) => a.date.getTime() - b.date.getTime(),
+  );
   const totalRevenue = closings.reduce((sum, c) => sum + Number(c.totalSales), 0);
   const totalCash = closings.reduce((sum, c) => sum + Number(c.cashAmount), 0);
   const totalTransfers = closings.reduce((sum, c) => sum + Number(c.transferAmount), 0);
@@ -144,12 +186,12 @@ export async function getInventoryLossReport(startDate: Date, endDate: Date, sto
   const auth = await requireRole(ROLES_OWNER_ONLY);
 
   if (!auth.ok) {
-    return { details: [], summary: { totalLossValue: 0, totalUnitsMoved: 0 } };
+    return { details: [], summary: { totalUnitsMoved: 0 } };
   }
 
   const logs = await prisma.inventoryLog.findMany({
     where: {
-      createdAt: { gte: startDate, lte: endDate },
+      createdAt: { gte: startDate, lt: endDate },
       changeType: 'ADJUSTMENT',
       quantity: { lt: 0 },
       ...(storeId ? { storeId } : {}),
@@ -164,26 +206,12 @@ export async function getInventoryLossReport(startDate: Date, endDate: Date, sto
     quantity: Math.abs(log.quantity),
     reason: log.reason,
     type: log.changeType,
-    impact: Math.abs(log.quantity) * Number(log.variant.product.basePrice),
   }));
 
   return {
     details: report,
     summary: {
-      totalLossValue: report.reduce((sum, item) => sum + item.impact, 0),
       totalUnitsMoved: report.reduce((sum, item) => sum + item.quantity, 0),
     },
   };
-}
-
-function startOfToday() {
-  const date = new Date();
-  date.setHours(0, 0, 0, 0);
-  return date;
-}
-
-function startOfTomorrow() {
-  const date = startOfToday();
-  date.setDate(date.getDate() + 1);
-  return date;
 }
