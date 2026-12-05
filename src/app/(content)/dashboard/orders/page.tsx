@@ -1,8 +1,8 @@
 import prisma from "@/lib/db";
 import { requireAuthenticatedUser } from "@/lib/auth-guard";
 import { releaseExpiredReservationsInternal } from "@/lib/reservations";
-import { approveOrder } from "@/lib/actions";
 import { Button } from "@/components/ui/Button";
+import { ApproveOrderButton } from "@/components/dashboard/ApproveOrderButton";
 import { ShippingStatusController } from "@/components/dashboard/ShippingStatusController";
 import { PublicImage } from "@/components/ui/PublicImage";
 import Link from "next/link";
@@ -93,11 +93,11 @@ export default async function OrdersPage() {
                   )}
 
                   {canApprovePayments && isPending && (
-                    <form action={async () => { "use server"; await approveOrder(order.id); }}>
-                      <Button type="submit" disabled={isWompiPending} className="w-full bg-black py-4 text-xs font-black uppercase italic text-white hover:bg-orange-600">
-                        {isWompiPending ? "Esperando aprobación Wompi" : "Validar pago y facturar"}
-                      </Button>
-                    </form>
+                    <ApproveOrderButton
+                      pedidoId={order.id}
+                      disabled={isWompiPending}
+                      label={isWompiPending ? "Esperando aprobación Wompi" : "Validar pago y facturar"}
+                    />
                   )}
 
                   {isStaff && order.envio && ["CONFIRMADO","PROCESANDO","DESPACHADO"].includes(order.status) && (

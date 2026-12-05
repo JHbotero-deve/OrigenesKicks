@@ -3,8 +3,9 @@
 import React, { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { Mail, Lock, Eye, EyeOff, ArrowRight, Zap } from "lucide-react";
+import { Mail, Lock, Eye, EyeOff, ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 
 function loginErrorMessage(message: string) {
   const value = message.toLowerCase();
@@ -32,7 +33,7 @@ function LoginFormContent() {
   const searchParams = useSearchParams();
   const queryError = searchParams.get("error");
 
-  const [mode, setMode] = useState<"password" | "quick">("password");
+  const isOnline = useOnlineStatus();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -43,16 +44,27 @@ function LoginFormContent() {
   useEffect(() => {
     let active = true;
 
-    supabase.auth.getSession().then(({ data }) => {
-      if (!active) return;
+    const checkSession = async () => {
+      try {
+        const { data, error: sessionError } = await supabase.auth.getSession();
+        if (!active) return;
 
-      if (data.session?.user) {
-        window.location.replace("/dashboard");
-        return;
+        if (sessionError) {
+          setError("No se pudo comprobar la sesión. Inténtalo de nuevo.");
+        } else if (data.session?.user) {
+          window.location.replace("/auth/redirect");
+          return;
+        }
+      } catch {
+        if (active) {
+          setError("No se pudo conectar para comprobar la sesión.");
+        }
+      } finally {
+        if (active) setCheckingSession(false);
       }
+    };
 
-      setCheckingSession(false);
-    });
+    void checkSession();
 
     return () => {
       active = false;
@@ -62,6 +74,10 @@ function LoginFormContent() {
   const handleLogin = async (event: React.FormEvent) => {
     event.preventDefault();
     if (loading) return;
+    if (!isOnline || !navigator.onLine) {
+      setError("Necesitas conexión a internet para iniciar sesión.");
+      return;
+    }
 
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail || !password) {
@@ -72,51 +88,21 @@ function LoginFormContent() {
     setError(null);
     setLoading(true);
 
-    const { error: authError } = await supabase.auth.signInWithPassword({
-      email: cleanEmail,
-      password,
-    });
-
-    if (authError) {
-      setError(loginErrorMessage(authError.message));
-      setLoading(false);
-      return;
-    }
-
-    window.location.replace("/dashboard");
-  };
-
-  const handleQuickLogin = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (loading) return;
-
-    const cleanEmail = email.trim().toLowerCase();
-    if (!cleanEmail || !cleanEmail.includes("@")) {
-      setError("Ingresa un correo electronico valido para empezar a trabajar.");
-      return;
-    }
-
-    setError(null);
-    setLoading(true);
-
     try {
-      const res = await fetch("/api/auth/quick-login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: cleanEmail }),
+      const { error: authError } = await supabase.auth.signInWithPassword({
+        email: cleanEmail,
+        password,
       });
 
-      const data = await res.json();
-
-      if (!res.ok || !data.success || !data.actionLink) {
-        setError(data.error || "No se pudo iniciar sesion rapidamente.");
-        setLoading(false);
+      if (authError) {
+        setError(loginErrorMessage(authError.message));
         return;
       }
 
-      window.location.replace(data.actionLink);
+      window.location.replace("/auth/redirect");
     } catch {
-      setError("Error de conexion al procesar el acceso rapido.");
+      setError("No se pudo conectar con el servicio. Revisa tu conexión e inténtalo de nuevo.");
+    } finally {
       setLoading(false);
     }
   };
@@ -157,41 +143,7 @@ function LoginFormContent() {
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 bg-[#ded8cd] p-1.5 rounded-2xl mb-6">
-          <button
-            type="button"
-            onClick={() => {
-              setMode("password");
-              setError(null);
-            }}
-            className={`py-3 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 ${
-              mode === "password"
-                ? "bg-black text-white shadow-md"
-                : "text-gray-700 hover:text-black"
-            }`}
-          >
-            <Lock size={14} className="text-orange-500" />
-            Con Contrasena
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode("quick");
-              setError(null);
-            }}
-            className={`py-3 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 ${
-              mode === "quick"
-                ? "bg-black text-white shadow-md"
-                : "text-gray-700 hover:text-black"
-            }`}
-          >
-            <Zap size={14} className="text-orange-500" />
-            Acceso Rapido
-          </button>
-        </div>
-
-        {mode === "password" ? (
-          <form onSubmit={handleLogin} className="space-y-5">
+        <form onSubmit={handleLogin} className="space-y-5">
             <div className="space-y-2">
               <label className="text-[10px] font-black uppercase text-black ml-2">
                 Correo
@@ -251,6 +203,11 @@ function LoginFormContent() {
                 {error || mappedQueryError}
               </p>
             )}
+            {!isOnline && (
+              <p role="status" className="text-center text-xs font-semibold text-amber-700">
+                Sin conexión. El inicio de sesión necesita internet.
+              </p>
+            )}
 
             <div className="text-right">
               <Link
@@ -263,57 +220,12 @@ function LoginFormContent() {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || !isOnline}
               className="w-full bg-black text-white p-5 rounded-2xl font-black uppercase italic hover:bg-orange-600 transition-colors shadow-xl mt-4 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {loading ? "Ingresando..." : "Ingresar"} {!loading && <ArrowRight size={16} />}
+              {loading ? "Ingresando..." : !isOnline ? "Sin conexión" : "Ingresar"} {!loading && isOnline && <ArrowRight size={16} />}
             </button>
-          </form>
-        ) : (
-          <form onSubmit={handleQuickLogin} className="space-y-5">
-            <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase text-black ml-2">
-                Correo del Equipo
-              </label>
-              <div className="relative">
-                <Mail
-                  className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-600"
-                  size={18}
-                />
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  placeholder="equipo@origeneskicks.com"
-                  required
-                  autoComplete="email"
-                  inputMode="email"
-                  className="w-full pl-12 p-4 bg-[#e7e2d9] text-black placeholder:text-gray-500 rounded-2xl border-2 border-[#d3cdc2] focus:border-orange-600 outline-none transition-all font-bold text-sm"
-                />
-              </div>
-              <p className="text-[10px] text-gray-600 ml-2">
-                Disponible para cuentas de equipo autorizadas.
-              </p>
-            </div>
-
-            {(error || mappedQueryError) && (
-              <p
-                role="alert"
-                className="text-red-700 text-[11px] bg-red-50 border border-red-200 rounded-xl py-3 px-3 font-bold text-center"
-              >
-                {error || mappedQueryError}
-              </p>
-            )}
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-orange-600 text-white p-5 rounded-2xl font-black uppercase italic hover:bg-black transition-colors shadow-xl mt-4 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {loading ? "Entrando..." : "Empezar a trabajar"} {!loading && <ArrowRight size={16} />}
-            </button>
-          </form>
-        )}
+        </form>
 
         <div className="mt-8 text-center border-t border-[#d8d2c7] pt-6">
           <p className="text-[10px] font-bold uppercase tracking-wide text-gray-600">

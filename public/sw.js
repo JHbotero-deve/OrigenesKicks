@@ -1,4 +1,4 @@
-const CACHE_NAME = "origenes-kicks-v1";
+const CACHE_NAME = "origenes-kicks-v2";
 const CORE_ASSETS = [
   "/",
   "/login",
@@ -9,7 +9,7 @@ const CORE_ASSETS = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS)).catch(() => undefined)
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS))
   );
   self.skipWaiting();
 });
@@ -19,7 +19,7 @@ self.addEventListener("activate", (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((key) => key !== CACHE_NAME)
+          .filter((key) => key.startsWith("origenes-kicks-") && key !== CACHE_NAME)
           .map((key) => caches.delete(key))
       )
     )
@@ -33,7 +33,13 @@ self.addEventListener("fetch", (event) => {
 
   if (request.method !== "GET") return;
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/api/auth") || url.pathname.startsWith("/auth/")) return;
+  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/auth/")) return;
+
+  const isPublicPage =
+    url.pathname === "/" ||
+    url.pathname === "/login" ||
+    url.pathname === "/products" ||
+    url.pathname.startsWith("/products/");
 
   if (url.pathname.startsWith("/_next/static/")) {
     event.respondWith(
@@ -54,7 +60,13 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     fetch(request)
       .then((response) => {
-        if (response.ok && (request.mode === "navigate" || url.pathname.startsWith("/products"))) {
+        const canCache =
+          response.ok &&
+          response.headers.get("Cache-Control")?.includes("no-store") !== true &&
+          ((request.mode === "navigate" && isPublicPage) ||
+            url.pathname.startsWith("/products"));
+
+        if (canCache) {
           const copy = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
         }

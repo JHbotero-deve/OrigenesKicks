@@ -68,7 +68,7 @@ export async function requireRole(allowedRoles: Role[]) {
 //   SELLER -> "trabajador": solo despacha pedidos (actualiza estado de envío)
 export const ROLES_STAFF: Role[] = ["OWNER", "ADMIN", "SELLER"];
 export const ROLES_MANAGE_CATALOG: Role[] = ["OWNER", "ADMIN"];
-export const ROLES_APPROVE_ORDERS: Role[] = ["OWNER", "ADMIN"];
+export const ROLES_APPROVE_ORDERS: Role[] = ["OWNER", "ADMIN", "SELLER"];
 export const ROLES_DISPATCH: Role[] = ["OWNER", "ADMIN", "SELLER", "DELIVERY"];
 export const ROLES_OWNER_ONLY: Role[] = ["OWNER"];
 

@@ -51,8 +51,11 @@ export async function updateOrderStatus(orderId: string, status: OrderStatus) {
       CANCELADO: [],
       RECHAZADO: [],
     };
+    // Dispatch roles (SELLER, DELIVERY) pueden confirmar pedidos RECIBIDO
+    // - Para WOMPI: requiere paymentStatus APPROVED
+    // - Para otros métodos (efectivo, transferencia): confirmación directa
     const dispatchTransitions: Record<string, OrderStatus[]> = {
-      RECIBIDO: [],
+      RECIBIDO: ['CONFIRMADO'],  // PUEDE CONFIRMAR (con validaciones de pago abajo)
       CONFIRMADO: [],
       PROCESANDO: ['DESPACHADO'],
       DESPACHADO: ['ENTREGADO'],
