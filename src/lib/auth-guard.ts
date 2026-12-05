@@ -15,7 +15,7 @@ export async function getSessionUser() {
   const supabase = await createClient();
   const { data: { user: authUser } } = await supabase.auth.getUser();
 
-  if (!authUser || !authUser.email) {
+  if (!authUser || !authUser.email || !authUser.email_confirmed_at) {
     return { authUser: null, dbUser: null };
   }
 

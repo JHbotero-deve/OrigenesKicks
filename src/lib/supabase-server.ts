@@ -5,11 +5,11 @@ import { cookies } from "next/headers";
 
 const SUPABASE_URL =
   process.env.NEXT_PUBLIC_SUPABASE_URL ||
-  "https://sywrurccihbunpxljcud.supabase.co";
+  "https://placeholder.supabase.co";
 
 const SUPABASE_ANON_KEY =
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-  "sb_publishable_fQndGPPr7bq65EBL8N_eUg_qIza7jSX";
+  "sb_publishable_local_placeholder";
 
 type SupabaseCookie = {
   name: string;
