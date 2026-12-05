@@ -26,6 +26,8 @@ Configura las variables en **Vercel → Project Settings → Environment Variabl
 
 No copies los valores de ejemplo como si fueran credenciales reales.
 
+El dominio de producción verificado en Vercel es `https://origenes-kicks-six.vercel.app`. Configura `NEXT_PUBLIC_APP_URL` con ese valor, incluyendo `https://` y sin una ruta. El enlace anterior `https://origenes-kicks.vercel.app` devuelve `DEPLOYMENT_NOT_FOUND`.
+
 ## 3. Base de datos
 
 Los cambios de esquema deben aplicarse mediante migraciones versionadas. Antes de publicar una versión:
@@ -39,7 +41,16 @@ No uses `prisma db push` en producción: evita saltarse el historial de migracio
 
 El pipeline de GitHub Actions ejecuta las migraciones contra una base PostgreSQL temporal para validar el historial. Esto no modifica la base de datos de producción.
 
-## 4. Primer usuario OWNER
+## 4. Recuperación de contraseña (Supabase Auth)
+
+En **Supabase → Authentication → URL Configuration**, configura la URL pública del sitio y agrega a **Redirect URLs** la ruta de callback de cada entorno permitido:
+
+- Producción: `https://origenes-kicks-six.vercel.app/auth/callback?next=/reset-password`
+- Desarrollo local: `http://localhost:3000/auth/callback?next=/reset-password`
+
+El enlace del correo debe volver a `/auth/callback`, que valida el código de Supabase y crea la sesión antes de abrir `/reset-password`. Agrega solo dominios que controles.
+
+## 5. Primer usuario OWNER
 
 1. Registra una cuenta desde `/register`.
 2. Confirma el correo según la configuración de Supabase Auth.
@@ -49,7 +60,7 @@ El pipeline de GitHub Actions ejecuta las migraciones contra una base PostgreSQL
 
 El rol OWNER no debe poder asignarse desde el endpoint público de creación de personal.
 
-## 5. Despliegue
+## 6. Despliegue
 
 Vercel detecta Next.js desde el repositorio. Mantén el comando de compilación del proyecto:
 
@@ -59,7 +70,7 @@ npm run build
 
 No ejecutes despliegues de producción hasta que el pipeline de CI esté verde y se hayan comprobado las variables de entorno.
 
-## 6. Verificación posterior
+## 7. Verificación posterior
 
 - Registro e inicio de sesión con Supabase.
 - Acceso al panel según el rol.

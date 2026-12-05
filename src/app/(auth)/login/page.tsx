@@ -7,15 +7,17 @@ import { Mail, Lock, Eye, EyeOff, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 
+const REMEMBERED_LOGIN_EMAIL_KEY = "origenes-kicks-login-email";
+
 function loginErrorMessage(message: string) {
   const value = message.toLowerCase();
 
   if (value.includes("invalid login credentials")) {
-    return "El correo o la contrasena no son correctos.";
+    return "El correo o la contraseña no son correctos.";
   }
 
   if (value.includes("email not confirmed")) {
-    return "Primero confirma tu correo electronico desde el mensaje que te enviamos.";
+    return "Primero confirma tu correo electrónico desde el mensaje que te enviamos.";
   }
 
   if (value.includes("too many requests") || value.includes("rate limit")) {
@@ -23,7 +25,7 @@ function loginErrorMessage(message: string) {
   }
 
   if (value.includes("network") || value.includes("fetch")) {
-    return "No se pudo conectar con el servicio. Revisa tu conexion e intentalo de nuevo.";
+    return "No se pudo conectar con el servicio. Revisa tu conexión e inténtalo de nuevo.";
   }
 
   return "No se pudo iniciar sesion. Revisa tus datos e intentalo de nuevo.";
@@ -46,8 +48,17 @@ function LoginFormContent() {
 
     const checkSession = async () => {
       try {
+        let rememberedEmail: string | null = null;
+        try {
+          rememberedEmail = window.localStorage.getItem(REMEMBERED_LOGIN_EMAIL_KEY);
+        } catch {
+          console.warn("No se pudo recuperar el correo guardado para el inicio de sesión.");
+        }
+
         const { data, error: sessionError } = await supabase.auth.getSession();
         if (!active) return;
+
+        if (rememberedEmail) setEmail(rememberedEmail);
 
         if (sessionError) {
           setError("No se pudo comprobar la sesión. Inténtalo de nuevo.");
@@ -81,8 +92,14 @@ function LoginFormContent() {
 
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail || !password) {
-      setError("Escribe tu correo y contrasena.");
+      setError("Escribe tu correo y contraseña.");
       return;
+    }
+
+    try {
+      window.localStorage.setItem(REMEMBERED_LOGIN_EMAIL_KEY, cleanEmail);
+    } catch {
+      console.warn("No se pudo guardar el correo para el próximo inicio de sesión.");
     }
 
     setError(null);
@@ -112,7 +129,7 @@ function LoginFormContent() {
       <main className="min-h-screen bg-[#e5e0d7] flex items-center justify-center p-4">
         <div className="rounded-3xl bg-[#f1eee7] px-8 py-6 shadow-xl border border-[#d8d2c7]">
           <p className="text-xs font-black uppercase tracking-widest text-gray-700">
-            Comprobando sesion...
+            Comprobando sesión...
           </p>
         </div>
       </main>
@@ -168,7 +185,7 @@ function LoginFormContent() {
 
             <div className="space-y-2">
               <label className="text-[10px] font-black uppercase text-black ml-2">
-                Contrasena
+                Contraseña
               </label>
               <div className="relative">
                 <Lock
@@ -187,8 +204,9 @@ function LoginFormContent() {
                 <button
                   type="button"
                   onClick={() => setShowPassword((value) => !value)}
-                  aria-label={showPassword ? "Ocultar contrasena" : "Mostrar contrasena"}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-700"
+                  aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                  aria-pressed={showPassword}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 rounded p-1 text-gray-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-600"
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
@@ -214,7 +232,7 @@ function LoginFormContent() {
                 href="/forgot-password"
                 className="text-xs font-bold text-orange-600 hover:text-orange-700 hover:underline"
               >
-                Olvidaste tu contrasena?
+                ¿Olvidaste tu contraseña?
               </Link>
             </div>
 
