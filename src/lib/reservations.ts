@@ -2,6 +2,18 @@ import "server-only";
 
 import prisma from "@/lib/db";
 
+export async function releaseExpiredReservationsSafe() {
+  try {
+    return await releaseExpiredReservationsInternal();
+  } catch (error) {
+    console.error(
+      "[reservations] No se pudieron liberar reservas vencidas:",
+      error instanceof Error ? error.message : error,
+    );
+    return null;
+  }
+}
+
 export async function releaseExpiredReservationsInternal() {
   const now = new Date();
 

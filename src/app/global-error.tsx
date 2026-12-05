@@ -9,21 +9,26 @@ export default function GlobalError({
 }) {
   return (
     <html lang="es">
-      <body className="bg-[#07090d] text-[#f5f7fa] font-sans min-h-screen flex items-center justify-center p-4">
-        <div className="max-w-md w-full bg-[#121620] border border-red-900/40 rounded-3xl p-8 text-center shadow-2xl">
-          <h2 className="text-xl font-black uppercase tracking-wider text-red-500 mb-3">
-            Error Crítico del Sistema
-          </h2>
-          <p className="text-xs text-gray-400 mb-6 leading-relaxed">
-            {error.message || "Ha ocurrido un error inesperado en la aplicación."}
+      <body style={{ margin: 0, fontFamily: "system-ui, sans-serif", background: "#f9fafb" }}>
+        <main
+          role="alert"
+          style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, padding: 24, textAlign: "center" }}
+        >
+          <h1 style={{ fontSize: 24, fontWeight: 900, fontStyle: "italic", textTransform: "uppercase", margin: 0 }}>
+            Algo salió mal
+          </h1>
+          <p style={{ color: "#6b7280", fontSize: 14, maxWidth: 360, margin: 0 }}>
+            No pudimos cargar Orígenes Kicks. Intenta de nuevo en unos segundos.
           </p>
           <button
-            onClick={() => reset()}
-            className="w-full bg-orange-600 hover:bg-orange-500 text-white font-black uppercase text-xs tracking-widest py-3.5 rounded-2xl transition-all shadow-lg"
+            type="button"
+            onClick={reset}
+            style={{ background: "#000", color: "#fff", border: 0, borderRadius: 16, padding: "12px 20px", fontWeight: 900, textTransform: "uppercase", cursor: "pointer" }}
           >
-            Reintentar / Recargar
+            Reintentar
           </button>
-        </div>
+          {error.digest && <p style={{ color: "#9ca3af", fontSize: 10 }}>Código: {error.digest}</p>}
+        </main>
       </body>
     </html>
   );
