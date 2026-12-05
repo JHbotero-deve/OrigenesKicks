@@ -1,8 +1,64 @@
-import {requireRole,ROLES_MANAGE_CATALOG} from "@/lib/auth-guard";
-import {ProductEditorPro} from "@/features/dashboard/ProductEditorPro";
+import { requireRole, ROLES_MANAGE_CATALOG } from "@/lib/auth-guard";
+import { ProductEditorPro } from "@/features/dashboard/ProductEditorPro";
+import { ProductOrderManager } from "@/features/dashboard/ProductOrderManager";
+import prisma from "@/lib/db";
+import { isMissingDatabaseColumn } from "@/lib/prisma-errors";
 
-export default async function ProductsAdminPage(){
-  const auth=await requireRole(ROLES_MANAGE_CATALOG);
-  if(!auth.ok)return <main className="p-6"><h1 className="text-xl font-black">Acceso denegado</h1></main>;
-  return <main className="mx-auto max-w-5xl p-6"><ProductEditorPro/></main>;
+type ProductOrderItem = {
+  id: string;
+  name: string;
+  imageUrl: string | null;
+  price: number;
+  displayOrder: number;
+};
+
+export const dynamic = "force-dynamic";
+
+export default async function ProductsAdminPage() {
+  const auth = await requireRole(ROLES_MANAGE_CATALOG);
+  if (!auth.ok) {
+    return <main className="p-6"><h1 className="text-xl font-black">Acceso denegado</h1></main>;
+  }
+
+  let canReorder = true;
+  let products: ProductOrderItem[];
+
+  try {
+    const orderedProducts = await prisma.product.findMany({
+      where: { active: true },
+      orderBy: [{ displayOrder: "asc" }, { salesCount: "desc" }],
+      select: {
+        id: true,
+        name: true,
+        imageUrl: true,
+        price: true,
+        displayOrder: true,
+      },
+    });
+    products = orderedProducts.map((product) => ({
+      ...product,
+      price: Number(product.price),
+    }));
+  } catch (error) {
+    if (!isMissingDatabaseColumn(error, "display_order")) throw error;
+
+    canReorder = false;
+    const legacyProducts = await prisma.product.findMany({
+      where: { active: true },
+      orderBy: { salesCount: "desc" },
+      select: { id: true, name: true, imageUrl: true, price: true },
+    });
+    products = legacyProducts.map((product) => ({
+      ...product,
+      price: Number(product.price),
+      displayOrder: 0,
+    }));
+  }
+
+  return (
+    <main className="mx-auto max-w-5xl space-y-8 p-6">
+      <ProductEditorPro />
+      <ProductOrderManager initialProducts={products} canReorder={canReorder} />
+    </main>
+  );
 }

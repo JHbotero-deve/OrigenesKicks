@@ -8,6 +8,13 @@ const config = {
   ],
   theme: {
     extend: {
+      colors: {
+        white: "#F3F0E9",
+        gray: {
+          50: "#EBE7DF",
+          100: "#E2DED5",
+        },
+      },
       backgroundImage: {
         "gradient-radial": "radial-gradient(var(--tw-gradient-stops))",
         "gradient-conic":

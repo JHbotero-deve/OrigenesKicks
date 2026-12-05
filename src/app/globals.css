@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-:root { color-scheme: dark; --foreground: 245 247 250; --background: 7 9 13; }
+:root { color-scheme: dark; --foreground: 236 238 241; --background: 7 9 13; }
 * { box-sizing: border-box; }
 html, body { width: 100%; max-width: 100%; overflow-x: hidden; }
 html { background: rgb(var(--background)); }
@@ -13,8 +13,14 @@ button, a { -webkit-tap-highlight-color: transparent; }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid rgba(182,242,58,.45); outline-offset: 2px; }
 @layer components {
   .dashboard-card { @apply overflow-hidden rounded-[18px] border border-[#202936] bg-[#0e121a] shadow-[0_14px_32px_rgba(0,0,0,.22)]; }
-  .dashboard-title { @apply font-['Space_Grotesk'] text-xl text-[#f5f7fa]; }
+  .dashboard-title { @apply font-['Space_Grotesk'] text-xl text-[#ece9e2]; }
   .dashboard-muted { @apply text-[#8c97a8]; }
   .dashboard-label { @apply text-[10px] font-bold uppercase tracking-[.12em] text-[#5f6978]; }
+  .bg-white.text-gray-400, .bg-white .text-gray-400,
+  .bg-gray-50.text-gray-400, .bg-gray-50 .text-gray-400,
+  .bg-gray-100.text-gray-400, .bg-gray-100 .text-gray-400,
+  .bg-white.text-gray-500, .bg-white .text-gray-500,
+  .bg-gray-50.text-gray-500, .bg-gray-50 .text-gray-500,
+  .bg-gray-100.text-gray-500, .bg-gray-100 .text-gray-500 { @apply text-gray-600; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }

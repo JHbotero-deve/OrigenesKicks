@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import prisma from "@/lib/db";
 import { requireRole, ROLES_MANAGE_CATALOG } from "@/lib/auth-guard";
+import { isMissingDatabaseColumn } from "@/lib/prisma-errors";
 
 const ProductSchema = z.object({
   name: z.string().trim().min(2).max(120),
@@ -66,29 +67,50 @@ export async function createProduct(data: unknown) {
     seen.add(key);
   }
 
+  const productData = {
+    name: input.name,
+    slug,
+    description: input.description || null,
+    price: discountPrice ?? input.basePrice,
+    basePrice: input.basePrice,
+    discountPrice,
+    imageUrl: input.imageUrl || null,
+    model3dUrl: input.model3dUrl || null,
+    variants: {
+      create: input.variants.map((variant, index) => ({
+        size: variant.size,
+        color: variant.color,
+        stock: variant.stock,
+        sku: variantSkus[index],
+        store: { connect: { id: store.id } },
+      })),
+    },
+  };
+
   try {
-    const product = await prisma.product.create({
-      data: {
-        name: input.name,
-        slug,
-        description: input.description || null,
-        price: discountPrice ?? input.basePrice,
-        basePrice: input.basePrice,
-        discountPrice,
-        imageUrl: input.imageUrl || null,
-        model3dUrl: input.model3dUrl || null,
-        variants: {
-          create: input.variants.map((variant, index) => ({
-            size: variant.size,
-            color: variant.color,
-            stock: variant.stock,
-            sku: variantSkus[index],
-            store: { connect: { id: store.id } },
-          })),
+    let product;
+    try {
+      const lastProductOrder = await prisma.product.aggregate({
+        where: { active: true },
+        _max: { displayOrder: true },
+      });
+
+      product = await prisma.product.create({
+        data: {
+          ...productData,
+          displayOrder: (lastProductOrder._max.displayOrder ?? -1) + 1,
         },
-      },
-      select: { id: true, name: true },
-    });
+        select: { id: true, name: true },
+      });
+    } catch (error) {
+      if (!isMissingDatabaseColumn(error, "display_order")) throw error;
+
+      console.warn("La columna products.display_order aún no existe; se crea el producto sin orden manual.");
+      product = await prisma.product.create({
+        data: productData,
+        select: { id: true, name: true },
+      });
+    }
 
     revalidatePath("/products");
     revalidatePath("/dashboard/products");
@@ -97,5 +119,45 @@ export async function createProduct(data: unknown) {
   } catch (error) {
     console.error("Error creando producto:", error);
     return { success: false, error: "No se pudo crear el producto. Verifica que los datos no estén duplicados." };
+  }
+}
+
+const ReorderProductsSchema = z.array(z.string().trim().min(1).max(64)).min(1).max(500)
+  .refine((ids) => new Set(ids).size === ids.length, "La lista contiene productos repetidos");
+
+export async function reorderProducts(productIds: unknown) {
+  const auth = await requireRole(ROLES_MANAGE_CATALOG);
+  if (!auth.ok) return { success: false, error: "No tienes permisos para ordenar productos" };
+
+  const parsed = ReorderProductsSchema.safeParse(productIds);
+  if (!parsed.success) {
+    return { success: false, error: parsed.error.issues[0]?.message || "La lista de productos no es válida" };
+  }
+
+  const activeProducts = await prisma.product.findMany({
+    where: { active: true },
+    select: { id: true },
+  });
+  const activeProductIds = new Set(activeProducts.map((product) => product.id));
+  if (
+    parsed.data.length !== activeProductIds.size ||
+    parsed.data.some((productId) => !activeProductIds.has(productId))
+  ) {
+    return { success: false, error: "La lista cambió. Actualiza la página e inténtalo de nuevo." };
+  }
+
+  try {
+    await prisma.$transaction(
+      parsed.data.map((id, displayOrder) =>
+        prisma.product.update({ where: { id }, data: { displayOrder }, select: { id: true } }),
+      ),
+    );
+
+    revalidatePath("/products");
+    revalidatePath("/dashboard/products");
+    return { success: true };
+  } catch (error) {
+    console.error("Error guardando el orden de productos:", error);
+    return { success: false, error: "No se pudo guardar el orden. Inténtalo de nuevo." };
   }
 }

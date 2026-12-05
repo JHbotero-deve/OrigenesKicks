@@ -18,7 +18,8 @@ export default async function ProductsPage() {
     { data: variants, error: variantsError },
     { data: stores, error: storesError },
   ] = await Promise.all([
-    supabase.from("products").select("*").eq("active", true).order("salesCount", { ascending: false }),
+    supabase.from("products").select("*").eq("active", true)
+      .order("salesCount", { ascending: false }),
     supabase.from("product_variants").select("*").eq("active", true),
     supabase.from("stores").select("*").eq("active", true),
   ]);
@@ -26,6 +27,12 @@ export default async function ProductsPage() {
   if (productsError) throw new Error("No se pudieron cargar los productos.");
   if (variantsError) throw new Error("No se pudieron cargar las variantes.");
   if (storesError) throw new Error("No se pudieron cargar las tiendas.");
+
+  const orderedProducts = [...(products ?? [])].sort((a, b) => {
+    const orderA = typeof a.display_order === "number" ? a.display_order : Number.MAX_SAFE_INTEGER;
+    const orderB = typeof b.display_order === "number" ? b.display_order : Number.MAX_SAFE_INTEGER;
+    return orderA - orderB;
+  });
 
   const storeMap = new Map<string, ProductStore>(
     (stores ?? []).map((store) => [
@@ -50,7 +57,7 @@ export default async function ProductsPage() {
     variantsByProduct.set(variant.product_id, list);
   }
 
-  const allProducts: Product[] = (products ?? []).map((product) => ({
+  const allProducts: Product[] = orderedProducts.map((product) => ({
     id: product.id,
     name: product.name,
     description: product.description ?? null,
