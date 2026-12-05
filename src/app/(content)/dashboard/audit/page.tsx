@@ -25,7 +25,7 @@ export default async function AuditLogsPage() {
             <ShieldCheck className="text-orange-500" size={32} />
             Auditoría de Acceso Administrativo
           </h1>
-          <p className="text-xs text-gray-400 font-medium mt-1">Registro de solicitudes al dashboard y validación de permisos por rol.</p>
+          <p className="text-xs text-gray-400 font-medium mt-1">Registro de solicitudes al dashboard, permisos por rol y cambios de roles de personal.</p>
         </div>
         <div className="bg-[#121620] border border-gray-800 rounded-2xl px-4 py-3 flex items-center gap-3">
           <Clock size={18} className="text-orange-500" />
@@ -50,13 +50,14 @@ export default async function AuditLogsPage() {
                 <th className="px-6 py-4 font-bold">Fecha / Hora</th>
                 <th className="px-6 py-4 font-bold">Usuario / Email</th>
                 <th className="px-6 py-4 font-bold">Rol Detectado</th>
+                <th className="px-6 py-4 font-bold">Acción</th>
                 <th className="px-6 py-4 font-bold">Estado de Acceso</th>
                 <th className="px-6 py-4 font-bold">IP / Dispositivo</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-800/60 font-medium">
               {logs.length === 0 ? (
-                <tr><td colSpan={5} className="px-6 py-12 text-center text-gray-500">No hay registros de auditoría de acceso todavía.</td></tr>
+                <tr><td colSpan={6} className="px-6 py-12 text-center text-gray-500">No hay registros de auditoría de acceso todavía.</td></tr>
               ) : logs.map((log) => {
                 const isSuccess = log.status === "SUCCESS";
                 const isForbidden = log.status === "FORBIDDEN";
@@ -65,6 +66,7 @@ export default async function AuditLogsPage() {
                     <td className="px-6 py-4 text-gray-300 font-mono whitespace-nowrap">{new Date(log.createdAt).toLocaleString("es-CO", { timeZone: "America/Bogota", dateStyle: "short", timeStyle: "medium" })}</td>
                     <td className="px-6 py-4"><div className="font-bold text-white">{log.name || "Sin nombre"}</div><div className="text-[10px] text-gray-400">{log.email}</div></td>
                     <td className="px-6 py-4"><span className="inline-block px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider bg-gray-800 text-gray-200">{log.role}</span></td>
+                    <td className="px-6 py-4 text-gray-300">{log.action}</td>
                     <td className="px-6 py-4">
                       {isSuccess ? <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold bg-green-500/10 text-green-400 border border-green-500/20">AUTORIZADO</span> : isForbidden ? <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold bg-red-500/10 text-red-400 border border-red-500/20"><AlertTriangle size={12} /> DENEGADO</span> : <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold bg-yellow-500/10 text-yellow-400 border border-yellow-500/20">NO AUTENTICADO</span>}
                     </td>
