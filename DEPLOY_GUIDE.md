@@ -22,7 +22,8 @@ Configura las variables en **Vercel → Project Settings → Environment Variabl
 - `NEXT_PUBLIC_APP_URL` (URL pública del sitio)
 - `CRON_SECRET` (protege el endpoint de liberación de reservas)
 - `RESEND_API_KEY` y `MAIL_FROM` si se habilita el envío de correos
-- `APP_LICENSE_KEY`, `APP_OWNER_EMAIL` y `APP_MASTER_PIN` si se usa el módulo de licencias
+- `APP_OWNER_EMAIL` (correo confirmado de la cuenta propietaria; requerido para el bootstrap seguro de OWNER)
+- `APP_LICENSE_KEY` y `APP_MASTER_PIN` si se usa el módulo de licencias
 
 No copies los valores de ejemplo como si fueran credenciales reales.
 
@@ -41,26 +42,40 @@ No uses `prisma db push` en producción: evita saltarse el historial de migracio
 
 El pipeline de GitHub Actions ejecuta las migraciones contra una base PostgreSQL temporal para validar el historial. Esto no modifica la base de datos de producción.
 
-## 4. Recuperación de contraseña (Supabase Auth)
+## 4. Acceso sin contraseña (Supabase Auth)
+
+El login admite enlace de un solo uso por correo y código OTP por SMS. Ambos métodos usan cuentas existentes; el login no registra usuarios.
 
 En **Supabase → Authentication → URL Configuration**, configura la URL pública del sitio y agrega a **Redirect URLs** la ruta de callback de cada entorno permitido:
 
-- Producción: `https://origenes-kicks-six.vercel.app/auth/callback?next=/reset-password`
-- Desarrollo local: `http://localhost:3000/auth/callback?next=/reset-password`
+- Producción: `https://origenes-kicks-six.vercel.app/auth/callback`
+- Recuperación de contraseña en producción: `https://origenes-kicks-six.vercel.app/auth/callback?next=/reset-password`
+- Desarrollo local: `http://localhost:3000/auth/callback`
+- Recuperación local: `http://localhost:3000/auth/callback?next=/reset-password`
 
-El enlace del correo debe volver a `/auth/callback`, que valida el código de Supabase y crea la sesión antes de abrir `/reset-password`. Agrega solo dominios que controles.
+Para correo, configura un proveedor SMTP propio en Supabase y la plantilla **Magic Link** con el enlace de confirmación de Supabase, por ejemplo:
+
+```html
+<a href="{{ .ConfirmationURL }}">Iniciar sesión en Orígenes Kicks</a>
+```
+
+El SMTP integrado tiene límites bajos y puede devolver `429`; el código no puede evitar ese límite del proveedor.
+
+Para teléfono, habilita **Phone Auth** en Supabase, configura un proveedor SMS y asocia/verifica el número en la cuenta Auth existente. El número debe escribirse en formato internacional E.164, por ejemplo `+573001234567`. Los SMS pueden generar costos y deben tener límites de envío/CAPTCHA configurados en Supabase.
 
 ## 5. Primer usuario OWNER
 
-1. Registra una cuenta desde `/register`.
-2. Confirma el correo según la configuración de Supabase Auth.
-3. En Supabase, localiza la fila de ese usuario en `users` y asigna el rol `OWNER` una sola vez.
-4. Cierra sesión y vuelve a ingresar.
-5. Comprueba que el panel muestre las opciones de propietario.
+Configura `APP_OWNER_EMAIL` en Vercel con el correo confirmado que debe ser propietario. Después de autenticarse con ese correo, la aplicación asigna `OWNER` a su fila de `users` y registra el cambio en `admin_access_logs`. No se concede OWNER por el dato escrito en el formulario: la sesión debe estar verificada por Supabase.
+
+Los cambios en variables de Vercel aplican a nuevos despliegues. Publica una nueva versión después de modificar `APP_OWNER_EMAIL`.
 
 El rol OWNER no debe poder asignarse desde el endpoint público de creación de personal.
 
-## 6. Despliegue
+## 6. Recuperación de contraseña
+
+Aunque el acceso habitual sea sin contraseña, el flujo de recuperación existente permanece disponible. Usa los redirects de recuperación indicados arriba y configura SMTP propio para la entrega de correo.
+
+## 7. Despliegue
 
 Vercel detecta Next.js desde el repositorio. Mantén el comando de compilación del proyecto:
 
@@ -70,7 +85,7 @@ npm run build
 
 No ejecutes despliegues de producción hasta que el pipeline de CI esté verde y se hayan comprobado las variables de entorno.
 
-## 7. Verificación posterior
+## 8. Verificación posterior
 
 - Registro e inicio de sesión con Supabase.
 - Acceso al panel según el rol.
