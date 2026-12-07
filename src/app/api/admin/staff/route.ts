@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (workStoreId) {
-      const storeExists = await prisma.store.findUnique({ where: { id: workStoreId }, select: { id: true } });
+      const storeExists = await prisma.store.findFirst({ where: { id: workStoreId, active: true }, select: { id: true } });
       if (!storeExists) {
         return NextResponse.json({ error: "La tienda seleccionada no existe." }, { status: 400 });
       }
