@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Ingresa un correo electrónico válido." }, { status: 400 });
     }
     if (!role || !ALLOWED_STAFF_ROLES.includes(role)) {
-      return NextResponse.json({ error: "Selecciona un rol válido (Administrador, Cajero o Auditor)." }, { status: 400 });
+      return NextResponse.json({ error: "Selecciona un rol válido (Administrador, Cajero o Domiciliario)." }, { status: 400 });
     }
 
     const configuredOwnerEmail = process.env.APP_OWNER_EMAIL?.trim().toLowerCase();

@@ -1,4 +1,7 @@
 import { PrismaClient } from '@prisma/client';
+import { assertSafeSeedTarget } from './seed-safety.js';
+
+assertSafeSeedTarget();
 
 const prisma = new PrismaClient();
 
@@ -36,34 +39,32 @@ async function main() {
 
   for (const p of productos) {
     const { color, category, sku, taxRate, ...productData } = p;
-
-    await prisma.product.upsert({
-      where: { id: p.id },
-      update: productData,
-      create: productData,
+    const existingProduct = await prisma.product.findFirst({
+      where: { OR: [{ id: p.id }, { slug: p.slug }] },
+      select: { id: true },
     });
+    const product = existingProduct
+      ? await prisma.product.findUniqueOrThrow({ where: { id: existingProduct.id } })
+      : await prisma.product.create({ data: productData });
 
     for (const size of ['37', '38', '39', '40', '41', '42', '43', '44']) {
       const variantSku = `${sku}-T${size}`;
+      const existingVariant = await prisma.variant.findFirst({
+        where: { OR: [{ sku: variantSku }, { productId: product.id, storeId: tienda.id, size, color }] },
+        select: { id: true },
+      });
+      if (existingVariant) continue;
 
-      const variant = await prisma.variant.findFirst({ where: { sku: variantSku } });
-      if (variant) {
-        await prisma.variant.update({
-          where: { id: variant.id },
-          data: { stock: 3, color },
-        });
-      } else {
-        await prisma.variant.create({
-          data: {
-            productId: p.id,
-            storeId: tienda.id,
-            size,
-            color,
-            stock: 3,
-            sku: variantSku,
-          },
-        });
-      }
+      await prisma.variant.create({
+        data: {
+          productId: product.id,
+          storeId: tienda.id,
+          size,
+          color,
+          stock: 0,
+          sku: variantSku,
+        },
+      });
     }
 
     console.log('OK:', p.name);

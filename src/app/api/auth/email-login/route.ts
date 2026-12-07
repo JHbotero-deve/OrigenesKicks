@@ -1,6 +1,8 @@
-﻿import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
-import { STAFF_SESSION_COOKIE, signStaffSession } from "@/lib/staff-session";
+import { createClient } from "@/lib/supabase-server";
+
+const STAFF_ROLES = ["OWNER", "ADMIN", "SELLER", "DELIVERY"];
 
 export async function POST(req: NextRequest) {
   try {
@@ -13,99 +15,56 @@ export async function POST(req: NextRequest) {
 
     const configuredOwnerEmail = process.env.APP_OWNER_EMAIL?.trim().toLowerCase();
     const isConfiguredOwner = Boolean(configuredOwnerEmail && email === configuredOwnerEmail);
-
-    let user: { id: string; email: string; name: string | null; role: string } | null = null;
+    let isStaff = false;
 
     try {
-      const dbUser = await prisma.user.findUnique({ where: { email } });
-      if (isConfiguredOwner) {
-        if (!dbUser) {
-          user = await prisma.user.create({
-            data: {
-              email,
-              password: "",
-              name: email.split("@")[0].slice(0, 100),
-              role: "OWNER",
-            },
-          });
-        } else if (dbUser.role !== "OWNER") {
-          user = await prisma.user.update({
-            where: { id: dbUser.id },
-            data: { role: "OWNER" },
-          });
-        } else {
-          user = dbUser;
-        }
-      } else {
-        user = dbUser;
-      }
-    } catch (dbErr) {
-      console.error("[email-login] Error Prisma:", dbErr);
-      if (isConfiguredOwner) {
-        user = {
-          id: "owner-fallback",
-          email,
-          name: email.split("@")[0].slice(0, 100),
-          role: "OWNER",
-        };
-      } else {
-        return NextResponse.json(
-          { error: "Base de datos no disponible temporalmente. Intenta en unos segundos." },
-          { status: 503 },
-        );
-      }
-    }
-
-    if (!user || user.role === "CLIENT") {
+      const user = await prisma.user.findUnique({
+        where: { email },
+        select: { role: true },
+      });
+      isStaff = Boolean(user && STAFF_ROLES.includes(user.role));
+    } catch (error) {
+      console.error("[email-login] No se pudo verificar el personal:", error);
       return NextResponse.json(
-        { error: "Este correo no está registrado en administración." },
-        { status: 403 },
+        { error: "No se pudo validar el acceso en este momento. Intenta de nuevo." },
+        { status: 503 },
       );
     }
 
-    await prisma.adminAccessLog.create({
-      data: {
-        userId: user.id === "owner-fallback" ? null : user.id,
-        email: user.email,
-        name: user.name,
-        role: user.role,
-        action: "EMAIL_LOGIN",
-        status: "SUCCESS",
-        ipAddress: req.headers.get("x-forwarded-for") || null,
-        userAgent: req.headers.get("user-agent") || null,
-      },
-    }).catch(() => {});
+    if (!isConfiguredOwner && !isStaff) {
+      return NextResponse.json({
+        ok: true,
+        message: "Si el correo está habilitado, recibirás un enlace de acceso.",
+      });
+    }
 
-    const token = signStaffSession({
-      userId: user.id,
-      email: user.email,
-      role: user.role,
+    const supabase = await createClient();
+    const { error } = await supabase.auth.signInWithOtp({
+      email,
+      options: {
+        emailRedirectTo: new URL("/auth/callback", req.url).toString(),
+        shouldCreateUser: true,
+      },
     });
+
+    if (error) {
+      console.error("[email-login] Supabase no pudo enviar el enlace:", error.message);
+      return NextResponse.json(
+        { error: "No se pudo enviar el enlace de acceso. Intenta de nuevo." },
+        { status: 502 },
+      );
+    }
 
     const response = NextResponse.json({
       ok: true,
-      user: {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        role: user.role,
-      },
+      message: "Si el correo está habilitado, recibirás un enlace de acceso.",
     });
-
-    response.cookies.set(STAFF_SESSION_COOKIE, token, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 30,
-    });
-
+    response.headers.set("Cache-Control", "private, no-store");
     return response;
-  } catch (err) {
-    const detail = err instanceof Error ? err.message : "Error desconocido";
-    console.error("Error en email-login:", err);
+  } catch (error) {
+    console.error("[email-login] Error:", error);
     return NextResponse.json(
-      { error: `No se pudo iniciar sesión (${detail}).` },
+      { error: "No se pudo iniciar el proceso de acceso." },
       { status: 500 },
     );
   }

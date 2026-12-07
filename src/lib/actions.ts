@@ -6,6 +6,7 @@ import { requireAuthenticatedUser, requireRole, ROLES_APPROVE_ORDERS, ROLES_DISP
 import { sendOrderEmail } from "./mail";
 import { confirmOrderAsSale } from "./order-confirmation";
 import { releaseExpiredReservationsInternal } from "./reservations";
+import { initiateWompiCheckout } from "./payments";
 import crypto from "node:crypto";
 
 const MAX_SHIPPING_FIELD_LENGTH = 200;
@@ -24,7 +25,7 @@ export async function createOrder(data: {
   totalAmount: number;
   shippingAddress?: { address: string; city: string; phone: string };
   notes?: string;
-}): Promise<{ success: boolean; pedidoId?: string; trackingCode?: string; error?: string }> {
+}): Promise<{ success: boolean; pedidoId?: string; trackingCode?: string; checkoutUrl?: string; error?: string }> {
   try {
     const auth = await requireAuthenticatedUser();
     const dbUser = auth.ok ? auth.dbUser : null;
@@ -210,6 +211,66 @@ export async function createOrder(data: {
       return { success: true, pedidoId: pedido.id, trackingCode: pedido.trackingCode };
     });
 
+    let checkoutUrl: string | undefined;
+    if (result.success && result.pedidoId && data.paymentMethod === "WOMPI") {
+      let payment: Awaited<ReturnType<typeof initiateWompiCheckout>>;
+      try {
+        payment = await initiateWompiCheckout(result.pedidoId, result.trackingCode);
+      } catch (paymentError) {
+        console.error("[createOrder] Error iniciando Wompi:", paymentError);
+        payment = { success: false, error: "No se pudo conectar con el servicio de pago." };
+      }
+      if (!payment.success || !payment.checkoutUrl) {
+        try {
+          await prisma.$transaction(async (tx) => {
+            const order = await tx.pedido.findUnique({
+              where: { id: result.pedidoId },
+              include: { items: true },
+            });
+            if (!order || order.status !== "RECIBIDO" || order.paymentMethod !== "WOMPI" || order.paymentStatus !== "PENDING") {
+              throw new Error("El pedido ya cambió de estado y no se puede confirmar la liberación de la reserva.");
+            }
+
+            const canceled = await tx.pedido.updateMany({
+              where: { id: order.id, status: "RECIBIDO", paymentStatus: "PENDING" },
+              data: { status: "CANCELADO", paymentStatus: "FAILED", notes: "Reserva cancelada porque no fue posible iniciar el checkout de Wompi." },
+            });
+            if (canceled.count !== 1) {
+              throw new Error("El pedido cambió de estado y no se pudo confirmar la liberación de la reserva.");
+            }
+
+            for (const item of order.items) {
+              const restored = await tx.variant.updateMany({
+                where: { id: item.variantId },
+                data: { stock: { increment: item.quantity } },
+              });
+              if (restored.count !== 1) throw new Error(`No se pudo restaurar la variante ${item.variantId}.`);
+              await tx.inventoryLog.create({
+                data: {
+                  variantId: item.variantId,
+                  storeId: order.storeId,
+                  changeType: "RETURN",
+                  quantity: item.quantity,
+                  reason: `Checkout Wompi fallido · Pedido #${order.trackingCode}`,
+                  performedById: dbUser?.id ?? null,
+                },
+              });
+            }
+          });
+        } catch (cancelError) {
+          console.error("[createOrder] No se pudo cancelar la reserva Wompi:", cancelError);
+          return {
+            success: false,
+            pedidoId: result.pedidoId,
+            trackingCode: result.trackingCode,
+            error: `No se pudo iniciar el pago ni liberar la reserva automáticamente. Contacta a soporte con el código ${result.trackingCode}.`,
+          };
+        }
+        return { success: false, error: payment.error || "No se pudo iniciar el pago. La reserva fue cancelada y el inventario liberado." };
+      }
+      checkoutUrl = payment.checkoutUrl;
+    }
+
     if (result.success && result.pedidoId) {
       const emailItems = await prisma.pedidoItem.findMany({
         where: { pedidoId: result.pedidoId },
@@ -245,7 +306,7 @@ export async function createOrder(data: {
     revalidatePath("/products");
     revalidatePath("/dashboard/orders");
     revalidatePath("/dashboard/inventory");
-    return result;
+    return { ...result, ...(checkoutUrl ? { checkoutUrl } : {}) };
   } catch (error) {
     return { success: false, error: publicActionError(error, "No se pudo crear el pedido") };
   }
