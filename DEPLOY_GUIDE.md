@@ -20,12 +20,11 @@ Variables base de Supabase y PostgreSQL:
 
 Además, configura `SUPABASE_SECRET_KEY` o el nombre antiguo `SUPABASE_SERVICE_ROLE_KEY` para administrar cuentas del personal. Esta clave es solo de servidor: nunca la publiques con prefijo `NEXT_PUBLIC_`.
 
-Configura también `NEXT_PUBLIC_APP_URL` con la URL pública y `APP_OWNER_EMAIL` con el correo confirmado que recibirá el rol OWNER después de autenticarse.
+Configura también `NEXT_PUBLIC_APP_URL` con la URL pública, `APP_OWNER_EMAIL` con el correo confirmado que recibirá el rol OWNER después de autenticarse y `CRON_SECRET` para autenticar la liberación programada de reservas. Vercel Schedules invoca el endpoint cada 15 minutos en la zona `America/Bogota`; sin `CRON_SECRET`, el endpoint responde 401 y las reservas no se liberan automáticamente.
 
 Variables opcionales según las funciones que utilices:
 
 - `WOMPI_PUBLIC_KEY`, `WOMPI_INTEGRITY_SECRET` y `WOMPI_EVENTS_SECRET` para pagos con Wompi.
-- `CRON_SECRET` para proteger el endpoint de liberación de reservas.
 - `RESEND_API_KEY` y `MAIL_FROM` para correos transaccionales de la aplicación. No reemplazan el SMTP de Supabase para el login.
 - `APP_LICENSE_KEY` y `APP_MASTER_PIN` solo si se usa el módulo de licencias.
 
