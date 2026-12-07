@@ -14,23 +14,45 @@ export async function POST(req: NextRequest) {
     const configuredOwnerEmail = process.env.APP_OWNER_EMAIL?.trim().toLowerCase();
     const isConfiguredOwner = Boolean(configuredOwnerEmail && email === configuredOwnerEmail);
 
-    let user = await prisma.user.findUnique({ where: { email } });
+    let user: { id: string; email: string; name: string | null; role: string } | null = null;
 
-    if (isConfiguredOwner) {
-      if (!user) {
-        user = await prisma.user.create({
-          data: {
-            email,
-            password: "",
-            name: email.split("@")[0].slice(0, 100),
-            role: "OWNER",
-          },
-        });
-      } else if (user.role !== "OWNER") {
-        user = await prisma.user.update({
-          where: { id: user.id },
-          data: { role: "OWNER" },
-        });
+    try {
+      const dbUser = await prisma.user.findUnique({ where: { email } });
+      if (isConfiguredOwner) {
+        if (!dbUser) {
+          user = await prisma.user.create({
+            data: {
+              email,
+              password: "",
+              name: email.split("@")[0].slice(0, 100),
+              role: "OWNER",
+            },
+          });
+        } else if (dbUser.role !== "OWNER") {
+          user = await prisma.user.update({
+            where: { id: dbUser.id },
+            data: { role: "OWNER" },
+          });
+        } else {
+          user = dbUser;
+        }
+      } else {
+        user = dbUser;
+      }
+    } catch (dbErr) {
+      console.error("[email-login] Error Prisma:", dbErr);
+      if (isConfiguredOwner) {
+        user = {
+          id: "owner-fallback",
+          email,
+          name: email.split("@")[0].slice(0, 100),
+          role: "OWNER",
+        };
+      } else {
+        return NextResponse.json(
+          { error: "Base de datos no disponible temporalmente. Intenta en unos segundos." },
+          { status: 503 },
+        );
       }
     }
 
@@ -43,7 +65,7 @@ export async function POST(req: NextRequest) {
 
     await prisma.adminAccessLog.create({
       data: {
-        userId: user.id,
+        userId: user.id === "owner-fallback" ? null : user.id,
         email: user.email,
         name: user.name,
         role: user.role,
@@ -80,7 +102,11 @@ export async function POST(req: NextRequest) {
 
     return response;
   } catch (err) {
+    const detail = err instanceof Error ? err.message : "Error desconocido";
     console.error("Error en email-login:", err);
-    return NextResponse.json({ error: "No se pudo iniciar sesión." }, { status: 500 });
+    return NextResponse.json(
+      { error: `No se pudo iniciar sesión (${detail}).` },
+      { status: 500 },
+    );
   }
 }
