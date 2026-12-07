@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useState } from "react";
 import { Camera, Sparkles, ImageIcon, Plus, Trash2, Box } from "lucide-react";
@@ -8,7 +8,6 @@ import { PublicImage } from "@/components/ui/PublicImage";
 
 const sizes = ["35","36","37","38","39","40","41","42","43","44","45"];
 type VariantDraft = { size: string; color: string; stock: string };
-
 type StoreOption = { id: string; name: string };
 
 export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOption[]; canChooseStore: boolean }) => {
@@ -61,7 +60,12 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
       }
       if (!validVariants.length) throw new Error("Debes agregar al menos una variante con talla, color y stock.");
       if (imageUrl && !/^https?:\/\/.+/i.test(imageUrl.trim())) throw new Error("La URL de imagen no es válida.");
-      if (model3dUrl && !/^https?:\/\/.+/i.test(model3dUrl.trim())) throw new Error("La URL del modelo 3D no es válida.");
+      if (model3dUrl) {
+        const mediaUrl = new URL(model3dUrl.trim());
+        if (mediaUrl.protocol !== "https:" || !/\.(mp4|webm|glb|gltf)$/i.test(mediaUrl.pathname)) {
+          throw new Error("Usa una URL HTTPS pública que termine en .mp4, .webm, .glb o .gltf.");
+        }
+      }
 
       const result = await createProduct({
         name: productName.trim(),
@@ -92,6 +96,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
   const displayedPrice = discountPrice && Number(discountPrice) > 0
     ? Number(discountPrice)
     : Number(basePrice) > 0 ? Number(basePrice) : 349900;
+  const isVideo360 = /\.(mp4|webm)(?:$|[?#])/i.test(model3dUrl);
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
@@ -99,7 +104,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
         <div className="space-y-5">
           <div>
             <h2 className="text-2xl font-black uppercase italic tracking-tighter">Nuevo lanzamiento</h2>
-            <p className="text-sm text-gray-500">Crea el producto, sus tallas, stock, foto y modelo 3D real.</p>
+            <p className="text-sm text-gray-500">Crea el producto, sus tallas, stock, fotografía y vista interactiva.</p>
           </div>
           {canChooseStore && (
             <label className="block">
@@ -124,9 +129,9 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
           <label className="block"><span className="field-label">URL pública de la imagen</span><input type="url" value={imageUrl} onChange={(e)=>{setImageUrl(e.target.value); if(e.target.value) setPreviewUrl(e.target.value)}} maxLength={1000} className="field-input" placeholder="https://..." /></label>
 
           <label className="block">
-            <span className="field-label flex items-center gap-2"><Box size={13}/> URL pública del modelo 3D (GLB/GLTF)</span>
-            <input type="url" value={model3dUrl} onChange={(e)=>setModel3dUrl(e.target.value)} maxLength={1000} className="field-input" placeholder="https://.../modelo.glb" />
-            <span className="mt-1 block text-[9px] text-gray-400">Debe ser accesible públicamente por HTTPS. El visor usa el archivo 3D real.</span>
+            <span className="field-label flex items-center gap-2"><Box size={13}/> Video 360° (MP4/WebM) o modelo 3D (GLB/GLTF)</span>
+            <input type="url" value={model3dUrl} onChange={(e)=>setModel3dUrl(e.target.value)} maxLength={1000} className="field-input" placeholder="https://.../zapato-360.mp4" />
+            <span className="mt-1 block text-[10px] leading-relaxed text-gray-500">Graba 10–15 segundos con cámara fija y una vuelta completa. Sube el MP4 a un almacenamiento público HTTPS y pega aquí su URL. El cliente podrá arrastrar para recorrer el giro.</span>
           </label>
 
           <div className="relative cursor-pointer rounded-3xl border-2 border-dashed border-gray-200 p-6 text-center hover:border-blue-500">
@@ -161,7 +166,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
                 <div className="mb-5 flex aspect-square items-center justify-center overflow-hidden rounded-2xl bg-gray-50"><PublicImage src={previewUrl} alt="Vista previa" width={600} height={600} className="h-full w-full object-contain" sizes="600px" /></div>
                 <h3 className="text-xl font-black uppercase italic leading-none">{productName || "Nombre del Kick"}</h3>
                 <p className="mt-2 text-lg font-black italic">${displayedPrice.toLocaleString("es-CO")}</p>
-                {model3dUrl && <p className="mt-3 rounded-full bg-black px-3 py-2 text-center text-[9px] font-black uppercase tracking-widest text-white">Modelo 3D preparado</p>}
+                {model3dUrl && <p className="mt-3 rounded-full bg-black px-3 py-2 text-center text-[9px] font-black uppercase tracking-widest text-white">{isVideo360 ? "Video 360° preparado" : "Modelo 3D preparado"}</p>}
               </div>
             </div>
           ) : (
@@ -175,4 +180,3 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
     </form>
   );
 };
-

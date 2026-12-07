@@ -99,11 +99,11 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
             {product.model3dUrl && (
               <button
                 type="button"
-                aria-label={view3d ? "Ver fotografía del producto" : "Activar visor 3D"}
+                aria-label={view3d ? "Ver fotografía del producto" : "Activar visor 360 o 3D"}
                 onClick={() => setView3d(!view3d)}
                 className="absolute bottom-8 right-8 bg-black text-white px-8 py-4 rounded-2xl font-black uppercase italic text-[10px] tracking-widest shadow-2xl hover:bg-blue-600 transition-all z-20"
               >
-                {view3d ? "Ver Foto Real" : "Activar Visor 3D"}
+                {view3d ? "Ver Foto Real" : "Activar Visor 360° / 3D"}
               </button>
             )}
           </div>

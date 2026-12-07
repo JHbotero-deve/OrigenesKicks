@@ -180,7 +180,7 @@ export function ProductQuickView({
                   className="inline-flex items-center gap-2 rounded-full border border-stone-300 bg-white px-4 py-2 text-[10px] font-bold uppercase tracking-wide text-stone-800 transition hover:border-stone-900"
                 >
                   {show3d ? <Eye size={14} /> : <Rotate3d size={14} />}
-                  {show3d ? "Ver foto" : "Ver 3D"}
+                  {show3d ? "Ver foto" : "Ver 360° / 3D"}
                 </button>
               )}
             </div>
