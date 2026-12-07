@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase-server";
 
 export async function POST() {
-  const response = NextResponse.json({ ok: true });
   try {
     const supabase = await createClient();
     const { error } = await supabase.auth.signOut();
@@ -15,6 +14,7 @@ export async function POST() {
     return NextResponse.json({ error: "No se pudo cerrar la sesión." }, { status: 500 });
   }
 
+  const response = NextResponse.json({ ok: true });
   response.cookies.set("ok_staff_session", "", {
     httpOnly: true,
     sameSite: "lax",
