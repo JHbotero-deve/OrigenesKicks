@@ -7,7 +7,7 @@ Facilitar el mantenimiento y escalabilidad del proyecto mediante una separación
 
 src/
 ├── app/                    # App Router: Rutas, Layouts y API Handlers
-│   ├── (auth)/             # Grupo: Login, Registro (Layout minimalista)
+│   ├── (auth)/             # Login por enlace de correo y redirecciones de recuperación
 │   ├── (content)/          # Grupo: Dashboard, Productos (Layout con Navbar/Sidebar)
 │   ├── api/                # Endpoints de la API interna (/api/...)
 │   ├── layout.tsx          # Root Layout (Providers, fuentes globales)

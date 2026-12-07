@@ -91,13 +91,13 @@ No ejecutes despliegues de producción hasta que el pipeline de CI esté verde y
 
 ## 8. Verificación posterior
 
-- Registro e inicio de sesión con Supabase.
+- Acceso del equipo mediante enlace seguro de correo con Supabase; los clientes compran como invitados.
 - Acceso al panel según el rol.
 - Creación y consulta de productos y variantes.
 - Reserva de inventario al crear un pedido.
 - Confirmación de venta y generación de factura.
 - Webhook de Wompi con firma y monto válidos.
-- Liberación de reservas vencidas mediante el cron protegido.
+- Liberación de reservas vencidas mediante Vercel Schedules cada 15 minutos, protegida con `CRON_SECRET`.
 - Acceso a reportes y auditoría únicamente con OWNER.
 - Comprobación de cierres de caja y fechas en zona horaria `America/Bogota`.
 
