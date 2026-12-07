@@ -14,10 +14,14 @@ export async function getSessionUser() {
     };
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user: authUser },
-  } = await supabase.auth.getUser();
+  let authUser = null;
+  try {
+    const supabase = await createClient();
+    const { data } = await supabase.auth.getUser();
+    authUser = data.user ?? null;
+  } catch {
+    return { authUser: null, dbUser: null };
+  }
 
   if (!authUser || !authUser.email || !authUser.email_confirmed_at) {
     return { authUser: null, dbUser: null };
