@@ -94,27 +94,36 @@ export async function performDailyClosing(data: {
   const tomorrow = startOfNextBogotaDay();
 
   try {
-    const totals = await calculateDailyTotals(data.storeId);
-    const pending = await prisma.pedido.count({
-      where: {
-        storeId: data.storeId,
-        status: 'RECIBIDO',
-        createdAt: { gte: today, lt: tomorrow },
-      },
-    });
-
-    const closingData = {
-      closedById: user.id,
-      totalSales: totals.totalSales,
-      totalOrders: totals.totalOrders,
-      pendingOrders: pending,
-      cashAmount,
-      transferAmount,
-      observations: data.observations?.trim() || null,
-    };
-
-    const closing = await prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${data.storeId}), hashtext(${today.toISOString()}))`;
+
+      const dailyOrders = await tx.pedido.groupBy({
+        by: ['status'],
+        where: {
+          storeId: data.storeId,
+          createdAt: { gte: today, lt: tomorrow },
+        },
+        _sum: { totalAmount: true },
+        _count: { _all: true },
+      });
+      const confirmedStatuses = ['CONFIRMADO', 'PROCESANDO', 'DESPACHADO', 'ENTREGADO'];
+      const totalSales = dailyOrders
+        .filter((order) => confirmedStatuses.includes(order.status))
+        .reduce((sum, order) => sum + Number(order._sum.totalAmount ?? 0), 0);
+      const totalOrders = dailyOrders
+        .filter((order) => confirmedStatuses.includes(order.status))
+        .reduce((sum, order) => sum + order._count._all, 0);
+      const pendingOrders = dailyOrders.find((order) => order.status === 'RECIBIDO')?._count._all ?? 0;
+
+      const closingData = {
+        closedById: user.id,
+        totalSales,
+        totalOrders,
+        pendingOrders,
+        cashAmount,
+        transferAmount,
+        observations: data.observations?.trim() || null,
+      };
 
       const existing = await tx.dailyClosing.findFirst({
         where: {
@@ -125,32 +134,27 @@ export async function performDailyClosing(data: {
         select: { id: true },
       });
 
-      if (existing) {
-        return tx.dailyClosing.update({
-          where: { id: existing.id },
-          data: closingData,
-        });
-      }
+      const closing = existing
+        ? await tx.dailyClosing.update({ where: { id: existing.id }, data: closingData })
+        : await tx.dailyClosing.create({ data: { storeId: data.storeId, ...closingData } });
 
-      return tx.dailyClosing.create({
-        data: { storeId: data.storeId, ...closingData },
-      });
+      return { closing, totalSales };
     });
 
     return {
       success: true,
       closing: {
-        id: closing.id,
-        storeId: closing.storeId,
-        date: closing.date,
-        totalSales: Number(closing.totalSales),
-        totalOrders: closing.totalOrders,
-        pendingOrders: closing.pendingOrders,
-        cashAmount: Number(closing.cashAmount),
-        transferAmount: Number(closing.transferAmount),
-        difference: cashAmount + transferAmount - Number(totals.totalSales),
+        id: result.closing.id,
+        storeId: result.closing.storeId,
+        date: result.closing.date,
+        totalSales: Number(result.closing.totalSales),
+        totalOrders: result.closing.totalOrders,
+        pendingOrders: result.closing.pendingOrders,
+        cashAmount: Number(result.closing.cashAmount),
+        transferAmount: Number(result.closing.transferAmount),
+        difference: cashAmount + transferAmount - result.totalSales,
       },
-      difference: cashAmount + transferAmount - Number(totals.totalSales),
+      difference: cashAmount + transferAmount - result.totalSales,
     };
   } catch (err) {
     console.error('[performDailyClosing] Prisma error:', err);
