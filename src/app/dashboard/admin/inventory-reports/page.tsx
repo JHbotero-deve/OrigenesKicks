@@ -21,31 +21,31 @@ export default async function InventoryReportsPage() {
     <div className='p-6 max-w-6xl mx-auto space-y-8'>
       <header className='flex justify-between items-center'>
         <div>
-          <h1 className='text-3xl font-black text-gray-800'>Control de Pérdidas e Inventario</h1>
-          <p className='text-gray-500'>Movimientos de stock que no son ventas (daños, robos y ajustes)</p>
+          <h1 className='text-3xl font-black text-slate-100'>Control de Pérdidas e Inventario</h1>
+          <p className='text-slate-400'>Movimientos de stock que no son ventas (daños, robos y ajustes)</p>
         </div>
-        <div className='bg-white p-2 rounded-lg border shadow-sm text-sm font-medium'>
+        <div className='bg-[#0d121d] p-2 rounded-lg border shadow-sm text-sm font-medium'>
           Mes: {new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', month: 'long', year: 'numeric' }).format(now)}
         </div>
       </header>
 
       <div className='grid grid-cols-1 gap-4'>
-        <div className='bg-white p-6 rounded-2xl border shadow-sm border-l-8 border-l-blue-500'>
-          <p className='text-sm text-gray-500 font-semibold uppercase'>Total Unidades Ajustadas</p>
+        <div className='bg-[#0d121d] p-6 rounded-2xl border shadow-sm border-l-8 border-l-blue-500'>
+          <p className='text-sm text-slate-400 font-semibold uppercase'>Total Unidades Ajustadas</p>
           <p className='text-4xl font-black text-blue-600'>{summary.totalUnitsMoved} und.</p>
-          <p className='mt-2 text-xs text-gray-500'>
+          <p className='mt-2 text-xs text-slate-400'>
             El costo de adquisición no está registrado; por eso este reporte no estima pérdidas en dinero.
           </p>
         </div>
       </div>
 
-      <div className='bg-white rounded-2xl border shadow-sm overflow-hidden'>
-        <div className='p-4 border-b bg-gray-50'>
-          <h2 className='font-bold text-gray-700'>Historial de Movimientos No-Venta</h2>
+      <div className='bg-[#0d121d] rounded-2xl border shadow-sm overflow-hidden'>
+        <div className='p-4 border-b bg-[#121927]'>
+          <h2 className='font-bold text-slate-300'>Historial de Movimientos No-Venta</h2>
         </div>
         <div className='overflow-x-auto'>
           <table className='w-full text-left border-collapse'>
-            <thead className='bg-gray-50 text-gray-400 text-xs uppercase font-bold'>
+            <thead className='bg-[#121927] text-slate-400 text-xs uppercase font-bold'>
               <tr>
                 <th className='p-4 border-b'>Fecha</th>
                 <th className='p-4 border-b'>Producto</th>
@@ -57,18 +57,18 @@ export default async function InventoryReportsPage() {
             <tbody className='text-sm'>
               {details.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className='p-10 text-center text-gray-400'>No hay movimientos registrados este mes.</td>
+                  <td colSpan={5} className='p-10 text-center text-slate-400'>No hay movimientos registrados este mes.</td>
                 </tr>
               ) : (
                 details.map((item, i) => (
-                  <tr key={i} className='border-b hover:bg-gray-50 transition-colors'>
+                  <tr key={i} className='border-b hover:bg-[#121927] transition-colors'>
                     <td className='p-4 font-medium'>{formatDate(item.date)}</td>
-                    <td className='p-4 font-bold text-gray-800'>{item.product}</td>
+                    <td className='p-4 font-bold text-slate-100'>{item.product}</td>
                     <td className='p-4 font-bold'>{item.quantity}</td>
                     <td className='p-4'>
                       <span className='px-2 py-1 rounded-md bg-gray-100 text-[10px] font-bold uppercase'>{item.type}</span>
                     </td>
-                    <td className='p-4 text-gray-600 italic'>&quot;{item.reason}&quot;</td>
+                    <td className='p-4 text-slate-300 italic'>&quot;{item.reason}&quot;</td>
                   </tr>
                 ))
               )}
@@ -79,4 +79,5 @@ export default async function InventoryReportsPage() {
     </div>
   );
 }
+
 

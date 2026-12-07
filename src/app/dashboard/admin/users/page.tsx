@@ -1,4 +1,4 @@
-import { requireRole, ROLES_MANAGE_CATALOG } from '@/lib/auth-guard';
+﻿import { requireRole, ROLES_MANAGE_CATALOG } from '@/lib/auth-guard';
 import prisma from '@/lib/db';
 import { RoleManagementTable } from './RoleManagementTable';
 
@@ -9,7 +9,7 @@ export default async function AdminUsersPage() {
     return (
       <main className="p-6">
         <h1 className="text-xl font-bold">Gestión de usuarios</h1>
-        <p className="mt-2 text-sm text-gray-600">No tienes permisos para consultar esta sección.</p>
+        <p className="mt-2 text-sm text-slate-300">No tienes permisos para consultar esta sección.</p>
       </main>
     );
   }
@@ -43,7 +43,7 @@ export default async function AdminUsersPage() {
     <main className="space-y-6 p-6">
       <header>
         <h1 className="text-2xl font-black uppercase">Gestión de usuarios</h1>
-        <p className="mt-1 text-sm text-gray-600">
+        <p className="mt-1 text-sm text-slate-300">
           Consulta usuarios y gestiona roles del personal según tus permisos. Las contraseñas nunca se exponen.
         </p>
       </header>
@@ -61,3 +61,4 @@ export default async function AdminUsersPage() {
     </main>
   );
 }
+
