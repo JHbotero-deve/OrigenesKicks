@@ -77,10 +77,15 @@ export async function getStaffDbUser() {
   const payload = verifyStaffSession(token);
   if (!payload) return null;
 
-  const user = await prisma.user.findUnique({
-    where: { id: payload.userId },
-  });
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: payload.userId },
+    });
 
-  if (!user || user.role === "CLIENT") return null;
-  return user;
+    if (!user || user.role === "CLIENT") return null;
+    return user;
+  } catch (err) {
+    console.error("[getStaffDbUser] Prisma error:", err);
+    return null;
+  }
 }
