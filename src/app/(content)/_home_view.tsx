@@ -7,7 +7,7 @@ import type { Product, ProductStore, Variant } from "@/types/product";
 
 export const dynamic = "force-dynamic";
 
-export default function HomeContent() {
+export default async function HomeContent() {
   await releaseExpiredReservationsSafe();
 
   const [products, variants, stores] = await Promise.all([

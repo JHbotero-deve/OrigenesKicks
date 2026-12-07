@@ -46,8 +46,8 @@ export default function AdminStaffPage() {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
-  async function loadStaff() {
-    setLoading(true);
+  async function loadStaff(showLoading = false) {
+    if (showLoading) setLoading(true);
     setError(null);
     try {
       const res = await fetch("/api/admin/staff", { cache: "no-store" });
@@ -66,7 +66,9 @@ export default function AdminStaffPage() {
   }
 
   useEffect(() => {
-    void loadStaff();
+    queueMicrotask(() => {
+      void loadStaff(false);
+    });
   }, []);
 
   async function handleSave(event: React.FormEvent) {
@@ -102,7 +104,7 @@ export default function AdminStaffPage() {
       setName("");
       setWorkStoreId("");
       setMessage(`Acceso habilitado para ${cleanEmail} (${ROLE_LABELS[role]}). Ya puede ingresar en /login sin contraseña.`);
-      await loadStaff();
+      await loadStaff(true);
     } catch {
       setError("Error de conexión al guardar.");
     } finally {
@@ -123,7 +125,7 @@ export default function AdminStaffPage() {
         return;
       }
       setMessage(`Acceso revocado para ${member.email}.`);
-      await loadStaff();
+      await loadStaff(true);
     } catch {
       setError("Error de conexión al revocar acceso.");
     }

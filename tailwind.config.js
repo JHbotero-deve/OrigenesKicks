@@ -9,10 +9,11 @@ const config = {
   theme: {
     extend: {
       colors: {
-        white: "#F3F0E9",
-        gray: {
-          50: "#EBE7DF",
-          100: "#E2DED5",
+        dark: {
+          900: "#0A0F1D",
+          800: "#111827",
+          700: "#1F2937",
+          600: "#374151",
         },
       },
       backgroundImage: {

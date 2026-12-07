@@ -8,38 +8,19 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
-enum Role {
-  CLIENT
-  SELLER
-  DELIVERY
-  ADMIN
-  OWNER
-}
-
-enum PedidoStatus {
-  RECIBIDO
-  CONFIRMADO
-  PROCESANDO
-  DESPACHADO
-  ENTREGADO
-  CANCELADO
-  RECHAZADO
-}
-
 model User {
-  id          String         @id @default(cuid())
-  email       String         @unique
-  password    String
-  name        String?
-  role        Role           @default(CLIENT)
-  workStoreId String?        @map("work_store_id")
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
-
-  workStore        Store?         @relation("StoreStaff", fields: [workStoreId], references: [id])
-  pedidos          Pedido[]
-  performedLogs    InventoryLog[]
-  closedClosings   DailyClosing[]
+  id             String         @id @default(cuid())
+  email          String         @unique
+  password       String
+  name           String?
+  role           Role           @default(CLIENT)
+  workStoreId    String?        @map("work_store_id")
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  closedClosings DailyClosing[]
+  performedLogs  InventoryLog[]
+  pedidos        Pedido[]
+  workStore      Store?         @relation("StoreStaff", fields: [workStoreId], references: [id])
 
   @@map("users")
 }
@@ -61,7 +42,6 @@ model Product {
   model3dUrl    String?   @map("model3d_url")
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
-
   variants      Variant[]
 
   @@map("products")
@@ -78,11 +58,10 @@ model Store {
   active            Boolean        @default(true)
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
-
-  variants          Variant[]
-  pedidos           Pedido[]
-  inventoryLogs     InventoryLog[]
   dailyClosings     DailyClosing[]
+  inventoryLogs     InventoryLog[]
+  pedidos           Pedido[]
+  variants          Variant[]
   staff             User[]         @relation("StoreStaff")
 
   @@map("stores")
@@ -100,39 +79,37 @@ model Variant {
   active        Boolean        @default(true)
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
-
+  inventoryLogs InventoryLog[]
+  pedidoItems   PedidoItem[]
   product       Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
   store         Store          @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  pedidoItems   PedidoItem[]
-  inventoryLogs InventoryLog[]
 
   @@map("product_variants")
 }
 
 model Pedido {
-  id            String       @id @default(cuid())
-  clientId      String       @map("client_id")
-  trackingCode  String       @unique @map("tracking_code")
-  customerName  String?
-  customerEmail String?
-  storeId       String?      @map("store_id")
-  status        PedidoStatus @default(RECIBIDO)
-  totalAmount   Float        @default(0)
-  paymentMethod String?
-  paymentProvider String?
-  paymentReference String? @unique
+  id                   String       @id @default(cuid())
+  clientId             String       @map("client_id")
+  trackingCode         String       @unique @map("tracking_code")
+  customerName         String?
+  customerEmail        String?
+  storeId              String?      @map("store_id")
+  status               PedidoStatus @default(RECIBIDO)
+  totalAmount          Float        @default(0)
+  paymentMethod        String?
+  paymentProvider      String?
+  paymentReference     String?      @unique
   paymentTransactionId String?
-  paymentStatus String? @default("PENDING")
-  notes         String?
-  expiresAt     DateTime?
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
-
-  client        User         @relation(fields: [clientId], references: [id])
-  store         Store?       @relation(fields: [storeId], references: [id])
-  items         PedidoItem[]
-  factura       Factura?
-  envio         Envio?
+  paymentStatus        String?      @default("PENDING")
+  notes                String?
+  expiresAt            DateTime?
+  createdAt            DateTime     @default(now())
+  updatedAt            DateTime     @updatedAt
+  envio                Envio?
+  factura              Factura?
+  items                PedidoItem[]
+  client               User         @relation(fields: [clientId], references: [id])
+  store                Store?       @relation(fields: [storeId], references: [id])
 
   @@map("pedidos")
 }
@@ -143,7 +120,6 @@ model PedidoItem {
   variantId String  @map("variant_id")
   quantity  Int     @default(1)
   unitPrice Float
-
   pedido    Pedido  @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
   variant   Variant @relation(fields: [variantId], references: [id])
 
@@ -155,7 +131,6 @@ model Provider {
   name          String
   phone         String?
   createdAt     DateTime       @default(now())
-
   inventoryLogs InventoryLog[]
 
   @@map("providers")
@@ -172,11 +147,10 @@ model InventoryLog {
   changeType    String    @default("ADJUSTMENT")
   reason        String?
   createdAt     DateTime  @default(now())
-
-  variant       Variant   @relation(fields: [variantId], references: [id])
-  store         Store?    @relation(fields: [storeId], references: [id])
   performedBy   User?     @relation(fields: [performedById], references: [id])
   provider      Provider? @relation(fields: [providerId], references: [id])
+  store         Store?    @relation(fields: [storeId], references: [id])
+  variant       Variant   @relation(fields: [variantId], references: [id])
 
   @@map("inventory_logs")
 }
@@ -196,9 +170,8 @@ model Factura {
   totalAmount   Float
   issueDate     DateTime      @default(now())
   createdAt     DateTime      @default(now())
-
-  pedido        Pedido        @relation(fields: [pedidoId], references: [id])
   items         FacturaItem[]
+  pedido        Pedido        @relation(fields: [pedidoId], references: [id])
 
   @@map("facturas")
 }
@@ -212,7 +185,6 @@ model FacturaItem {
   unitPrice   Float
   taxAmount   Float
   lineTotal   Float
-
   factura     Factura @relation(fields: [facturaId], references: [id], onDelete: Cascade)
 
   @@map("factura_items")
@@ -227,7 +199,6 @@ model Envio {
   status    String   @default("PENDIENTE")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-
   pedido    Pedido   @relation(fields: [pedidoId], references: [id])
 
   @@map("envios")
@@ -245,9 +216,8 @@ model DailyClosing {
   pendingOrders  Int      @default(0)
   observations   String?
   createdAt      DateTime @default(now())
-
-  store          Store?   @relation(fields: [storeId], references: [id])
   closedBy       User?    @relation(fields: [closedById], references: [id])
+  store          Store?   @relation(fields: [storeId], references: [id])
 
   @@map("daily_closings")
 }
@@ -289,4 +259,22 @@ model AdminAccessLog {
   @@index([createdAt])
   @@index([userId])
   @@map("admin_access_logs")
+}
+
+enum Role {
+  CLIENT
+  SELLER
+  DELIVERY
+  ADMIN
+  OWNER
+}
+
+enum PedidoStatus {
+  RECIBIDO
+  CONFIRMADO
+  PROCESANDO
+  DESPACHADO
+  ENTREGADO
+  CANCELADO
+  RECHAZADO
 }

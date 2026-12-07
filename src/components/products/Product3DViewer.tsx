@@ -22,13 +22,15 @@ export const Product3DViewer: React.FC<Props> = ({
   className = "",
   compact = false,
 }) => {
+  const [prevModelUrl, setPrevModelUrl] = useState(modelUrl);
   const [failed, setFailed] = useState(false);
   const [autoRotate, setAutoRotate] = useState(true);
   const resolvedModelUrl = (modelUrl && modelUrl.trim()) || DEFAULT_SHOE_3D_MODEL;
 
-  useEffect(() => {
+  if (prevModelUrl !== modelUrl) {
+    setPrevModelUrl(modelUrl);
     setFailed(false);
-  }, [resolvedModelUrl]);
+  }
 
   if (failed) {
     return (

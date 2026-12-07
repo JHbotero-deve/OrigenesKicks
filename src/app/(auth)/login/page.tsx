@@ -1,13 +1,27 @@
-﻿"use client";
+"use client";
 
-import React, { useState } from "react";
+import React, { useState, Suspense } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { ArrowRight, Mail } from "lucide-react";
 
-export default function LoginPage() {
+function LoginFormContent() {
+  const searchParams = useSearchParams();
+  const errorCode = searchParams.get("error");
+
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    errorCode === "required"
+      ? "Debes iniciar sesión para acceder al panel."
+      : errorCode === "session"
+      ? "Tu sesión ha expirado o no es válida."
+      : errorCode === "confirmation" || errorCode === "link"
+      ? "El enlace de acceso no es válido o ha expirado."
+      : errorCode === "system"
+      ? "Ocurrió un error en el sistema de autenticación."
+      : null
+  );
 
   async function handleLogin(event: React.FormEvent) {
     event.preventDefault();
@@ -42,6 +56,44 @@ export default function LoginPage() {
   }
 
   return (
+    <form onSubmit={handleLogin} className="space-y-4">
+      <label className="block">
+        <span className="text-[10px] font-black uppercase text-gray-800 ml-2">
+          Correo electrónico registrado
+        </span>
+        <div className="relative mt-2">
+          <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-700" size={18} />
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email"
+            required
+            className="w-full pl-12 p-4 bg-gray-50 text-gray-900 placeholder:text-gray-400 rounded-2xl border-2 border-transparent focus:border-black outline-none font-bold text-sm"
+            placeholder="dueño o equipo@correo.com"
+          />
+        </div>
+      </label>
+
+      {error && (
+        <p role="alert" className="text-red-600 text-xs font-bold text-center bg-red-50 p-3 rounded-xl border border-red-100">
+          {error}
+        </p>
+      )}
+
+      <button
+        type="submit"
+        disabled={loading}
+        className="w-full bg-black text-white p-5 rounded-2xl font-black uppercase italic hover:bg-gray-800 transition-colors shadow-xl flex items-center justify-center gap-2 disabled:opacity-50"
+      >
+        {loading ? "Ingresando..." : "Entrar ahora"} {!loading && <ArrowRight size={16} />}
+      </button>
+    </form>
+  );
+}
+
+export default function LoginPage() {
+  return (
     <main className="min-h-screen bg-[#F8F9FA] flex items-center justify-center p-4">
       <section className="w-full max-w-[440px] bg-white rounded-[3rem] shadow-[0_20px_50px_rgba(0,0,0,0.1)] p-8 sm:p-10 border border-gray-100">
         <div className="text-center mb-8">
@@ -53,39 +105,9 @@ export default function LoginPage() {
           </p>
         </div>
 
-        <form onSubmit={handleLogin} className="space-y-4">
-          <label className="block">
-            <span className="text-[10px] font-black uppercase text-gray-800 ml-2">
-              Correo electrónico registrado
-            </span>
-            <div className="relative mt-2">
-              <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-700" size={18} />
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                autoComplete="email"
-                required
-                className="w-full pl-12 p-4 bg-gray-50 text-gray-900 placeholder:text-gray-400 rounded-2xl border-2 border-transparent focus:border-black outline-none font-bold text-sm"
-                placeholder="dueño o equipo@correo.com"
-              />
-            </div>
-          </label>
-
-          {error && (
-            <p role="alert" className="text-red-600 text-xs font-bold text-center">
-              {error}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-black text-white p-5 rounded-2xl font-black uppercase italic hover:bg-gray-800 transition-colors shadow-xl flex items-center justify-center gap-2 disabled:opacity-50"
-          >
-            {loading ? "Ingresando..." : "Entrar ahora"} {!loading && <ArrowRight size={16} />}
-          </button>
-        </form>
+        <Suspense fallback={<div className="text-center text-xs text-gray-500 py-4">Cargando...</div>}>
+          <LoginFormContent />
+        </Suspense>
 
         <p className="mt-6 text-center text-xs text-gray-500">
           <Link href="/products" className="font-bold hover:underline">
@@ -96,4 +118,3 @@ export default function LoginPage() {
     </main>
   );
 }
-
