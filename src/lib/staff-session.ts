@@ -3,6 +3,7 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import prisma from "./db";
+import type { Role, User } from "@prisma/client";
 
 export const STAFF_SESSION_COOKIE = "ok_staff_session";
 
@@ -71,11 +72,34 @@ export function verifyStaffSession(token: string | undefined | null): StaffSessi
   }
 }
 
-export async function getStaffDbUser() {
+function buildFallbackOwnerUser(payload: StaffSessionPayload): User {
+  const now = new Date();
+  return {
+    id: payload.userId,
+    email: payload.email.trim().toLowerCase(),
+    name: payload.email.split("@")[0].slice(0, 100),
+    password: "",
+    role: (payload.role as Role) || "OWNER",
+    workStoreId: null,
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+export async function getStaffDbUser(): Promise<User | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get(STAFF_SESSION_COOKIE)?.value;
   const payload = verifyStaffSession(token);
   if (!payload) return null;
+
+  const configuredOwnerEmail = process.env.APP_OWNER_EMAIL?.trim().toLowerCase();
+  const isConfiguredOwner = Boolean(
+    configuredOwnerEmail && payload.email.trim().toLowerCase() === configuredOwnerEmail,
+  );
+
+  if (payload.userId === "owner-fallback") {
+    return isConfiguredOwner ? buildFallbackOwnerUser(payload) : null;
+  }
 
   try {
     const user = await prisma.user.findUnique({
@@ -86,6 +110,7 @@ export async function getStaffDbUser() {
     return user;
   } catch (err) {
     console.error("[getStaffDbUser] Prisma error:", err);
-    return null;
+    return isConfiguredOwner ? buildFallbackOwnerUser(payload) : null;
   }
 }
+
