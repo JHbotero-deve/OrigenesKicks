@@ -1,23 +1,15 @@
-﻿import "server-only";
+import "server-only";
 
 import prisma from "./db";
 import { createClient } from "./supabase-server";
-import { getStaffDbUser } from "./staff-session";
 import type { Role } from "@prisma/client";
 
 export async function getSessionUser() {
-  const staffUser = await getStaffDbUser();
-  if (staffUser) {
-    return {
-      authUser: { id: staffUser.id, email: staffUser.email, email_confirmed_at: staffUser.createdAt.toISOString() },
-      dbUser: staffUser,
-    };
-  }
-
   let authUser = null;
   try {
     const supabase = await createClient();
-    const { data } = await supabase.auth.getUser();
+    const { data, error } = await supabase.auth.getUser();
+    if (error) return { authUser: null, dbUser: null };
     authUser = data.user ?? null;
   } catch {
     return { authUser: null, dbUser: null };
@@ -32,9 +24,7 @@ export async function getSessionUser() {
   const isConfiguredOwner = Boolean(configuredOwnerEmail && email === configuredOwnerEmail);
 
   try {
-    let dbUser = await prisma.user.findUnique({
-      where: { email },
-    });
+    let dbUser = await prisma.user.findUnique({ where: { email } });
 
     if (!dbUser) {
       dbUser = await prisma.user.create({
@@ -76,8 +66,8 @@ export async function getSessionUser() {
     }
 
     return { authUser, dbUser };
-  } catch (err) {
-    console.error("[getSessionUser] Prisma error:", err);
+  } catch (error) {
+    console.error("[getSessionUser] Prisma error:", error);
     return { authUser: null, dbUser: null };
   }
 }

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useState, Suspense } from "react";
 import Link from "next/link";
@@ -8,9 +8,9 @@ import { ArrowRight, Mail } from "lucide-react";
 function LoginFormContent() {
   const searchParams = useSearchParams();
   const errorCode = searchParams.get("error");
-
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
+  const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(
     errorCode === "required"
       ? "Debes iniciar sesión para acceder al panel."
@@ -26,6 +26,7 @@ function LoginFormContent() {
   async function handleLogin(event: React.FormEvent) {
     event.preventDefault();
     setError(null);
+    setSent(false);
 
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail || !/^\S+@\S+\.\S+$/.test(cleanEmail)) {
@@ -43,11 +44,11 @@ function LoginFormContent() {
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok || !data?.ok) {
-        setError(data?.error || "No se pudo iniciar sesión con este correo.");
+        setError(data?.error || "No se pudo iniciar el acceso.");
         return;
       }
 
-      window.location.replace("/dashboard");
+      setSent(true);
     } catch {
       setError("No se pudo conectar con el servidor.");
     } finally {
@@ -66,7 +67,7 @@ function LoginFormContent() {
           <input
             type="email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(event) => setEmail(event.target.value)}
             autoComplete="email"
             required
             className="w-full pl-12 p-4 bg-gray-50 text-gray-900 placeholder:text-gray-400 rounded-2xl border-2 border-transparent focus:border-black outline-none font-bold text-sm"
@@ -81,12 +82,18 @@ function LoginFormContent() {
         </p>
       )}
 
+      {sent && (
+        <p role="status" className="text-green-700 text-xs font-bold text-center bg-green-50 p-3 rounded-xl border border-green-100">
+          Si el correo está habilitado, recibirás un enlace de acceso. Revisa también la carpeta de spam.
+        </p>
+      )}
+
       <button
         type="submit"
         disabled={loading}
         className="w-full bg-black text-white p-5 rounded-2xl font-black uppercase italic hover:bg-gray-800 transition-colors shadow-xl flex items-center justify-center gap-2 disabled:opacity-50"
       >
-        {loading ? "Ingresando..." : "Entrar ahora"} {!loading && <ArrowRight size={16} />}
+        {loading ? "Enviando enlace..." : sent ? "Enviar enlace de nuevo" : "Enviar enlace seguro"} {!loading && <ArrowRight size={16} />}
       </button>
     </form>
   );
@@ -101,7 +108,7 @@ export default function LoginPage() {
             Orígenes <span className="text-blue-600">Kicks</span>
           </h1>
           <p className="mt-2 text-xs font-bold uppercase tracking-widest text-gray-600">
-            Acceso rápido · Equipo y administración
+            Acceso seguro · Equipo y administración
           </p>
         </div>
 
@@ -118,4 +125,3 @@ export default function LoginPage() {
     </main>
   );
 }
-
