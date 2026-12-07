@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import { Check, Eye, Rotate3d, ShoppingBag, X } from "lucide-react";
@@ -151,14 +151,16 @@ export function ProductQuickView({
               <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500">
                 Giro 360° interactivo · Sin salir de esta vista
               </p>
-              <button
-                type="button"
-                onClick={() => setShow3d((current) => !current)}
-                className="inline-flex items-center gap-2 rounded-full border border-stone-300 bg-white px-4 py-2 text-[10px] font-bold uppercase tracking-wide text-stone-800 transition hover:border-stone-900"
-              >
-                {show3d ? <Eye size={14} /> : <Rotate3d size={14} />}
-                {show3d ? "Ver foto" : "Ver 3D"}
-              </button>
+              {product.model3dUrl && (
+                <button
+                  type="button"
+                  onClick={() => setShow3d((current) => !current)}
+                  className="inline-flex items-center gap-2 rounded-full border border-stone-300 bg-white px-4 py-2 text-[10px] font-bold uppercase tracking-wide text-stone-800 transition hover:border-stone-900"
+                >
+                  {show3d ? <Eye size={14} /> : <Rotate3d size={14} />}
+                  {show3d ? "Ver foto" : "Ver 3D"}
+                </button>
+              )}
             </div>
           </div>
 
