@@ -8,20 +8,32 @@ import type { Product, ProductStore, Variant } from "@/types/product";
 export const dynamic = "force-dynamic";
 
 export default async function HomeContent() {
-  await releaseExpiredReservationsSafe();
+  try {
+    await releaseExpiredReservationsSafe();
+  } catch (err) {
+    console.error("[HomeContent] Error releasing reservations:", err);
+  }
 
-  const [products, variants, stores] = await Promise.all([
-    prisma.product.findMany({
-      where: { active: true },
-      orderBy: [{ displayOrder: "asc" }, { salesCount: "desc" }],
-    }),
-    prisma.variant.findMany({
-      where: { active: true },
-    }),
-    prisma.store.findMany({
-      where: { active: true },
-    }),
-  ]);
+  let products: Awaited<ReturnType<typeof prisma.product.findMany>> = [];
+  let variants: Awaited<ReturnType<typeof prisma.variant.findMany>> = [];
+  let stores: Awaited<ReturnType<typeof prisma.store.findMany>> = [];
+
+  try {
+    [products, variants, stores] = await Promise.all([
+      prisma.product.findMany({
+        where: { active: true },
+        orderBy: [{ displayOrder: "asc" }, { salesCount: "desc" }],
+      }),
+      prisma.variant.findMany({
+        where: { active: true },
+      }),
+      prisma.store.findMany({
+        where: { active: true },
+      }),
+    ]);
+  } catch (err) {
+    console.error("[HomeContent] Prisma error loading catalog:", err);
+  }
 
   const storeMap = new Map<string, ProductStore>(
     stores.map((store) => [
@@ -94,4 +106,3 @@ export default async function HomeContent() {
     </div>
   );
 }
-
