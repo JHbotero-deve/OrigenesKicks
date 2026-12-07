@@ -1,19 +1,7 @@
 import { PrismaClient } from '@prisma/client';
+import { assertSafeSeedTarget } from './seed-safety.js';
 
-const databaseUrl = process.env.DATABASE_URL;
-if (process.env.NODE_ENV === 'production') {
-  throw new Error('El seed de demostración está bloqueado en producción.');
-}
-if (process.env.SEED_DEMO_PRODUCTS !== 'true') {
-  throw new Error('Para cargar datos demo, define SEED_DEMO_PRODUCTS=true explícitamente.');
-}
-if (!databaseUrl) {
-  throw new Error('DATABASE_URL es obligatorio.');
-}
-const databaseHost = new URL(databaseUrl).hostname;
-if (!['localhost', '127.0.0.1', '::1'].includes(databaseHost)) {
-  throw new Error(`El seed solo puede ejecutarse contra una base local. Host recibido: ${databaseHost}`);
-}
+assertSafeSeedTarget();
 
 const prisma = new PrismaClient();
 
