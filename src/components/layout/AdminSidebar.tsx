@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, Boxes, ChevronRight, CircleDot, LayoutDashboard, Menu, Package, ShoppingBag, ShieldCheck, Users, X } from "lucide-react";
+import { BarChart3, Boxes, ChevronRight, CircleDot, LayoutDashboard, Menu, Package, ShoppingBag, ShieldCheck, Store, TrendingDown, Users, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useState } from "react";
 import type { Role } from "@prisma/client";
@@ -19,6 +19,7 @@ export const AdminSidebar = ({ role, userName }: AdminSidebarProps) => {
   const principal: NavItem[] = [
     { name: "Resumen", href: "/dashboard", icon: LayoutDashboard },
     { name: "Pedidos", href: "/dashboard/orders", icon: ShoppingBag },
+    ...(role !== "DELIVERY" ? [{ name: "Modo tienda", href: "/dashboard/store", icon: Store }] : []),
     ...(canManageCatalog ? [
       { name: "Productos", href: "/dashboard/products", icon: Package },
       { name: "Usuarios", href: "/dashboard/admin/users", icon: Users },
@@ -28,6 +29,7 @@ export const AdminSidebar = ({ role, userName }: AdminSidebarProps) => {
   const gestion: NavItem[] = [
     ...(canManageCatalog ? [{ name: "Inventario", href: "/dashboard/inventory", icon: Boxes }] : []),
     ...(isOwner ? [
+      { name: "Pérdidas", href: "/dashboard/admin/inventory-reports", icon: TrendingDown },
       { name: "Analítica", href: "/dashboard/reports", icon: BarChart3 },
       { name: "Auditoría", href: "/dashboard/audit", icon: ShieldCheck },
     ] : []),
@@ -69,8 +71,12 @@ export const AdminSidebar = ({ role, userName }: AdminSidebarProps) => {
         <nav className="mt-6 flex-1 overflow-y-auto">
           <p className="mb-2 text-[10px] font-bold uppercase text-[#5f6978]">Principal</p>
           <div className="space-y-2">{nav(principal)}</div>
-          <p className="mb-2 mt-5 text-[10px] font-bold uppercase text-[#5f6978]">Gestión</p>
-          <div className="space-y-2">{nav(gestion)}</div>
+          {gestion.length > 0 && (
+            <>
+              <p className="mb-2 mt-5 text-[10px] font-bold uppercase text-[#5f6978]">Gestión</p>
+              <div className="space-y-2">{nav(gestion)}</div>
+            </>
+          )}
         </nav>
 
         <div className="flex items-center gap-3 border-t border-[#202936] px-2 pt-4">
