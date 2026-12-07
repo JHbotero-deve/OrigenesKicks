@@ -71,7 +71,7 @@ export const ProductList: React.FC<ProductListProps> = ({ products, isDemo = fal
           const sizesCount = new Set(variants.map((variant) => variant.size).filter(Boolean)).size;
 
           return (
-            <article key={product.id} className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-[2.5rem] border border-gray-100 bg-white p-4 shadow-sm transition-all duration-300 hover:border-blue-300 hover:shadow-2xl">
+            <article key={product.id} className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-[2rem] border border-[#70513b] bg-[#30251f] p-4 text-[#f3e6cf] shadow-[0_14px_32px_rgba(20,12,8,0.28)] transition-all duration-300 hover:-translate-y-1 hover:border-[#c47a45] hover:shadow-[0_20px_42px_rgba(20,12,8,0.42)]">
               {isDemo && <span className="absolute left-6 top-6 z-10 rounded-full border border-amber-300 bg-amber-100 px-3 py-1 text-[9px] font-black uppercase tracking-widest text-amber-950 shadow">DEMO</span>}
               {product.salesCount > 10 && (
                 <div className="absolute right-[-38px] top-6 z-10 rotate-45 bg-black px-10 py-1 text-[8px] font-black uppercase italic tracking-widest text-white shadow-lg">
@@ -79,7 +79,7 @@ export const ProductList: React.FC<ProductListProps> = ({ products, isDemo = fal
                 </div>
               )}
 
-              <div className="relative mb-5 aspect-square overflow-hidden rounded-[2rem] bg-[#F8F9FA] flex items-center justify-center">
+              <div className="relative mb-5 aspect-square overflow-hidden rounded-[1.5rem] border border-[#8a674b]/60 bg-gradient-to-br from-[#e8d7b8] via-[#d9c19a] to-[#b99a70] flex items-center justify-center">
                 {active3DProductId === product.id && has3D ? (
                   <>
                     <Product3DViewer
@@ -127,33 +127,33 @@ export const ProductList: React.FC<ProductListProps> = ({ products, isDemo = fal
                   onClick={() => openQuickView(product)}
                   className="block min-w-0 text-left"
                 >
-                  <h3 className="break-words text-lg font-black uppercase italic leading-tight tracking-tight text-gray-900 hover:text-blue-600">
+                  <h3 className="break-words text-lg font-black uppercase italic leading-tight tracking-tight text-[#f5e8d2] hover:text-[#e5a15f]">
                     {product.name}
                   </h3>
                 </button>
-                <p className="mt-1.5 text-[9px] font-bold uppercase tracking-widest text-gray-500">
+                <p className="mt-1.5 text-[9px] font-bold uppercase tracking-widest text-[#c5a987]">
                   {product.category || "Calzado nacional"}
                 </p>
                 <div className="mt-3 flex flex-wrap items-end gap-2">
-                  <span className="text-2xl font-black italic text-gray-950">
+                  <span className="text-2xl font-black italic text-[#e7a35e]">
                     ${price.toLocaleString("es-CO")}
                   </span>
                   {hasDiscount && (
-                    <span className="text-xs font-bold text-gray-400 line-through">
+                    <span className="text-xs font-bold text-[#a58b70] line-through">
                       ${basePrice.toLocaleString("es-CO")}
                     </span>
                   )}
                 </div>
               </div>
 
-              <div className="mt-5 border-t border-gray-100 px-2 pt-4">
-                <p className="mb-3 text-[9px] font-bold uppercase tracking-widest text-gray-500">
+              <div className="mt-5 border-t border-[#70513b] px-2 pt-4">
+                <p className="mb-3 text-[9px] font-bold uppercase tracking-widest text-[#c5a987]">
                   {colorsCount} colores · {sizesCount} tallas {has3D ? "· Modelo 3D" : "· Fotografía"}
                 </p>
                 <Button
                   type="button"
                   onClick={() => openQuickView(product)}
-                  className="w-full rounded-2xl bg-black py-3.5 text-[10px] font-black uppercase italic text-white shadow-md hover:bg-blue-600"
+                  className="w-full rounded-2xl border border-[#d18a50] bg-[#a94f32] py-3.5 text-[10px] font-black uppercase italic text-[#fff0d9] shadow-md transition-colors hover:bg-[#c16a3d]"
                 >
                   <ShoppingBag size={15} className="mr-2" /> Ver producto y elegir talla
                 </Button>
