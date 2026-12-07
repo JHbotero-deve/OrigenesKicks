@@ -120,7 +120,7 @@ export async function createOrder(data: {
         }
 
         const stockUpdate = await tx.variant.updateMany({
-          where: { id: variant.id, active: true, stock: { gte: quantity } },
+          where: { id: variant.id, active: true, stock: { gte: quantity }, store: { is: { active: true } } },
           data: { stock: { decrement: quantity } },
         });
 
