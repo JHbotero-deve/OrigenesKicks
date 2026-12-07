@@ -13,3 +13,8 @@ test("expired inventory reservations are checked every 15 minutes in Bogota time
     requestMethod: "GET",
   });
 });
+
+test("reservation cleanup is disabled on preview deployments", () => {
+  const route = readFileSync(new URL("../src/app/api/cron/release-reservations/route.ts", import.meta.url), "utf8");
+  assert.match(route, /VERCEL_ENV && process\.env\.VERCEL_ENV !== "production"/);
+});
