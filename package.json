@@ -1,4 +1,4 @@
-{
+﻿{
   "name": "origenes-kicks",
   "version": "1.0.0",
   "type": "module",
@@ -43,7 +43,7 @@
     "typescript": "^5.9.3"
   },
   "engines": {
-    "node": ">=24.0.0"
+    "node": "24.x"
   },
   "allowScripts": {
     "@prisma/client@6.19.3": true,
@@ -54,3 +54,4 @@
     "effect": "^3.22.1"
   }
 }
+
