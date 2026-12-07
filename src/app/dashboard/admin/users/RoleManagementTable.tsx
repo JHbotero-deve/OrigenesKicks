@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
@@ -132,7 +132,7 @@ export function RoleManagementTable({
                           type="button"
                           onClick={() => void updateRole(user)}
                           disabled={!hasChanged || savingUserId !== null || !isOnline}
-                          className="rounded-lg bg-orange-600 px-3 py-2 text-xs font-bold text-white hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-40"
+                          className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-bold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           {savingUserId === user.id ? "Guardando..." : "Guardar"}
                         </button>
@@ -160,3 +160,4 @@ export function RoleManagementTable({
     </section>
   );
 }
+

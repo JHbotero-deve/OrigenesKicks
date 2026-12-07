@@ -1,4 +1,4 @@
-import { getInventoryLossReport } from '@/lib/actions/finance';
+﻿import { getInventoryLossReport } from '@/lib/actions/finance';
 import { startOfBogotaMonth, startOfNextBogotaMonth } from '@/lib/date';
 
 function formatDate(value: Date | string) {
@@ -30,9 +30,9 @@ export default async function InventoryReportsPage() {
       </header>
 
       <div className='grid grid-cols-1 gap-4'>
-        <div className='bg-white p-6 rounded-2xl border shadow-sm border-l-8 border-l-orange-500'>
+        <div className='bg-white p-6 rounded-2xl border shadow-sm border-l-8 border-l-blue-500'>
           <p className='text-sm text-gray-500 font-semibold uppercase'>Total Unidades Ajustadas</p>
-          <p className='text-4xl font-black text-orange-600'>{summary.totalUnitsMoved} und.</p>
+          <p className='text-4xl font-black text-blue-600'>{summary.totalUnitsMoved} und.</p>
           <p className='mt-2 text-xs text-gray-500'>
             El costo de adquisición no está registrado; por eso este reporte no estima pérdidas en dinero.
           </p>
@@ -79,3 +79,4 @@ export default async function InventoryReportsPage() {
     </div>
   );
 }
+

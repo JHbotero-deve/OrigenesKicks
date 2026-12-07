@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { flushOfflineQueue, getOfflineQueue } from "@/lib/offline-queue";
@@ -78,7 +78,7 @@ export function OfflineManager() {
         </p>
       )}
       {isOnline && pendingCount > 0 && (
-        <p className="text-orange-400">
+        <p className="text-blue-400">
           Sincronizando {pendingCount} operacion(es) pendiente(s)...
         </p>
       )}
@@ -87,3 +87,4 @@ export function OfflineManager() {
     </div>
   );
 }
+

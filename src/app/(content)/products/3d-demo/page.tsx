@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { Product3DViewer } from "@/components/products/Product3DViewer";
 
@@ -26,7 +26,7 @@ export default function Product3DDemoPage() {
           </div>
 
           <div className="rounded-[2.5rem] border border-gray-100 bg-white p-8 shadow-sm">
-            <p className="mb-3 text-[10px] font-black uppercase tracking-[0.2em] text-orange-600">
+            <p className="mb-3 text-[10px] font-black uppercase tracking-[0.2em] text-blue-600">
               Exhibición 3D de muestra
             </p>
             <h1 className="text-4xl font-black uppercase italic tracking-tighter text-gray-950">
@@ -59,3 +59,4 @@ export default function Product3DDemoPage() {
     </main>
   );
 }
+

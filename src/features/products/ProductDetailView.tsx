@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -97,7 +97,7 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
                 type="button"
                 aria-label={view3d ? "Ver fotografía del producto" : "Activar visor 3D"}
                 onClick={() => setView3d(!view3d)}
-                className="absolute bottom-8 right-8 bg-black text-white px-8 py-4 rounded-2xl font-black uppercase italic text-[10px] tracking-widest shadow-2xl hover:bg-orange-600 transition-all z-20"
+                className="absolute bottom-8 right-8 bg-black text-white px-8 py-4 rounded-2xl font-black uppercase italic text-[10px] tracking-widest shadow-2xl hover:bg-blue-600 transition-all z-20"
               >
                 {view3d ? "Ver Foto Real" : "Activar Visor 3D"}
               </button>
@@ -106,13 +106,13 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
 
         <div className="flex flex-col">
           <div className="mb-12">
-            <span className="bg-orange-100 text-orange-800 text-[10px] font-black px-3 py-1 rounded-full uppercase italic mb-4 inline-block">
+            <span className="bg-blue-100 text-blue-800 text-[10px] font-black px-3 py-1 rounded-full uppercase italic mb-4 inline-block">
               Fábrica Nacional
             </span>
             <h1 className="text-4xl sm:text-5xl md:text-6xl break-words font-black uppercase italic tracking-tighter text-gray-900 leading-none mb-4">
               {product.name}
             </h1>
-            <p className="text-sm font-bold text-orange-600 uppercase tracking-widest mb-6">
+            <p className="text-sm font-bold text-blue-600 uppercase tracking-widest mb-6">
               {product.gender ?? "UNISEX"} • {product.category ?? "General"} • {product.usage ?? "Diario"}
             </p>
             <p className="text-gray-500 font-medium italic leading-relaxed text-xl">
@@ -126,7 +126,7 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
               <button
                 type="button"
                 onClick={() => setShowSizeGuide(true)}
-                className="text-[9px] font-black text-orange-600 uppercase underline decoration-black hover:text-black transition-colors"
+                className="text-[9px] font-black text-blue-600 uppercase underline decoration-black hover:text-black transition-colors"
               >
                 Guía de Hormas
               </button>
@@ -208,7 +208,7 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
 
             <div className="flex flex-col gap-4">
               <Button
-                className="w-full py-5 sm:py-7 lg:py-10 bg-black text-white font-black italic uppercase text-xl rounded-[2.5rem] shadow-2xl hover:bg-orange-600 transition-all flex items-center justify-center gap-4"
+                className="w-full py-5 sm:py-7 lg:py-10 bg-black text-white font-black italic uppercase text-xl rounded-[2.5rem] shadow-2xl hover:bg-blue-600 transition-all flex items-center justify-center gap-4"
                 onClick={() => {
                   if (!selectedVariant || selectedVariant.stock <= 0 || !Number.isFinite(salePrice) || salePrice <= 0) return;
                   const addedToCart = addItem({
@@ -280,7 +280,7 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
                     { cm: "27.6 - 28.0", talla: "43" },
                     { cm: "28.1 - 28.5", talla: "44" },
                   ].map((row) => (
-                    <tr key={row.talla} className="hover:bg-orange-50 transition-colors">
+                    <tr key={row.talla} className="hover:bg-blue-50 transition-colors">
                       <td className="px-4 py-3 font-bold">{row.cm} cm</td>
                       <td className="px-4 py-3 font-black text-black">{row.talla}</td>
                     </tr>
@@ -289,8 +289,8 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
               </table>
             </div>
 
-            <div className="mt-6 p-4 bg-orange-50 rounded-2xl border border-orange-100">
-              <p className="text-[10px] font-bold text-orange-800 leading-tight text-center italic">
+            <div className="mt-6 p-4 bg-blue-50 rounded-2xl border border-blue-100">
+              <p className="text-[10px] font-bold text-blue-800 leading-tight text-center italic">
                 Mide tu pie al final del día para obtener una referencia más consistente.
               </p>
             </div>
@@ -300,3 +300,4 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
     </div>
   );
 };
+

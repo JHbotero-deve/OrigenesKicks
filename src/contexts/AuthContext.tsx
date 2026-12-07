@@ -1,10 +1,10 @@
-"use client";
+﻿"use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 
-type DbUser = { id: string; email: string; name: string; role: string; };
+type DbUser = { id: string; email: string; name: string; role: string };
 
 type AuthContextType = {
   user: User | null;
@@ -33,102 +33,75 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
     const fetchDbUser = async () => {
       try {
-        const response = await fetch("/api/user");
-
+        const response = await fetch("/api/user", { cache: "no-store" });
         if (!response.ok) {
           if (isMounted) setDbUser(null);
-          return;
+          return null;
         }
-
         const data = await response.json();
-
-        if (isMounted) {
-          setDbUser(data);
-        }
-      } catch (error) {
-        console.error("Error al sincronizar usuario:", error);
-        if (isMounted) {
-          setDbUser(null);
-        }
+        if (isMounted) setDbUser(data);
+        return data as DbUser;
+      } catch {
+        if (isMounted) setDbUser(null);
+        return null;
       }
     };
 
     const initializeSession = async () => {
       try {
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
+        await fetchDbUser();
 
-        if (!isMounted) return;
+        if (supabase) {
+          const {
+            data: { session: currentSession },
+          } = await supabase.auth.getSession();
 
-        setSession(session);
-        setUser(session?.user ?? null);
-
-        if (session?.user) {
-          await fetchDbUser();
-        } else {
-          setDbUser(null);
+          if (!isMounted) return;
+          setSession(currentSession);
+          setUser(currentSession?.user ?? null);
         }
-      } catch (error) {
-        console.error("Error al obtener la sesión:", error);
-
+      } catch {
         if (isMounted) {
           setSession(null);
           setUser(null);
-          setDbUser(null);
         }
       } finally {
-        if (isMounted) {
-          setIsLoading(false);
-        }
+        if (isMounted) setIsLoading(false);
       }
     };
 
     const handleOnline = async () => {
-      try {
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
-
-        if (isMounted && session?.user) {
-          await fetchDbUser();
-        }
-      } catch (error) {
-        console.error("Error al actualizar el usuario al recuperar la conexión:", error);
-      }
+      if (isMounted) await fetchDbUser();
     };
 
     void initializeSession();
     window.addEventListener("online", handleOnline);
 
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (_event, nextSession) => {
-      if (!isMounted) return;
-
-      setSession(nextSession);
-      setUser(nextSession?.user ?? null);
-
-      if (nextSession?.user) {
-        await fetchDbUser();
-      } else {
-        setDbUser(null);
-      }
-
-      if (isMounted) {
-        setIsLoading(false);
-      }
-    });
+    const subscription = supabase
+      ? supabase.auth.onAuthStateChange(async (_event, nextSession) => {
+          if (!isMounted) return;
+          setSession(nextSession);
+          setUser(nextSession?.user ?? null);
+          await fetchDbUser();
+          if (isMounted) setIsLoading(false);
+        }).data.subscription
+      : null;
 
     return () => {
       isMounted = false;
       window.removeEventListener("online", handleOnline);
-      subscription.unsubscribe();
+      subscription?.unsubscribe();
     };
   }, []);
 
   const signOut = async () => {
-    await supabase.auth.signOut();
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+    if (supabase) {
+      await supabase.auth.signOut().catch(() => {});
+    }
+    setUser(null);
+    setSession(null);
+    setDbUser(null);
   };
 
   return (
@@ -140,10 +113,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
-
   if (context === undefined) {
     throw new Error("useAuth must be used within an AuthProvider");
   }
-
   return context;
 };

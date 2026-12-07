@@ -1,29 +1,96 @@
-import Link from "next/link";
-import { ArrowRight, Box } from "lucide-react";
+﻿import { ProductList } from "@/features/products/ProductList";
+import { StoresShowcase } from "@/components/layout/StoresShowcase";
 import { PublicityStand } from "@/components/layout/PublicityStand";
+import prisma from "@/lib/db";
+import { releaseExpiredReservationsSafe } from "@/lib/reservations";
+import type { Product, ProductStore, Variant } from "@/types/product";
+
+export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
+  await releaseExpiredReservationsSafe();
+
+  const [products, variants, stores] = await Promise.all([
+    prisma.product.findMany({
+      where: { active: true },
+      orderBy: [{ displayOrder: "asc" }, { salesCount: "desc" }],
+    }),
+    prisma.variant.findMany({
+      where: { active: true },
+    }),
+    prisma.store.findMany({
+      where: { active: true },
+    }),
+  ]);
+
+  const storeMap = new Map<string, ProductStore>(
+    stores.map((store) => [
+      store.id,
+      { id: store.id, name: store.name, phone: store.phone ?? null },
+    ]),
+  );
+
+  const variantsByProduct = new Map<string, Variant[]>();
+
+  for (const variant of variants) {
+    const list = variantsByProduct.get(variant.productId) ?? [];
+    list.push({
+      id: variant.id,
+      productId: variant.productId,
+      storeId: variant.storeId,
+      size: String(variant.size ?? ""),
+      color: String(variant.color ?? ""),
+      stock: Number(variant.stock ?? 0),
+      sku: variant.sku ?? null,
+      store: storeMap.get(variant.storeId) ?? null,
+    });
+    variantsByProduct.set(variant.productId, list);
+  }
+
+  const allProducts: Product[] = products.map((product) => ({
+    id: product.id,
+    name: product.name,
+    description: product.description ?? null,
+    basePrice: Number(product.basePrice ?? product.price ?? 0),
+    discountPrice: product.discountPrice == null ? null : Number(product.discountPrice),
+    isSpecial: Boolean(product.isSpecial),
+    salesCount: Number(product.salesCount ?? 0),
+    active: Boolean(product.active),
+    imageUrl: product.imageUrl ?? null,
+    model3dUrl: product.model3dUrl ?? null,
+    variants: variantsByProduct.get(product.id) ?? [],
+  }));
+
   return (
-    <div className="space-y-4">
-      <section className="relative overflow-hidden bg-black text-white">
-        <div className="pointer-events-none absolute inset-0 select-none text-[160px] font-black italic opacity-10 sm:text-[220px]">ORIGEN</div>
-        <div className="relative z-10 mx-auto max-w-[1400px] px-5 py-16 sm:px-6 sm:py-24 md:py-32">
-          <span className="mb-5 inline-block rounded-full bg-orange-600 px-4 py-1 text-[10px] font-black uppercase italic tracking-widest">Medellín · Skate & Streetwear</span>
-          <h1 className="mb-6 max-w-3xl text-5xl font-black uppercase italic leading-[0.9] tracking-tighter sm:text-6xl md:text-7xl">Cada par cuenta<br/><span className="text-orange-500">una historia.</span></h1>
-          <p className="mb-8 max-w-xl text-base font-bold leading-relaxed text-gray-300 sm:text-lg">Zapatillas hechas en el barrio, pensadas para tu calle. Explora la colección y revisa los modelos 3D disponibles antes de decidir.</p>
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <Link href="/products" className="inline-flex items-center justify-center gap-2 rounded-2xl bg-orange-600 px-7 py-4 text-sm font-black uppercase italic text-white shadow-xl hover:bg-orange-500"><span>Ver catálogo</span><ArrowRight size={18}/></Link>
-            <Link href="/products/3d-demo" className="inline-flex items-center justify-center gap-2 rounded-2xl border-2 border-white/30 px-7 py-4 text-sm font-black uppercase italic hover:border-white"><Box size={18}/> Ver demostración 3D</Link>
+    <div className="space-y-12 pb-16">
+      <section className="mx-auto max-w-[1600px] px-2 sm:px-4">
+        <div className="mb-7 flex flex-col gap-2 border-b border-stone-200/80 pb-5 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <span className="inline-block rounded-full bg-blue-50 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-blue-700">
+              Medellín · Catálogo directo
+            </span>
+            <h1 className="mt-2 text-2xl font-extrabold uppercase tracking-tight text-stone-900 sm:text-4xl">
+              Orígenes Kicks
+            </h1>
           </div>
+          <p className="max-w-md text-xs font-medium text-stone-600 sm:text-sm">
+            Explora los pares disponibles, gira el modelo en 3D y elige color y talla ahí mismo.
+          </p>
         </div>
+
+        {allProducts.length === 0 ? (
+          <div className="rounded-3xl border border-dashed border-stone-300 bg-white py-16 text-center">
+            <p className="text-sm font-bold text-stone-600">
+              Aún no hay productos activos en el catálogo.
+            </p>
+          </div>
+        ) : (
+          <ProductList products={allProducts} />
+        )}
       </section>
 
       <PublicityStand />
-
-      <section className="mx-auto max-w-[1400px] px-5 py-12 text-center sm:px-6 sm:py-16">
-        <h2 className="mb-5 text-3xl font-black uppercase italic tracking-tighter sm:text-4xl">¿Listo para ver la colección?</h2>
-        <Link href="/products" className="inline-flex items-center gap-2 rounded-2xl bg-black px-8 py-4 text-sm font-black uppercase italic text-white shadow-xl hover:bg-gray-800">Ir al catálogo <ArrowRight size={18}/></Link>
-      </section>
+      <StoresShowcase stores={stores} />
     </div>
   );
 }

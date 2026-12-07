@@ -1,4 +1,4 @@
-import prisma from "@/lib/db";
+﻿import prisma from "@/lib/db";
 import { requireRole, ROLES_MANAGE_CATALOG } from "@/lib/auth-guard";
 import { redirect } from "next/navigation";
 import { Button } from "@/components/ui/Button";
@@ -45,19 +45,19 @@ export default async function InventoryPage() {
 
       {/* Alertas Críticas */}
       {lowStockVariants.length > 0 && (
-        <div className="bg-orange-50 border-2 border-orange-200 rounded-xl p-6">
-          <div className="flex items-center gap-2 mb-4 text-orange-700">
+        <div className="bg-blue-50 border-2 border-blue-200 rounded-xl p-6">
+          <div className="flex items-center gap-2 mb-4 text-blue-700">
             <AlertTriangle className="w-6 h-6" />
             <h2 className="font-bold text-lg uppercase italic">¡Pilas! Queda muy poco de esto:</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {lowStockVariants.map(variant => (
-              <div key={variant.id} className="bg-white p-4 rounded-lg shadow-sm border border-orange-100 flex items-center gap-4">
+              <div key={variant.id} className="bg-white p-4 rounded-lg shadow-sm border border-blue-100 flex items-center gap-4">
                 {variant.imageUrl && <PublicImage src={variant.imageUrl} alt={variant.productName} width={48} height={48} className="w-12 h-12 object-cover rounded" sizes="48px" />}
                 <div className="flex-1">
                   <p className="text-xs font-bold uppercase truncate">{variant.productName}</p>
                   <p className="text-[10px] text-gray-500">Talla: {variant.size} | Ref: {variant.sku}</p>
-                  <p className="text-sm font-black text-orange-600">¡Solo quedan {variant.stock} pares!</p>
+                  <p className="text-sm font-black text-blue-600">¡Solo quedan {variant.stock} pares!</p>
                 </div>
               </div>
             ))}
@@ -126,3 +126,4 @@ export default async function InventoryPage() {
     </div>
   );
 }
+

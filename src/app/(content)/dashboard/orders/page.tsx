@@ -1,4 +1,4 @@
-import prisma from "@/lib/db";
+﻿import prisma from "@/lib/db";
 import { requireAuthenticatedUser } from "@/lib/auth-guard";
 import { Button } from "@/components/ui/Button";
 import { ApproveOrderButton } from "@/components/dashboard/ApproveOrderButton";
@@ -44,9 +44,9 @@ export default async function OrdersPage() {
 
       {isStaff && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="rounded-2xl bg-black p-5 text-white"><p className="text-[9px] font-black uppercase tracking-widest text-orange-500">Ventas registradas</p><p className="mt-1 text-2xl font-black italic">{"$"}{totalSales.toLocaleString("es-CO")}</p></div>
+          <div className="rounded-2xl bg-black p-5 text-white"><p className="text-[9px] font-black uppercase tracking-widest text-blue-500">Ventas registradas</p><p className="mt-1 text-2xl font-black italic">{"$"}{totalSales.toLocaleString("es-CO")}</p></div>
           <div className="rounded-2xl border border-gray-200 bg-white p-5"><p className="text-[9px] font-black uppercase tracking-widest text-gray-400">Movimientos</p><p className="mt-1 text-2xl font-black italic">{orders.length}</p></div>
-          <div className="rounded-2xl border border-orange-200 bg-orange-50 p-5"><p className="text-[9px] font-black uppercase tracking-widest text-orange-600">Reservas activas</p><p className="mt-1 text-2xl font-black italic">{pendingReservations}</p></div>
+          <div className="rounded-2xl border border-blue-200 bg-blue-50 p-5"><p className="text-[9px] font-black uppercase tracking-widest text-blue-600">Reservas activas</p><p className="mt-1 text-2xl font-black italic">{pendingReservations}</p></div>
         </div>
       )}
 
@@ -60,7 +60,7 @@ export default async function OrdersPage() {
             <article key={order.id} className="rounded-[1.8rem] border border-gray-100 bg-white p-4 shadow-sm sm:p-6">
               <div className="flex flex-col gap-5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className={"rounded-full px-3 py-1 text-[9px] font-black uppercase " + (order.status === "CONFIRMADO" ? "bg-green-600 text-white" : order.status === "CANCELADO" || order.status === "RECHAZADO" ? "bg-red-600 text-white" : "bg-orange-500 text-white")}>
+                  <span className={"rounded-full px-3 py-1 text-[9px] font-black uppercase " + (order.status === "CONFIRMADO" ? "bg-green-600 text-white" : order.status === "CANCELADO" || order.status === "RECHAZADO" ? "bg-red-600 text-white" : "bg-blue-500 text-white")}>
                     {isPending ? "RESERVADO · 24H" : order.status}
                   </span>
                   <span className="font-mono text-[9px] font-bold text-gray-400">#{order.id.slice(0,8).toUpperCase()}</span>
@@ -105,7 +105,7 @@ export default async function OrdersPage() {
                   {order.factura && <a href={"/api/invoice/" + order.factura.id} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center rounded-2xl border-2 border-gray-900 px-4 py-3 text-[10px] font-black uppercase italic">Ver recibo {order.factura.fullNumber}</a>}
                 </div>
 
-                {isPending && order.expiresAt && <p className="text-[9px] font-bold uppercase tracking-wide text-orange-600">Reserva válida hasta {new Date(order.expiresAt).toLocaleString("es-CO", { timeZone: "America/Bogota" })}. Si vence sin pago/confirmación, el stock vuelve a estar disponible.</p>}
+                {isPending && order.expiresAt && <p className="text-[9px] font-bold uppercase tracking-wide text-blue-600">Reserva válida hasta {new Date(order.expiresAt).toLocaleString("es-CO", { timeZone: "America/Bogota" })}. Si vence sin pago/confirmación, el stock vuelve a estar disponible.</p>}
               </div>
             </article>
           );
@@ -116,3 +116,4 @@ export default async function OrdersPage() {
     </div>
   );
 }
+

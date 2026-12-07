@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/Button';
@@ -92,7 +92,7 @@ export default function PosventaPage() {
     <div className="space-y-16 pb-20">
       <section className="mx-4 mt-8 rounded-[3rem] bg-black px-4 py-16 text-white">
         <div className="mx-auto max-w-4xl text-center">
-          <span className="mb-6 inline-block rounded-full bg-orange-600 px-4 py-1 text-[9px] font-black uppercase tracking-widest">
+          <span className="mb-6 inline-block rounded-full bg-blue-600 px-4 py-1 text-[9px] font-black uppercase tracking-widest">
             Soporte Orígenes Kicks
           </span>
           <h1 className="mb-4 text-4xl font-black uppercase tracking-tighter md:text-6xl">
@@ -106,7 +106,7 @@ export default function PosventaPage() {
 
       <section className="mx-auto max-w-4xl px-4">
         <div className="relative rounded-[2.5rem] border-2 border-gray-100 bg-white p-8 shadow-2xl md:p-12">
-          <div className="absolute -top-6 left-1/2 -translate-x-1/2 rounded-2xl border-2 border-orange-500 bg-black p-4 text-white shadow-lg">
+          <div className="absolute -top-6 left-1/2 -translate-x-1/2 rounded-2xl border-2 border-blue-500 bg-black p-4 text-white shadow-lg">
             <Search size={24} aria-hidden="true" />
           </div>
 
@@ -120,7 +120,7 @@ export default function PosventaPage() {
               placeholder="Ej. OK-A1B2C3D4E5"
               value={orderId}
               onChange={(e) => setOrderId(e.target.value)}
-              className="w-full rounded-3xl border-2 border-transparent bg-gray-50 p-6 text-center text-xl font-black uppercase tracking-widest outline-none transition-all focus:border-orange-500"
+              className="w-full rounded-3xl border-2 border-transparent bg-gray-50 p-6 text-center text-xl font-black uppercase tracking-widest outline-none transition-all focus:border-blue-500"
               required
               minLength={4}
               maxLength={80}
@@ -129,7 +129,7 @@ export default function PosventaPage() {
             <Button
               type="submit"
               disabled={loading}
-              className="w-full rounded-2xl bg-black py-8 text-sm font-black uppercase text-white shadow-xl transition-all hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
+              className="w-full rounded-2xl bg-black py-8 text-sm font-black uppercase text-white shadow-xl transition-all hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {loading ? 'Consultando...' : 'Verificar estado del pedido'}
             </Button>
@@ -146,13 +146,13 @@ export default function PosventaPage() {
               <div className="flex flex-col justify-between gap-4 rounded-3xl border border-gray-100 bg-gray-50 p-6 md:flex-row md:items-center">
                 <div className="text-center md:text-left">
                   <p className="text-[10px] font-black uppercase text-gray-400">Código de seguimiento</p>
-                  <p className="text-lg font-black uppercase tracking-widest text-orange-600">{orderData.trackingCode || orderId.trim().toUpperCase()}</p>
+                  <p className="text-lg font-black uppercase tracking-widest text-blue-600">{orderData.trackingCode || orderId.trim().toUpperCase()}</p>
                   <p className="mt-3 text-[10px] font-black uppercase text-gray-400">Resumen del pedido</p>
                   <p className="text-lg font-black uppercase">{orderData.items.join(' + ')}</p>
                 </div>
                 <div className="text-center md:text-right">
                   <p className="text-[10px] font-black uppercase text-gray-400">Destino</p>
-                  <p className="text-lg font-black uppercase text-orange-600">{orderData.city || 'Medellín'}</p>
+                  <p className="text-lg font-black uppercase text-blue-600">{orderData.city || 'Medellín'}</p>
                 </div>
               </div>
 
@@ -183,12 +183,12 @@ export default function PosventaPage() {
                           className={`flex flex-col items-center text-center ${isCompleted ? 'opacity-100' : 'opacity-30'}`}
                         >
                           <div
-                            className={`mb-4 flex h-14 w-14 items-center justify-center rounded-2xl transition-all ${isCurrent ? 'bg-orange-600 text-white shadow-lg' : isCompleted ? 'bg-black text-white' : 'bg-gray-100 text-gray-400'}`}
+                            className={`mb-4 flex h-14 w-14 items-center justify-center rounded-2xl transition-all ${isCurrent ? 'bg-blue-600 text-white shadow-lg' : isCompleted ? 'bg-black text-white' : 'bg-gray-100 text-gray-400'}`}
                           >
                             <Icon size={24} aria-hidden="true" />
                           </div>
                           <p
-                            className={`mb-1 text-[10px] font-black uppercase leading-none ${isCurrent ? 'text-orange-600' : 'text-gray-800'}`}
+                            className={`mb-1 text-[10px] font-black uppercase leading-none ${isCurrent ? 'text-blue-600' : 'text-gray-800'}`}
                           >
                             {step.label}
                           </p>
@@ -202,7 +202,7 @@ export default function PosventaPage() {
                 </div>
               )}
 
-              <div className="flex flex-col items-center justify-between gap-4 rounded-[2rem] bg-orange-600 p-6 text-white md:flex-row">
+              <div className="flex flex-col items-center justify-between gap-4 rounded-[2rem] bg-blue-600 p-6 text-white md:flex-row">
                 <p className="text-sm font-black uppercase">¿Necesitas ayuda con el envío?</p>
                 {phone ? (
                   <a
@@ -224,3 +224,4 @@ export default function PosventaPage() {
     </div>
   );
 }
+

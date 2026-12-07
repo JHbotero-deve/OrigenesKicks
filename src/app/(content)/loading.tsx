@@ -1,16 +1,16 @@
-export default function ContentLoading() {
+﻿export default function ContentLoading() {
   return (
     <div
       role="status"
       aria-live="polite"
-      className="flex min-h-[60vh] flex-col items-center justify-center gap-4"
+      className="flex min-h-[60vh] flex-col items-center justify-center gap-3"
     >
       <div
-        className="h-10 w-10 animate-spin rounded-full border-4 border-gray-200 border-t-orange-600"
+        className="h-9 w-9 animate-spin rounded-full border-4 border-slate-200 border-t-blue-600"
         aria-hidden="true"
       />
-      <p className="text-[10px] font-black uppercase italic tracking-widest text-gray-400">
-        Cargando...
+      <p className="text-xs font-semibold tracking-wide text-slate-600">
+        Cargando vitrina...
       </p>
     </div>
   );

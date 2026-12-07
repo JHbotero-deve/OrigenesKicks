@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useState } from "react";
 import { Camera, Sparkles, ImageIcon, Plus, Trash2, Box } from "lucide-react";
@@ -115,15 +115,15 @@ export const ProductEditorPro = () => {
             <span className="mt-1 block text-[9px] text-gray-400">Debe ser accesible públicamente por HTTPS. El visor usa el archivo 3D real.</span>
           </label>
 
-          <div className="relative cursor-pointer rounded-3xl border-2 border-dashed border-gray-200 p-6 text-center hover:border-orange-500">
+          <div className="relative cursor-pointer rounded-3xl border-2 border-dashed border-gray-200 p-6 text-center hover:border-blue-500">
             <input type="file" className="absolute inset-0 cursor-pointer opacity-0" accept="image/*" onChange={handleImageChange} />
-            <Camera className="mx-auto mb-2 text-orange-600" />
+            <Camera className="mx-auto mb-2 text-blue-600" />
             <p className="text-xs font-black uppercase">Toca para previsualizar una foto</p>
             <p className="text-[9px] text-gray-400">La publicación definitiva usa la URL pública indicada arriba.</p>
           </div>
 
           <div>
-            <div className="mb-2 flex items-center justify-between"><span className="field-label">Variantes</span><button type="button" onClick={()=>setVariants(v=>[...v,{size:"40",color:"",stock:"0"}])} className="flex items-center gap-1 text-[10px] font-black uppercase text-orange-600"><Plus size={14}/>Agregar</button></div>
+            <div className="mb-2 flex items-center justify-between"><span className="field-label">Variantes</span><button type="button" onClick={()=>setVariants(v=>[...v,{size:"40",color:"",stock:"0"}])} className="flex items-center gap-1 text-[10px] font-black uppercase text-blue-600"><Plus size={14}/>Agregar</button></div>
             <div className="space-y-3">
               {variants.map((variant,index)=>(
                 <div key={index} className="rounded-2xl border border-gray-100 bg-gray-50 p-3">
@@ -140,7 +140,7 @@ export const ProductEditorPro = () => {
         </div>
 
         <div className="relative flex min-h-[420px] items-center justify-center overflow-hidden rounded-[2rem] border-2 border-dashed border-gray-200 bg-gray-50 p-6 sm:min-h-[500px] sm:p-8">
-          <div className="absolute left-4 top-4 flex items-center gap-1 text-[9px] font-black uppercase tracking-widest text-orange-600"><Sparkles size={14}/>Vista previa</div>
+          <div className="absolute left-4 top-4 flex items-center gap-1 text-[9px] font-black uppercase tracking-widest text-blue-600"><Sparkles size={14}/>Vista previa</div>
           {previewUrl ? (
             <div className="w-full max-w-sm">
               <div className="rounded-[2rem] bg-white p-5 shadow-xl">
@@ -161,3 +161,4 @@ export const ProductEditorPro = () => {
     </form>
   );
 };
+

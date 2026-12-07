@@ -1,4 +1,4 @@
-import prisma from "@/lib/db";
+﻿import prisma from "@/lib/db";
 import { requireRole, ROLES_OWNER_ONLY } from "@/lib/auth-guard";
 import { redirect } from "next/navigation";
 import { ShieldCheck, UserCheck, AlertTriangle, Clock, Globe } from "lucide-react";
@@ -22,13 +22,13 @@ export default async function AuditLogsPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-800 pb-6">
         <div>
           <h1 className="text-2xl md:text-3xl font-black uppercase tracking-tight text-white flex items-center gap-3">
-            <ShieldCheck className="text-orange-500" size={32} />
+            <ShieldCheck className="text-blue-500" size={32} />
             Auditoría de Acceso Administrativo
           </h1>
           <p className="text-xs text-gray-400 font-medium mt-1">Registro de solicitudes al dashboard, permisos por rol y cambios de roles de personal.</p>
         </div>
         <div className="bg-[#121620] border border-gray-800 rounded-2xl px-4 py-3 flex items-center gap-3">
-          <Clock size={18} className="text-orange-500" />
+          <Clock size={18} className="text-blue-500" />
           <div>
             <p className="text-[10px] uppercase font-bold text-gray-400">Total Registros Auditados</p>
             <p className="text-lg font-black text-white">{total}</p>
@@ -38,10 +38,10 @@ export default async function AuditLogsPage() {
       <div className="bg-[#121620] border border-gray-800 rounded-3xl overflow-hidden shadow-2xl">
         <div className="p-6 border-b border-gray-800 flex items-center justify-between">
           <h2 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
-            <UserCheck size={18} className="text-orange-500" />
+            <UserCheck size={18} className="text-blue-500" />
             Historial de Accesos al Dashboard
           </h2>
-          <span className="text-[10px] font-bold uppercase tracking-widest bg-orange-500/10 text-orange-400 border border-orange-500/20 px-3 py-1 rounded-full">Seguridad Activa</span>
+          <span className="text-[10px] font-bold uppercase tracking-widest bg-blue-500/10 text-blue-400 border border-blue-500/20 px-3 py-1 rounded-full">Seguridad Activa</span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">

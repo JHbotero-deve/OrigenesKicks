@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { AlertTriangle, Home, RotateCcw } from "lucide-react";
@@ -21,7 +21,7 @@ export function ErrorState({
       role="alert"
       className="mx-auto flex min-h-[60vh] w-full max-w-md flex-col items-center justify-center gap-5 px-4 py-12 text-center"
     >
-      <div className="flex h-14 w-14 items-center justify-center rounded-full bg-orange-100 text-orange-600">
+      <div className="flex h-14 w-14 items-center justify-center rounded-full bg-blue-100 text-blue-600">
         <AlertTriangle size={26} aria-hidden="true" />
       </div>
       <div className="space-y-2">
@@ -42,7 +42,7 @@ export function ErrorState({
         )}
         <Link
           href="/"
-          className="flex items-center justify-center gap-2 rounded-2xl border border-gray-200 bg-white px-5 py-3 text-xs font-black uppercase italic text-gray-800 hover:bg-orange-50"
+          className="flex items-center justify-center gap-2 rounded-2xl border border-gray-200 bg-white px-5 py-3 text-xs font-black uppercase italic text-gray-800 hover:bg-blue-50"
         >
           <Home size={15} aria-hidden="true" /> Ir al inicio
         </Link>
@@ -55,3 +55,4 @@ export function ErrorState({
     </section>
   );
 }
+

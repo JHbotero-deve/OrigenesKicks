@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -55,10 +55,11 @@ export function ApproveOrderButton({
         type="button"
         onClick={handleApprove}
         disabled={disabled || loading || !isOnline}
-        className="w-full bg-black py-4 text-xs font-black uppercase italic text-white hover:bg-orange-600"
+        className="w-full bg-black py-4 text-xs font-black uppercase italic text-white hover:bg-blue-600"
       >
         {loading ? "Procesando..." : !isOnline ? "Sin conexión" : label}
       </Button>
     </div>
   );
 }
+

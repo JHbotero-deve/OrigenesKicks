@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth-guard";
 
@@ -16,7 +16,7 @@ export default async function AnalizisCorePanel() {
         </p>
         <Link
           href="/dashboard"
-          className="mt-6 inline-flex rounded-xl bg-white px-5 py-3 text-xs font-black uppercase text-black hover:bg-orange-500"
+          className="mt-6 inline-flex rounded-xl bg-white px-5 py-3 text-xs font-black uppercase text-black hover:bg-blue-500"
         >
           Volver al dashboard
         </Link>
@@ -24,3 +24,4 @@ export default async function AnalizisCorePanel() {
     </main>
   );
 }
+

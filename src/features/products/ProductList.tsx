@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useState } from "react";
 import { Product } from "@/types/product";
@@ -34,7 +34,7 @@ export const ProductList: React.FC<ProductListProps> = ({ products }) => {
           const sizesCount = new Set(variants.map((variant) => variant.size).filter(Boolean)).size;
 
           return (
-            <article key={product.id} className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-[2.5rem] border border-gray-100 bg-white p-4 shadow-sm transition-all duration-300 hover:border-orange-300 hover:shadow-2xl">
+            <article key={product.id} className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-[2.5rem] border border-gray-100 bg-white p-4 shadow-sm transition-all duration-300 hover:border-blue-300 hover:shadow-2xl">
               {product.salesCount > 10 && (
                 <div className="absolute right-[-38px] top-6 z-10 rotate-45 bg-black px-10 py-1 text-[8px] font-black uppercase italic tracking-widest text-white shadow-lg">
                   Los más pedidos
@@ -73,7 +73,7 @@ export const ProductList: React.FC<ProductListProps> = ({ products }) => {
                       <button
                         type="button"
                         onClick={() => setActive3DProductId(product.id)}
-                        className="absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full bg-black px-3.5 py-2 text-[9px] font-black uppercase italic tracking-wider text-white shadow-xl transition-colors hover:bg-orange-600"
+                        className="absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full bg-black px-3.5 py-2 text-[9px] font-black uppercase italic tracking-wider text-white shadow-xl transition-colors hover:bg-blue-600"
                         aria-label={"Ver " + product.name + " en 3D"}
                       >
                         <Rotate3d size={14} /> 3D
@@ -89,7 +89,7 @@ export const ProductList: React.FC<ProductListProps> = ({ products }) => {
                   onClick={() => openQuickView(product)}
                   className="block min-w-0 text-left"
                 >
-                  <h3 className="break-words text-lg font-black uppercase italic leading-tight tracking-tight text-gray-900 hover:text-orange-600">
+                  <h3 className="break-words text-lg font-black uppercase italic leading-tight tracking-tight text-gray-900 hover:text-blue-600">
                     {product.name}
                   </h3>
                 </button>
@@ -115,7 +115,7 @@ export const ProductList: React.FC<ProductListProps> = ({ products }) => {
                 <Button
                   type="button"
                   onClick={() => openQuickView(product)}
-                  className="w-full rounded-2xl bg-black py-3.5 text-[10px] font-black uppercase italic text-white shadow-md hover:bg-orange-600"
+                  className="w-full rounded-2xl bg-black py-3.5 text-[10px] font-black uppercase italic text-white shadow-md hover:bg-blue-600"
                 >
                   <ShoppingBag size={15} className="mr-2" /> Ver producto y elegir talla
                 </Button>
@@ -135,3 +135,4 @@ export const ProductList: React.FC<ProductListProps> = ({ products }) => {
     </>
   );
 };
+

@@ -1,13 +1,18 @@
-"use client";
+﻿"use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { RotateCcw } from "lucide-react";
 import { PublicImage } from "@/components/ui/PublicImage";
+
+export const DEFAULT_SHOE_3D_MODEL =
+  "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/MaterialsVariantsShoe/glTF-Binary/MaterialsVariantsShoe.glb";
 
 interface Props {
   modelUrl?: string | null;
   posterUrl?: string;
   productName?: string;
   className?: string;
+  compact?: boolean;
 }
 
 export const Product3DViewer: React.FC<Props> = ({
@@ -15,39 +20,39 @@ export const Product3DViewer: React.FC<Props> = ({
   posterUrl,
   productName,
   className = "",
+  compact = false,
 }) => {
   const [failed, setFailed] = useState(false);
+  const [autoRotate, setAutoRotate] = useState(true);
+  const resolvedModelUrl = (modelUrl && modelUrl.trim()) || DEFAULT_SHOE_3D_MODEL;
 
-  if (!modelUrl) {
-    return (
-      <div className={`flex min-h-[320px] w-full items-center justify-center rounded-3xl bg-[#f7f7f7] p-8 ${className}`}>
-        <div className="max-w-sm text-center">
-          <p className="text-sm font-black uppercase tracking-widest text-gray-900">
-            Modelo 3D no disponible
-          </p>
-          <p className="mt-2 text-xs font-medium leading-relaxed text-gray-500">
-            Este producto todavía no tiene un modelo 3D real asociado.
-          </p>
-          {posterUrl && (
-            <PublicImage src={posterUrl} alt={productName || "Producto"} width={160} height={160} className="mx-auto mt-5 h-40 w-40 object-contain" sizes="160px" />
-          )}
-        </div>
-      </div>
-    );
-  }
+  useEffect(() => {
+    setFailed(false);
+  }, [resolvedModelUrl]);
 
   if (failed) {
     return (
-      <div className={`relative flex min-h-[320px] w-full items-center justify-center overflow-hidden rounded-3xl bg-[#f7f7f7] p-8 ${className}`}>
+      <div
+        className={`relative flex w-full items-center justify-center overflow-hidden rounded-3xl bg-[#f4f2ee] p-6 ${
+          compact ? "min-h-[220px]" : "min-h-[320px]"
+        } ${className}`}
+      >
         {posterUrl && (
-          <PublicImage src={posterUrl} alt={productName || "Producto"} width={1000} height={520} className="h-full max-h-[520px] w-full object-contain" sizes="(max-width: 768px) 100vw, 1000px" />
+          <PublicImage
+            src={posterUrl}
+            alt={productName || "Producto"}
+            width={800}
+            height={520}
+            className="h-full max-h-[480px] w-full object-contain opacity-90"
+            sizes="(max-width: 768px) 100vw, 800px"
+          />
         )}
-        <div className="absolute inset-x-4 bottom-4 rounded-2xl bg-white/95 p-3 text-center shadow-lg backdrop-blur">
-          <p className="text-[10px] font-black uppercase tracking-widest text-red-700">
-            No se pudo cargar el modelo 3D
+        <div className="absolute inset-x-4 bottom-4 rounded-2xl border border-stone-200 bg-white/95 p-3 text-center shadow-sm">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-stone-800">
+            Vista fotográfica activa
           </p>
-          <p className="mt-1 text-[9px] font-medium text-gray-500">
-            Se muestra la fotografía del producto.
+          <p className="mt-0.5 text-[10px] text-stone-500">
+            Sin conexión externa para cargar el archivo 3D; puedes seguir eligiendo color y talla.
           </p>
         </div>
       </div>
@@ -55,19 +60,24 @@ export const Product3DViewer: React.FC<Props> = ({
   }
 
   return (
-    <div className={`relative h-[min(78vw,620px)] min-h-[320px] w-full overflow-hidden rounded-3xl bg-white ${className}`}>
+    <div
+      className={`relative w-full overflow-hidden rounded-3xl bg-[#f4f2ee] ${
+        compact ? "h-full min-h-[220px]" : "h-[min(72vh,540px)] min-h-[320px]"
+      } ${className}`}
+    >
       <model-viewer
-        src={modelUrl}
+        src={resolvedModelUrl}
         poster={posterUrl || undefined}
         alt={`Modelo 3D de ${productName || "calzado"}`}
-        auto-rotate
+        auto-rotate={autoRotate ? "" : undefined}
+        rotation-per-second="10deg"
         camera-controls
-        ar
-        ar-modes="webxr scene-viewer quick-look"
-        shadow-intensity="1.5"
-        shadow-softness="1"
-        exposure="1"
-        camera-orbit="0deg 75deg 2.6m"
+        shadow-intensity="0.75"
+        shadow-softness="0.9"
+        exposure="0.82"
+        environment-intensity="0.75"
+        camera-orbit="0deg 76deg 2.8m"
+        interaction-prompt="none"
         touch-action="pan-y"
         onError={() => setFailed(true)}
         style={{
@@ -76,12 +86,29 @@ export const Product3DViewer: React.FC<Props> = ({
           background: "transparent",
         }}
       />
-      <div className="pointer-events-none absolute left-4 top-4 rounded-full bg-black px-3 py-1.5 text-[9px] font-black uppercase tracking-widest text-white shadow-lg">
-        Orígenes Kicks · 3D
+
+      <div className="pointer-events-none absolute left-3 top-3 rounded-full bg-stone-900/85 px-3 py-1 text-[9px] font-bold uppercase tracking-wider text-stone-100">
+        360° Suave
       </div>
-      <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-black/80 px-4 py-2 text-center text-[9px] font-black uppercase tracking-widest text-white shadow-xl backdrop-blur sm:text-[10px]">
-        Arrastra para girar · pellizca para zoom
-      </div>
+
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          setAutoRotate((prev) => !prev);
+        }}
+        className="absolute bottom-3 right-3 z-10 inline-flex items-center gap-1.5 rounded-full border border-stone-300/90 bg-white/90 px-3 py-1.5 text-[9px] font-bold uppercase tracking-wider text-stone-800 shadow-sm transition hover:bg-stone-900 hover:text-white"
+        aria-label={autoRotate ? "Pausar giro automático" : "Activar giro suave"}
+      >
+        <RotateCcw size={12} />
+        {autoRotate ? "Pausar giro" : "Girar suave"}
+      </button>
+
+      {!compact && (
+        <div className="pointer-events-none bottom-3 left-3 hidden rounded-full bg-stone-900/75 px-3.5 py-1.5 text-[9px] font-semibold tracking-wide text-stone-200 sm:absolute sm:inline-block">
+          Arrastra para mover · Rueda o pellizca para zoom
+        </div>
+      )}
     </div>
   );
 };

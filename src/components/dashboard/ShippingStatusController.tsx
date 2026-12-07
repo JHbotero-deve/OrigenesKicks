@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -62,7 +62,7 @@ export const ShippingStatusController: React.FC<Props> = ({ shippingId, currentS
         <XCircle size={12}/> Fallido
       </Button>
 
-      <Button type="button" onClick={() => changeStatus("RETORNADO")} disabled={loading || !isOnline || (currentStatus !== "EN_RUTA" && currentStatus !== "FALLIDO")} className="flex items-center gap-1 rounded-lg border border-orange-200 bg-white px-3 py-2 text-[9px] font-black uppercase text-orange-700">
+      <Button type="button" onClick={() => changeStatus("RETORNADO")} disabled={loading || !isOnline || (currentStatus !== "EN_RUTA" && currentStatus !== "FALLIDO")} className="flex items-center gap-1 rounded-lg border border-blue-200 bg-white px-3 py-2 text-[9px] font-black uppercase text-blue-700">
         <RotateCcw size={12}/> Retornado a bodega
       </Button>
 
@@ -72,3 +72,4 @@ export const ShippingStatusController: React.FC<Props> = ({ shippingId, currentS
     </div>
   );
 };
+

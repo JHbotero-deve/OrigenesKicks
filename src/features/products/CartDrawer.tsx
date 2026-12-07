@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import React from "react";
 import { useCartStore } from "@/stores/useCartStore";
 import { Button } from "@/components/ui/Button";
@@ -106,9 +106,9 @@ export const CartDrawer: React.FC = () => {
   return (
     <>
       <button type="button" onClick={() => setIsOpen(true)} className="relative flex items-center gap-2 rounded-2xl bg-[#1a1a1a] px-4 py-2.5 text-white shadow-xl transition-all hover:bg-black active:scale-95 sm:gap-3 sm:px-6" aria-label={"Abrir carrito" + (items.length ? ", " + items.length + " productos" : "")}>
-        <ShoppingBag size={18} className="text-orange-500" />
+        <ShoppingBag size={18} className="text-blue-500" />
         <span className="text-[10px] font-black uppercase italic tracking-wider sm:text-[11px]">Carrito</span>
-        {items.length > 0 && <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-white bg-orange-600 text-[9px] font-black text-white shadow-lg">{items.length}</span>}
+        {items.length > 0 && <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-white bg-blue-600 text-[9px] font-black text-white shadow-lg">{items.length}</span>}
       </button>
 
       {isOpen && (
@@ -116,7 +116,7 @@ export const CartDrawer: React.FC = () => {
           <button type="button" className="absolute inset-0 bg-black/60" aria-label="Cerrar carrito" onClick={() => setIsOpen(false)} />
           <aside className="relative flex h-dvh w-full max-w-lg flex-col overflow-hidden bg-white shadow-2xl">
             <header className="flex shrink-0 items-center justify-between border-b border-gray-100 px-5 py-4 sm:px-6">
-              <div><p className="text-[9px] font-black uppercase tracking-[0.22em] text-orange-600">Orígenes Kicks</p><h2 className="text-xl font-black uppercase italic tracking-tight text-gray-900">Carrito y compra</h2></div>
+              <div><p className="text-[9px] font-black uppercase tracking-[0.22em] text-blue-600">Orígenes Kicks</p><h2 className="text-xl font-black uppercase italic tracking-tight text-gray-900">Carrito y compra</h2></div>
               <button type="button" onClick={() => setIsOpen(false)} className="rounded-full p-2 hover:bg-gray-100" aria-label="Cerrar carrito"><X size={20} /></button>
             </header>
 
@@ -134,20 +134,20 @@ export const CartDrawer: React.FC = () => {
                 </div>
               </section>
 
-              {lastTrackingCode && items.length === 0 && <section className="mx-5 my-5 rounded-3xl border-2 border-orange-200 bg-orange-50 p-6 text-center sm:mx-6"><p className="text-[10px] font-black uppercase tracking-widest text-orange-700">Pedido creado</p><p className="mt-2 text-2xl font-black tracking-widest text-black">{lastTrackingCode}</p><p className="mt-2 text-xs font-medium text-orange-950">Guarda este código. No necesitas crear una cuenta para consultar el estado.</p><a href="/posventa" className="mt-4 inline-flex rounded-xl bg-black px-5 py-3 text-[10px] font-black uppercase text-white hover:bg-orange-600">Rastrear pedido</a></section>}
+              {lastTrackingCode && items.length === 0 && <section className="mx-5 my-5 rounded-3xl border-2 border-blue-200 bg-blue-50 p-6 text-center sm:mx-6"><p className="text-[10px] font-black uppercase tracking-widest text-blue-700">Pedido creado</p><p className="mt-2 text-2xl font-black tracking-widest text-black">{lastTrackingCode}</p><p className="mt-2 text-xs font-medium text-blue-950">Guarda este código. No necesitas crear una cuenta para consultar el estado.</p><a href="/posventa" className="mt-4 inline-flex rounded-xl bg-black px-5 py-3 text-[10px] font-black uppercase text-white hover:bg-blue-600">Rastrear pedido</a></section>}
 
               {items.length > 0 && <section className="space-y-5 px-5 py-5 sm:px-6">
-                {user && dbUser ? <div className="rounded-2xl border border-gray-200 bg-gray-50 p-4"><p className="mb-3 text-[10px] font-black uppercase tracking-widest text-gray-400">Cliente</p><p className="text-sm font-black text-gray-900">{dbUser.name || "Cliente"}</p><p className="text-xs text-gray-500">{user.email}</p></div> : <div className="rounded-2xl border border-orange-200 bg-orange-50 p-4">
-                  <p className="text-sm font-black uppercase text-orange-950">Datos del cliente</p>
-                  <p className="mt-1 text-xs leading-relaxed text-orange-900">No necesitas crear una cuenta. Usaremos estos datos para registrar la compra, enviarte la constancia y darte un código de seguimiento.</p>
+                {user && dbUser ? <div className="rounded-2xl border border-gray-200 bg-gray-50 p-4"><p className="mb-3 text-[10px] font-black uppercase tracking-widest text-gray-400">Cliente</p><p className="text-sm font-black text-gray-900">{dbUser.name || "Cliente"}</p><p className="text-xs text-gray-500">{user.email}</p></div> : <div className="rounded-2xl border border-blue-200 bg-blue-50 p-4">
+                  <p className="text-sm font-black uppercase text-blue-950">Datos del cliente</p>
+                  <p className="mt-1 text-xs leading-relaxed text-blue-900">No necesitas crear una cuenta. Usaremos estos datos para registrar la compra, enviarte la constancia y darte un código de seguimiento.</p>
                   <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                    <input value={customerName} onChange={(e) => setCustomerName(e.target.value)} autoComplete="name" placeholder="Nombre completo" className="w-full rounded-xl border-2 border-orange-200 bg-white p-3 text-sm outline-none focus:border-black" />
-                    <input value={customerEmail} onChange={(e) => setCustomerEmail(e.target.value)} type="email" autoComplete="email" placeholder="Correo electrónico" className="w-full rounded-xl border-2 border-orange-200 bg-white p-3 text-sm outline-none focus:border-black" />
+                    <input value={customerName} onChange={(e) => setCustomerName(e.target.value)} autoComplete="name" placeholder="Nombre completo" className="w-full rounded-xl border-2 border-blue-200 bg-white p-3 text-sm outline-none focus:border-black" />
+                    <input value={customerEmail} onChange={(e) => setCustomerEmail(e.target.value)} type="email" autoComplete="email" placeholder="Correo electrónico" className="w-full rounded-xl border-2 border-blue-200 bg-white p-3 text-sm outline-none focus:border-black" />
                   </div>
                 </div>}
 
                 <div>
-                  <div className="mb-3 flex items-center gap-2"><Truck size={17} className="text-orange-600" /><h3 className="text-sm font-black uppercase italic">Datos de entrega</h3></div>
+                  <div className="mb-3 flex items-center gap-2"><Truck size={17} className="text-blue-600" /><h3 className="text-sm font-black uppercase italic">Datos de entrega</h3></div>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2"><input value={city} onChange={(e) => setCity(e.target.value)} placeholder="Ciudad" className="w-full rounded-xl border-2 border-gray-200 p-3 text-sm outline-none transition focus:border-black" /><input value={neighborhood} onChange={(e) => setNeighborhood(e.target.value)} placeholder="Barrio" className="w-full rounded-xl border-2 border-gray-200 p-3 text-sm outline-none transition focus:border-black" /></div>
                   <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Dirección exacta y complemento" className="mt-3 w-full rounded-xl border-2 border-gray-200 p-3 text-sm outline-none transition focus:border-black" />
                   <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="WhatsApp / teléfono de contacto" className="mt-3 w-full rounded-xl border-2 border-gray-200 p-3 text-sm outline-none transition focus:border-black" />
@@ -155,7 +155,7 @@ export const CartDrawer: React.FC = () => {
                 </div>
 
                 <div>
-                  <div className="mb-3 flex items-center gap-2"><CreditCard size={17} className="text-orange-600" /><h3 className="text-sm font-black uppercase italic">Forma de pago</h3></div>
+                  <div className="mb-3 flex items-center gap-2"><CreditCard size={17} className="text-blue-600" /><h3 className="text-sm font-black uppercase italic">Forma de pago</h3></div>
                   <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className="w-full rounded-xl border-2 border-gray-200 bg-white p-3 text-sm font-bold text-black outline-none transition focus:border-black">
                     <option value="WOMPI">Wompi — pago en línea</option><option value="TRANSFERENCIA">Transferencia — Nequi / Daviplata</option><option value="CONTRA_ENTREGA_MEDELLIN">Contra-entrega — Medellín</option><option value="EFECTIVO">Pago en tienda física</option>
                   </select>
@@ -174,7 +174,7 @@ export const CartDrawer: React.FC = () => {
 
                 <div className="border-t border-gray-100 pt-4">
                   <div className="mb-3 flex items-center justify-between"><span className="text-xs font-bold uppercase text-gray-500">Total del pedido</span><span className="text-2xl font-black">\${totalPrice.toLocaleString("es-CO")}</span></div>
-                  <Button disabled={submitting} className="w-full rounded-2xl bg-black py-6 text-base font-black uppercase italic text-white hover:bg-orange-600" onClick={handleCheckout}>{submitting ? "Procesando pedido..." : "Confirmar pedido"}</Button>
+                  <Button disabled={submitting} className="w-full rounded-2xl bg-black py-6 text-base font-black uppercase italic text-white hover:bg-blue-600" onClick={handleCheckout}>{submitting ? "Procesando pedido..." : "Confirmar pedido"}</Button>
                   <p className="mt-3 flex items-center justify-center gap-2 text-center text-[9px] font-bold uppercase tracking-widest text-gray-400"><MapPin size={12} /> No necesitas crear una cuenta para comprar</p>
                 </div>
               </section>}
@@ -185,3 +185,4 @@ export const CartDrawer: React.FC = () => {
     </>
   );
 };
+
