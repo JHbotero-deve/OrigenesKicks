@@ -6,6 +6,7 @@ on:
       - main
       - fix/production-auth-products
       - fix/audit-reports-real-data
+      - 'fix/**'
   pull_request:
     branches: [main]
 

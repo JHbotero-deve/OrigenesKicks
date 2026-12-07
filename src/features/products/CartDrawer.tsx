@@ -3,7 +3,6 @@ import React from "react";
 import { useCartStore } from "@/stores/useCartStore";
 import { Button } from "@/components/ui/Button";
 import { createOrder } from "@/lib/actions";
-import { initiateWompiCheckout } from "@/lib/payments";
 import { useAuth } from "@/contexts/AuthContext";
 import { ShoppingBag, Trash2, X, CheckCircle2, ShieldCheck, MapPin, CreditCard, Truck } from "lucide-react";
 import { PublicImage } from "@/components/ui/PublicImage";
@@ -78,15 +77,14 @@ export const CartDrawer: React.FC = () => {
 
       if (res.success) {
         setLastTrackingCode(res.trackingCode ?? "");
-        if (paymentMethod === "WOMPI" && res.pedidoId) {
-          const payment = await initiateWompiCheckout(res.pedidoId, res.trackingCode);
-          if (!payment.success || !payment.checkoutUrl) {
-            setError(payment.error ?? "No se pudo iniciar el pago con Wompi.");
+        if (paymentMethod === "WOMPI") {
+          if (!res.checkoutUrl) {
+            setError("El pedido no devolvió una dirección válida para el pago. Contacta a soporte antes de volver a intentarlo.");
             return;
           }
           clearCart();
           resetCheckout();
-          window.location.assign(payment.checkoutUrl);
+          window.location.assign(res.checkoutUrl);
           return;
         }
         setSuccess("Pedido " + (res.trackingCode ?? "") + " creado correctamente. Guarda este código para consultar el estado en Rastreo de Kicks.");
