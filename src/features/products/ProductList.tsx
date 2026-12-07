@@ -7,6 +7,7 @@ import { Product3DViewer } from "@/components/products/Product3DViewer";
 import { Button } from "@/components/ui/Button";
 import { PublicImage } from "@/components/ui/PublicImage";
 import { ProductQuickView } from "@/features/products/ProductQuickView";
+import { getProductModel3dUrl } from "@/lib/product-media";
 
 interface ProductListProps {
   products: Product[];
@@ -29,7 +30,8 @@ export const ProductList: React.FC<ProductListProps> = ({ products }) => {
           const price = Number(product.discountPrice ?? product.basePrice);
           const basePrice = Number(product.basePrice);
           const hasDiscount = Number.isFinite(price) && Number.isFinite(basePrice) && price < basePrice;
-          const has3D = Boolean(product.model3dUrl);
+          const model3dUrl = getProductModel3dUrl(product.model3dUrl);
+          const has3D = Boolean(model3dUrl);
           const colorsCount = new Set(variants.map((variant) => variant.color).filter(Boolean)).size;
           const sizesCount = new Set(variants.map((variant) => variant.size).filter(Boolean)).size;
 
@@ -45,7 +47,7 @@ export const ProductList: React.FC<ProductListProps> = ({ products }) => {
                 {active3DProductId === product.id && has3D ? (
                   <>
                     <Product3DViewer
-                      modelUrl={product.model3dUrl}
+                      modelUrl={model3dUrl}
                       posterUrl={product.imageUrl ?? undefined}
                       productName={product.name}
                       className="!h-full !min-h-0 rounded-[2rem]"

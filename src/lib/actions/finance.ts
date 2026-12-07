@@ -13,6 +13,10 @@ const EMPTY_FINANCIAL_REPORT = {
     cashAmount: unknown;
     transferAmount: unknown;
     observations: string | null;
+    totalOrders: number;
+    pendingOrders: number;
+    store: { name: string } | null;
+    closedBy: { name: string | null; email: string } | null;
   }>,
   summary: { totalRevenue: 0, totalCash: 0, totalTransfers: 0, totalOrders: 0, totalDiff: 0 },
 };
@@ -176,6 +180,10 @@ export async function getFinancialReport(startDate: Date, endDate: Date, storeId
       where: {
         date: { gte: startDate, lt: endDate },
         ...(storeId ? { storeId } : {}),
+      },
+      include: {
+        store: { select: { name: true } },
+        closedBy: { select: { name: true, email: true } },
       },
       orderBy: { createdAt: 'desc' },
     });
