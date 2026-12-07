@@ -14,16 +14,19 @@ export const AdminSidebar = ({ role, userName }: AdminSidebarProps) => {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const isOwner = role === "OWNER";
+  const canManageCatalog = isOwner || role === "ADMIN";
 
   const principal: NavItem[] = [
     { name: "Resumen", href: "/dashboard", icon: LayoutDashboard },
     { name: "Pedidos", href: "/dashboard/orders", icon: ShoppingBag },
-    { name: "Productos", href: "/dashboard/products", icon: Package },
-    { name: "Clientes", href: "/dashboard/admin/users", icon: Users },
+    ...(canManageCatalog ? [
+      { name: "Productos", href: "/dashboard/products", icon: Package },
+      { name: "Usuarios", href: "/dashboard/admin/users", icon: Users },
+    ] : []),
   ];
 
   const gestion: NavItem[] = [
-    { name: "Inventario", href: "/dashboard/inventory", icon: Boxes },
+    ...(canManageCatalog ? [{ name: "Inventario", href: "/dashboard/inventory", icon: Boxes }] : []),
     ...(isOwner ? [
       { name: "Analítica", href: "/dashboard/reports", icon: BarChart3 },
       { name: "Auditoría", href: "/dashboard/audit", icon: ShieldCheck },

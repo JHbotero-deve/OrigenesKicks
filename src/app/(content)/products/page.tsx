@@ -45,6 +45,7 @@ export default async function ProductsPage() {
   const variantsByProduct = new Map<string, Variant[]>();
 
   for (const variant of variants) {
+    if (!storeMap.has(variant.storeId)) continue;
     const list = variantsByProduct.get(variant.productId) ?? [];
     list.push({
       id: variant.id,

@@ -13,6 +13,7 @@ const ProductSchema = z.object({
   discountPrice: z.number().finite().positive().nullable().optional(),
   imageUrl: z.string().trim().url().max(1000).optional().or(z.literal("")),
   model3dUrl: z.string().trim().url().max(1000).optional().or(z.literal("")),
+  storeId: z.string().trim().min(1).max(128).optional(),
   sku: z.string().trim().max(80).optional(),
   variants: z.array(z.object({
     size: z.string().trim().min(1).max(20),
@@ -43,11 +44,12 @@ export async function createProduct(data: unknown) {
     slug = `${baseSlug}-${suffix++}`;
   }
 
-  if (auth.dbUser.role !== "OWNER" && !auth.dbUser.workStoreId) {
-    return { success: false, error: "Tu usuario no tiene una tienda asignada" };
+  const requestedStoreId = auth.dbUser.role === "OWNER" ? input.storeId : auth.dbUser.workStoreId;
+  if (!requestedStoreId) {
+    return { success: false, error: "Selecciona una tienda activa para asociar el inventario" };
   }
   const store = await prisma.store.findFirst({
-    where: { active: true, ...(auth.dbUser.role === "OWNER" ? {} : { id: auth.dbUser.workStoreId! }) },
+    where: { id: requestedStoreId, active: true },
     select: { id: true },
   });
   if (!store) return { success: false, error: "No existe una tienda activa para asociar el producto" };

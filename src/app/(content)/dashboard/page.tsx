@@ -59,6 +59,7 @@ export default async function DashboardPage() {
 
   const user = auth.dbUser;
   const globalRole = user.role === "OWNER";
+  const canManageCatalog = user.role === "OWNER" || user.role === "ADMIN";
   const storeScope = globalRole ? {} : { storeId: user.workStoreId ?? "__NO_STORE__" };
   const now = new Date();
   const startOfMonth = startOfBogotaMonth(now);
@@ -219,7 +220,7 @@ export default async function DashboardPage() {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex h-[38px] items-center gap-2 rounded-[10px] border border-[#2c3747] bg-[#0e121a] px-4 text-xs text-[#f5f7fa]"><CalendarDays size={15} />{dateRange(now)}</div>
-          <Link href="/dashboard/products" className="flex h-[38px] items-center gap-2 rounded-[10px] bg-[#b6f23a] px-4 text-xs font-bold text-black"><Plus size={15} />Nuevo producto</Link>
+          {canManageCatalog && <Link href="/dashboard/products" className="flex h-[38px] items-center gap-2 rounded-[10px] bg-[#b6f23a] px-4 text-xs font-bold text-black"><Plus size={15} />Nuevo producto</Link>}
         </div>
       </header>
 
@@ -357,7 +358,7 @@ export default async function DashboardPage() {
             <div className="mt-4 space-y-2">
               {lowStock.length ? lowStock.map((item) => <div key={item.id} className="flex items-center gap-3 rounded-[10px] border border-[#202936] bg-[#0e121a] p-3"><span className="flex size-8 items-center justify-center rounded-lg bg-[#2b2113] text-[#ffb84a]"><TriangleAlert size={15} /></span><div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold text-[#f5f7fa]">{item.product.name}</p><p className="mt-1 text-[9px] text-[#5f6978]">{item.sku || "Sin SKU"}</p></div><span className="text-right"><strong className="block text-sm text-[#f5f7fa]">{item.stock}</strong><small className="text-[8px] uppercase text-[#5f6978]">unid.</small></span></div>) : <p className="py-6 text-center text-xs text-[#5f6978]">Inventario estable.</p>}
             </div>
-            <Link href="/dashboard/inventory" className="mt-4 flex h-[38px] items-center justify-center gap-2 rounded-[10px] border border-[#2c3747] bg-[#161d29] text-xs font-bold text-[#f5f7fa]"><PackagePlus size={15} />Gestionar inventario</Link>
+            {canManageCatalog && <Link href="/dashboard/inventory" className="mt-4 flex h-[38px] items-center justify-center gap-2 rounded-[10px] border border-[#2c3747] bg-[#161d29] text-xs font-bold text-[#f5f7fa]"><PackagePlus size={15} />Gestionar inventario</Link>}
           </div>
         </section>
 

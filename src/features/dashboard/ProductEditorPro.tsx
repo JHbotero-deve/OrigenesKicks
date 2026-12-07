@@ -9,7 +9,9 @@ import { PublicImage } from "@/components/ui/PublicImage";
 const sizes = ["35","36","37","38","39","40","41","42","43","44","45"];
 type VariantDraft = { size: string; color: string; stock: string };
 
-export const ProductEditorPro = () => {
+type StoreOption = { id: string; name: string };
+
+export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOption[]; canChooseStore: boolean }) => {
   const [previewUrl, setPreviewUrl] = useState("");
   const [productName, setProductName] = useState("");
   const [description, setDescription] = useState("");
@@ -18,6 +20,7 @@ export const ProductEditorPro = () => {
   const [sku, setSku] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [model3dUrl, setModel3dUrl] = useState("");
+  const [storeId, setStoreId] = useState(stores[0]?.id ?? "");
   const [variants, setVariants] = useState<VariantDraft[]>([{ size: "40", color: "", stock: "0" }]);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
@@ -67,6 +70,7 @@ export const ProductEditorPro = () => {
         discountPrice: discountPrice ? Number(discountPrice) : null,
         imageUrl: imageUrl.trim(),
         model3dUrl: model3dUrl.trim(),
+        storeId,
         sku: sku.trim(),
         variants: validVariants.map((variant) => ({
           size: variant.size.trim(),
@@ -97,6 +101,16 @@ export const ProductEditorPro = () => {
             <h2 className="text-2xl font-black uppercase italic tracking-tighter">Nuevo lanzamiento</h2>
             <p className="text-sm text-gray-500">Crea el producto, sus tallas, stock, foto y modelo 3D real.</p>
           </div>
+          {canChooseStore && (
+            <label className="block">
+              <span className="field-label">Tienda donde se registrará el inventario</span>
+              <select value={storeId} onChange={(event) => setStoreId(event.target.value)} required className="field-input">
+                <option value="">Selecciona una tienda</option>
+                {stores.map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}
+              </select>
+            </label>
+          )}
+          {stores.length === 0 && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-bold text-red-700">No hay tiendas activas disponibles para crear productos.</p>}
 
           <label className="block"><span className="field-label">Nombre del modelo</span><input value={productName} onChange={(e)=>setProductName(e.target.value)} placeholder="Ej. Orígenes Barrio 01" required className="field-input" /></label>
           <label className="block"><span className="field-label">Descripción</span><textarea value={description} onChange={(e)=>setDescription(e.target.value)} rows={3} maxLength={1000} className="field-input resize-none" /></label>
@@ -157,7 +171,7 @@ export const ProductEditorPro = () => {
       </div>
 
       {message && <p role="status" className={message.startsWith("Producto creado") ? "font-semibold text-green-600" : "font-semibold text-red-600"}>{message}</p>}
-      <Button type="submit" disabled={loading} className="w-full bg-black py-5 text-white">{loading ? "Guardando..." : "Crear producto"}</Button>
+      <Button type="submit" disabled={loading || !storeId || stores.length === 0} className="w-full bg-black py-5 text-white">{loading ? "Guardando..." : "Crear producto"}</Button>
     </form>
   );
 };

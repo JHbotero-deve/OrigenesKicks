@@ -25,7 +25,7 @@ Configura también `NEXT_PUBLIC_APP_URL` con la URL pública y `APP_OWNER_EMAIL`
 Variables opcionales según las funciones que utilices:
 
 - `WOMPI_PUBLIC_KEY`, `WOMPI_INTEGRITY_SECRET` y `WOMPI_EVENTS_SECRET` para pagos con Wompi.
-- `CRON_SECRET` para proteger el endpoint de liberación de reservas.
+- `CRON_SECRET` para proteger el endpoint de liberación de reservas, invocado mediante Vercel Schedules cada 15 minutos en la zona `America/Bogota`.
 - `RESEND_API_KEY` y `MAIL_FROM` para correos transaccionales de la aplicación. No reemplazan el SMTP de Supabase para el login.
 - `APP_LICENSE_KEY` y `APP_MASTER_PIN` solo si se usa el módulo de licencias.
 

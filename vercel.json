@@ -1,8 +1,10 @@
 {
-  "crons": [
-    {
+  "schedules": {
+    "release-expired-reservations": {
+      "schedule": "*/15 * * * *",
+      "timezone": "America/Bogota",
       "path": "/api/cron/release-reservations",
-      "schedule": "0 4 * * *"
+      "requestMethod": "GET"
     }
-  ]
+  }
 }
