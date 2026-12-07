@@ -20,12 +20,11 @@ Variables base de Supabase y PostgreSQL:
 
 Además, configura `SUPABASE_SECRET_KEY` o el nombre antiguo `SUPABASE_SERVICE_ROLE_KEY` para administrar cuentas del personal. Esta clave es solo de servidor: nunca la publiques con prefijo `NEXT_PUBLIC_`.
 
-Configura también `NEXT_PUBLIC_APP_URL` con la URL pública y `APP_OWNER_EMAIL` con el correo confirmado que recibirá el rol OWNER después de autenticarse.
+Configura también `NEXT_PUBLIC_APP_URL` con la URL pública, `APP_OWNER_EMAIL` con el correo confirmado que recibirá el rol OWNER después de autenticarse y `CRON_SECRET` para autenticar la liberación programada de reservas. Vercel Schedules invoca el endpoint cada 15 minutos en la zona `America/Bogota`; sin `CRON_SECRET`, el endpoint responde 401 y las reservas no se liberan automáticamente.
 
 Variables opcionales según las funciones que utilices:
 
 - `WOMPI_PUBLIC_KEY`, `WOMPI_INTEGRITY_SECRET` y `WOMPI_EVENTS_SECRET` para pagos con Wompi.
-- `CRON_SECRET` para proteger el endpoint de liberación de reservas.
 - `RESEND_API_KEY` y `MAIL_FROM` para correos transaccionales de la aplicación. No reemplazan el SMTP de Supabase para el login.
 - `APP_LICENSE_KEY` y `APP_MASTER_PIN` solo si se usa el módulo de licencias.
 
@@ -46,9 +45,9 @@ No uses `prisma db push` en producción: evita saltarse el historial de migracio
 
 El pipeline de GitHub Actions ejecuta las migraciones contra una base PostgreSQL temporal para validar el historial. Esto no modifica la base de datos de producción.
 
-## 4. Acceso sin contraseña (Supabase Auth)
+## 4. Acceso del equipo sin contraseña (Supabase Auth)
 
-El login admite enlace de un solo uso por correo y código OTP por SMS. No se usan ni se solicitan contraseñas. El login solo autentica cuentas existentes; la página **Crear cuenta** solicita un enlace y permite crear una cuenta nueva.
+El panel utiliza enlaces de un solo uso por correo (Magic Link). No solicita contraseñas ni ofrece registro público de clientes. El enlace de acceso se envía únicamente a cuentas de personal registradas en PostgreSQL con rol OWNER, ADMIN, SELLER o DELIVERY, o al correo configurado en `APP_OWNER_EMAIL`. Los clientes pueden comprar como invitados desde la tienda.
 
 En **Supabase → Authentication → URL Configuration**, configura la URL pública del sitio y agrega a **Redirect URLs** la ruta de callback de cada entorno permitido:
 
@@ -62,8 +61,6 @@ Para correo, configura un proveedor SMTP propio en Supabase y la plantilla **Mag
 ```
 
 El SMTP integrado tiene límites bajos y puede devolver `429`; el código no puede evitar ese límite del proveedor.
-
-Para teléfono, habilita **Phone Auth** en Supabase, configura un proveedor SMS y asocia/verifica el número en la cuenta Auth existente. El número debe escribirse en formato internacional E.164, por ejemplo `+573001234567`. Los SMS pueden generar costos y deben tener límites de envío/CAPTCHA configurados en Supabase.
 
 Si Supabase devuelve `429`, se alcanzó el límite de envío del proveedor. No se resuelve desde la aplicación: configura SMTP propio en Supabase y espera el restablecimiento del límite antes de probar de nuevo. Evita solicitar repetidamente enlaces mientras tanto.
 
@@ -79,7 +76,7 @@ El rol OWNER no debe poder asignarse desde el endpoint de creación de personal.
 
 ## 6. Recuperación de acceso
 
-La aplicación no ofrece acceso con contraseña ni recuperación de contraseña. Si se pierde acceso al correo o al teléfono verificado, corrige el método de autenticación en Supabase Auth; no solicites una contraseña desde la aplicación.
+La aplicación no usa contraseñas. Las rutas `/forgot-password` y `/reset-password` redirigen al login y explican que se debe solicitar un nuevo enlace de acceso. Si se pierde acceso al correo, corrige la cuenta y el correo de autenticación en Supabase Auth.
 
 ## 7. Despliegue
 
@@ -93,13 +90,13 @@ No ejecutes despliegues de producción hasta que el pipeline de CI esté verde y
 
 ## 8. Verificación posterior
 
-- Registro e inicio de sesión con Supabase.
+- Acceso del equipo mediante enlace seguro de correo con Supabase; los clientes compran como invitados.
 - Acceso al panel según el rol.
 - Creación y consulta de productos y variantes.
 - Reserva de inventario al crear un pedido.
 - Confirmación de venta y generación de factura.
 - Webhook de Wompi con firma y monto válidos.
-- Liberación de reservas vencidas mediante el cron protegido.
+- Liberación de reservas vencidas mediante Vercel Schedules cada 15 minutos, protegida con `CRON_SECRET`.
 - Acceso a reportes y auditoría únicamente con OWNER.
 - Comprobación de cierres de caja y fechas en zona horaria `America/Bogota`.
 

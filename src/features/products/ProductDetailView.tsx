@@ -15,7 +15,7 @@ interface ProductVariant {
   size: string;
   color: string;
   stock: number;
-  store?: { phone?: string | null } | null;
+  store?: { name?: string | null; phone?: string | null } | null;
 }
 
 interface ProductDetail {
@@ -55,6 +55,9 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
   const [view3d, setView3d] = useState(false);
   const [showSizeGuide, setShowSizeGuide] = useState(false);
   const availableColors = Array.from(new Set(variants.map((variant) => variant.color).filter(Boolean)));
+  const selectedColorVariants = variants.filter((variant) => variant.color === selectedVariant?.color);
+  const availableSizes = Array.from(new Set(selectedColorVariants.map((variant) => variant.size).filter(Boolean)));
+  const selectedSizeVariants = selectedColorVariants.filter((variant) => variant.size === selectedVariant?.size);
   const handleWhatsApp = () => {
     const storePhone = selectedVariant?.store?.phone?.replace(/\D/g, "");
     if (!storePhone) return;
@@ -138,13 +141,16 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
                 <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">Colores Disponibles</p>
                 <div className="flex flex-wrap gap-3">
                   {availableColors.map((color) => {
-                    const variantForColor = variants.find((variant) => variant.color === color);
+                    const colorVariants = variants.filter((variant) => variant.color === color);
+                    const variantForColor = colorVariants.find((variant) => variant.stock > 0) ?? colorVariants[0];
+                    const hasStock = colorVariants.some((variant) => variant.stock > 0);
                     const active = selectedVariant?.color === color;
                     return (
                       <button
                         type="button"
                         key={color}
                         onClick={() => variantForColor && setSelectedVariant(variantForColor)}
+                        disabled={!hasStock}
                         className={`inline-flex items-center gap-2 rounded-full border-2 px-3 py-2 text-[10px] font-black uppercase transition-all ${active ? "border-black bg-black text-white scale-105" : "border-gray-200 bg-white text-gray-700 hover:border-gray-400"}`}
                       >
                         <span className="h-4 w-4 rounded-full border border-black/10 shadow-inner" style={{ backgroundColor: getColorHexForUi(color) }} />
@@ -157,22 +163,49 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
             )}
 
             <div className="flex flex-wrap gap-3">
-              {variants.map((v) => (
-                <button
-                  type="button"
-                  key={v.id}
-                  onClick={() => setSelectedVariant(v)}
-                  className={`w-16 h-16 rounded-2xl text-sm font-black transition-all border-2 flex flex-col items-center justify-center leading-none ${
-                    selectedVariant?.id === v.id
-                      ? "border-black bg-black text-white shadow-lg scale-110"
-                      : "border-gray-100 text-gray-400 hover:border-gray-300 bg-white"
-                  }`}
-                >
-                  <span className="text-lg">{v.size}</span>
-                  <span className="text-[7px] mt-1 opacity-60 uppercase">Nac</span>
-                </button>
-              ))}
+              {availableSizes.map((size) => {
+                const sizeVariants = selectedColorVariants.filter((variant) => variant.size === size);
+                const hasStock = sizeVariants.some((variant) => variant.stock > 0);
+                const nextVariant = sizeVariants.find((variant) => variant.storeId === selectedVariant?.storeId && variant.stock > 0) ?? sizeVariants.find((variant) => variant.stock > 0) ?? sizeVariants[0];
+                return (
+                  <button
+                    type="button"
+                    key={size}
+                    onClick={() => nextVariant && setSelectedVariant(nextVariant)}
+                    disabled={!hasStock}
+                    aria-pressed={selectedVariant?.size === size}
+                    className={`w-16 h-16 rounded-2xl text-sm font-black transition-all border-2 flex flex-col items-center justify-center leading-none disabled:cursor-not-allowed disabled:opacity-40 ${
+                      selectedVariant?.size === size
+                        ? "border-black bg-black text-white shadow-lg scale-110"
+                        : "border-gray-100 text-gray-400 hover:border-gray-300 bg-white"
+                    }`}
+                  >
+                    <span className="text-lg">{size}</span>
+                    <span className="text-[7px] mt-1 opacity-60 uppercase">Nac</span>
+                  </button>
+                );
+              })}
             </div>
+            {selectedSizeVariants.length > 1 && (
+              <div className="mt-6">
+                <p className="mb-3 text-[10px] font-black uppercase tracking-widest text-gray-400">Elige la tienda</p>
+                <div className="flex flex-wrap gap-2">
+                  {selectedSizeVariants.map((variant) => (
+                    <button
+                      type="button"
+                      key={variant.id}
+                      disabled={variant.stock <= 0}
+                      onClick={() => setSelectedVariant(variant)}
+                      aria-pressed={selectedVariant?.id === variant.id}
+                      className={`rounded-xl border px-3 py-2 text-left text-[10px] font-bold disabled:cursor-not-allowed disabled:opacity-40 ${selectedVariant?.id === variant.id ? "border-black bg-black text-white" : "border-gray-200 bg-white text-gray-600"}`}
+                    >
+                      <span className="block">{variant.store?.name || "Tienda"}</span>
+                      <span className="mt-1 block text-[9px] opacity-70">{variant.stock > 0 ? variant.stock + " disponibles" : "Agotado"}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {!selectedVariant && (
               <p className="mt-4 text-sm font-bold text-gray-500">Este producto no tiene tallas disponibles.</p>
@@ -181,7 +214,7 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
             {selectedVariant && (
               <div className="mt-6 p-4 rounded-2xl bg-gray-50 border border-gray-100 inline-flex items-center gap-3">
                 <p className="text-[11px] font-bold text-gray-600 uppercase leading-tight">
-                  Color <span className="text-black">{selectedVariant.color}</span> |{" "}
+                  Tienda <span className="text-black">{selectedVariant.store?.name || "—"}</span> | Color <span className="text-black">{selectedVariant.color}</span> |{" "}
                   <span className="text-black">{selectedVariant.stock} pares disponibles.</span>
                 </p>
               </div>

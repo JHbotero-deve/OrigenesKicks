@@ -14,7 +14,8 @@ export default async function OrdersPage() {
 
   const isStaff = ["OWNER", "ADMIN", "SELLER", "DELIVERY"].includes(auth.dbUser.role);
   const isOwner = auth.dbUser.role === "OWNER";
-  const canApprovePayments = isOwner || auth.dbUser.role === "ADMIN";
+  const canApprovePayments = ["OWNER", "ADMIN", "SELLER"].includes(auth.dbUser.role);
+  const canManageInventory = isOwner || auth.dbUser.role === "ADMIN";
 
   const orders = await prisma.pedido.findMany({
     where: isStaff ? (isOwner ? {} : { storeId: auth.dbUser.workStoreId ?? "__NO_STORE__" }) : { clientId: auth.dbUser.id },
@@ -39,7 +40,7 @@ export default async function OrdersPage() {
           <h1 className="text-2xl font-black uppercase italic tracking-tighter sm:text-3xl">{isStaff ? "Pedidos y ventas" : "Mis compras y reservas"}</h1>
           <p className="mt-1 text-xs text-gray-500">{isStaff ? "Cada reserva, venta y salida queda registrada." : "Consulta el estado de tus pedidos y reservas de 24 horas."}</p>
         </div>
-        {isStaff && <Link href="/dashboard/inventory"><Button variant="outline" size="sm">Ver inventario</Button></Link>}
+        {canManageInventory && <Link href="/dashboard/inventory"><Button variant="outline" size="sm">Ver inventario</Button></Link>}
       </div>
 
       {isStaff && (

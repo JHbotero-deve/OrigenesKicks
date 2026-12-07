@@ -107,10 +107,10 @@ export async function createOrder(data: {
       for (const [variantId, quantity] of requestedItems) {
         const variant = await tx.variant.findUnique({
           where: { id: variantId },
-          include: { product: true },
+          include: { product: true, store: { select: { active: true } } },
         });
 
-        if (!variant || !variant.active || !variant.product.active) {
+        if (!variant || !variant.active || !variant.product.active || !variant.store.active) {
           throw new Error("Uno de los productos ya no está disponible.");
         }
 
@@ -120,7 +120,7 @@ export async function createOrder(data: {
         }
 
         const stockUpdate = await tx.variant.updateMany({
-          where: { id: variant.id, active: true, stock: { gte: quantity } },
+          where: { id: variant.id, active: true, stock: { gte: quantity }, store: { is: { active: true } } },
           data: { stock: { decrement: quantity } },
         });
 

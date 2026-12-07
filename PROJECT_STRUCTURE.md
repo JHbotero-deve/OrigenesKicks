@@ -7,7 +7,7 @@ Facilitar el mantenimiento y escalabilidad del proyecto mediante una separación
 
 src/
 ├── app/                    # App Router: Rutas, Layouts y API Handlers
-│   ├── (auth)/             # Grupo: Login, Registro (Layout minimalista)
+│   ├── (auth)/             # Login por enlace de correo y redirecciones de recuperación
 │   ├── (content)/          # Grupo: Dashboard, Productos (Layout con Navbar/Sidebar)
 │   ├── api/                # Endpoints de la API interna (/api/...)
 │   ├── layout.tsx          # Root Layout (Providers, fuentes globales)
@@ -44,8 +44,8 @@ Usa siempre importaciones absolutas para mayor claridad:
 
 ### Reserva de 24 Horas
 - **Flujo**: Cuando un cliente reserva (Checkout), el stock disminuye inmediatamente.
-- **Estabilidad**: La función `releaseExpiredReservations` en `lib/actions.ts` garantiza que si no hay aprobación administrativa en 24 horas, el producto vuelve automáticamente a la vitrina.
-- **Seguridad**: Las acciones de aprobación (`approveOrder`) están protegidas y solo pueden ser ejecutadas por usuarios con rol `ADMIN` o `SELLER`.
+- **Estabilidad**: `releaseExpiredReservationsInternal` en `src/lib/reservations.ts` libera las reservas vencidas. Vercel Schedules ejecuta `/api/cron/release-reservations` cada 15 minutos en `America/Bogota`.
+- **Seguridad**: El endpoint exige `CRON_SECRET` y solo ejecuta la liberación en producción. Las acciones de aprobación están protegidas por rol.
 
 ## Activos y Publicidad
 - **Publicidad**: El componente `PromoBanner` en `features/products` gestiona la identidad visual de la vitrina.

@@ -60,11 +60,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "El correo del dueño no se puede degradar de rol." }, { status: 400 });
     }
 
-    if (workStoreId) {
-      const storeExists = await prisma.store.findUnique({ where: { id: workStoreId }, select: { id: true } });
-      if (!storeExists) {
-        return NextResponse.json({ error: "La tienda seleccionada no existe." }, { status: 400 });
-      }
+    if (!workStoreId) {
+      return NextResponse.json({ error: "Selecciona una tienda activa para el personal." }, { status: 400 });
+    }
+    const storeExists = await prisma.store.findFirst({ where: { id: workStoreId, active: true }, select: { id: true } });
+    if (!storeExists) {
+      return NextResponse.json({ error: "La tienda seleccionada no existe o está inactiva." }, { status: 400 });
     }
 
     const existing = await prisma.user.findUnique({ where: { email } });

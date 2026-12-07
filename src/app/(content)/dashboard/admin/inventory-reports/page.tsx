@@ -1,5 +1,9 @@
-﻿import { getInventoryLossReport } from '@/lib/actions/finance';
+﻿import { redirect } from 'next/navigation';
+import { getInventoryLossReport } from '@/lib/actions/finance';
+import { requireRole, ROLES_OWNER_ONLY } from '@/lib/auth-guard';
 import { startOfBogotaMonth, startOfNextBogotaMonth } from '@/lib/date';
+
+export const dynamic = 'force-dynamic';
 
 function formatDate(value: Date | string) {
   return new Intl.DateTimeFormat('es-CO', {
@@ -11,6 +15,12 @@ function formatDate(value: Date | string) {
 }
 
 export default async function InventoryReportsPage() {
+  const auth = await requireRole(ROLES_OWNER_ONLY);
+  if (!auth.ok) {
+    if (auth.reason === 'NOT_LOGGED_IN') redirect('/login?error=required');
+    return <div className='p-8 text-center font-bold text-red-600'>ACCESO DENEGADO: Solo el propietario puede consultar este reporte.</div>;
+  }
+
   const now = new Date();
   const firstDayOfMonth = startOfBogotaMonth(now);
   const lastDayOfMonth = startOfNextBogotaMonth(now);

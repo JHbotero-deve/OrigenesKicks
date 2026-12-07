@@ -8,6 +8,7 @@ import { ArrowRight, Mail } from "lucide-react";
 function LoginFormContent() {
   const searchParams = useSearchParams();
   const errorCode = searchParams.get("error");
+  const passwordlessNotice = searchParams.get("notice") === "passwordless";
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
@@ -75,6 +76,12 @@ function LoginFormContent() {
           />
         </div>
       </label>
+
+      {passwordlessNotice && (
+        <p role="status" className="text-blue-800 text-xs font-bold text-center bg-blue-50 p-3 rounded-xl border border-blue-100">
+          Este acceso no utiliza contraseñas. Solicita un enlace seguro al correo registrado.
+        </p>
+      )}
 
       {error && (
         <p role="alert" className="text-red-600 text-xs font-bold text-center bg-red-50 p-3 rounded-xl border border-red-100">

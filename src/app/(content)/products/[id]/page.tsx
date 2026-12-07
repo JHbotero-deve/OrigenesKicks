@@ -11,8 +11,8 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
     where: { active: true, OR: [{ id }, { slug: id }] },
     include: {
       variants: {
-        where: { active: true },
-        include: { store: { select: { phone: true } } },
+        where: { active: true, store: { is: { active: true } } },
+        include: { store: { select: { name: true, phone: true } } },
         orderBy: [{ color: "asc" }, { size: "asc" }],
       },
     },

@@ -61,9 +61,15 @@ export default async function ProductsAdminPage() {
     }
   }
 
+  const stores = await prisma.store.findMany({
+    where: { active: true, ...(auth.dbUser.role === "OWNER" ? {} : { id: auth.dbUser.workStoreId ?? "__NO_STORE__" }) },
+    orderBy: { name: "asc" },
+    select: { id: true, name: true },
+  });
+
   return (
     <main className="mx-auto max-w-5xl space-y-8 p-6">
-      <ProductEditorPro />
+      <ProductEditorPro stores={stores} canChooseStore={auth.dbUser.role === "OWNER"} />
       <ProductOrderManager initialProducts={products} canReorder={canReorder} />
     </main>
   );

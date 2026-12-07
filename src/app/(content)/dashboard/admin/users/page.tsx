@@ -38,6 +38,13 @@ export default async function AdminUsersPage() {
   });
 
   const canManageAdmins = auth.dbUser.role === 'OWNER';
+  const stores = canManageAdmins
+    ? await prisma.store.findMany({
+        where: { active: true },
+        orderBy: { name: 'asc' },
+        select: { id: true, name: true },
+      })
+    : [];
 
   return (
     <main className="space-y-6 p-6">
@@ -57,6 +64,7 @@ export default async function AdminUsersPage() {
           workStoreName: user.workStore?.name ?? null,
         }))}
         canManageAdmins={canManageAdmins}
+        stores={stores}
       />
     </main>
   );
