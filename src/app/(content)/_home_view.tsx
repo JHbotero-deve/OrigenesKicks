@@ -76,23 +76,23 @@ export default async function HomeContent() {
   return (
     <div className="space-y-12 pb-16">
       <section className="mx-auto max-w-[1600px] px-2 sm:px-4">
-        <div className="mb-7 flex flex-col gap-2 border-b border-stone-200/80 pb-5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="mb-7 flex flex-col gap-2 border-b border-slate-800/90 pb-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <span className="inline-block rounded-full bg-blue-50 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-blue-700">
+            <span className="inline-block rounded-full border border-cyan-400/30 bg-cyan-500/10 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-cyan-300">
               Medellín · Catálogo directo
             </span>
-            <h1 className="mt-2 text-2xl font-extrabold uppercase tracking-tight text-stone-900 sm:text-4xl">
+            <h1 className="mt-2 text-2xl font-extrabold uppercase tracking-tight text-white sm:text-4xl">
               Orígenes Kicks
             </h1>
           </div>
-          <p className="max-w-md text-xs font-medium text-stone-600 sm:text-sm">
+          <p className="max-w-md text-xs font-medium text-slate-400 sm:text-sm">
             Explora los pares disponibles, gira el modelo en 3D y elige color y talla ahí mismo.
           </p>
         </div>
 
         {allProducts.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-stone-300 bg-white py-16 text-center">
-            <p className="text-sm font-bold text-stone-600">
+          <div className="rounded-3xl border border-dashed border-slate-800 bg-[#0d121d]/90 py-16 text-center">
+            <p className="text-sm font-bold text-slate-400">
               Aún no hay productos activos en el catálogo.
             </p>
           </div>
@@ -106,3 +106,4 @@ export default async function HomeContent() {
     </div>
   );
 }
+
