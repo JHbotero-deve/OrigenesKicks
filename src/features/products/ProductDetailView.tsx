@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -93,7 +93,8 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
               </div>
             )}
 
-            <button
+            {product.model3dUrl && (
+              <button
                 type="button"
                 aria-label={view3d ? "Ver fotografía del producto" : "Activar visor 3D"}
                 onClick={() => setView3d(!view3d)}
@@ -101,6 +102,7 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
               >
                 {view3d ? "Ver Foto Real" : "Activar Visor 3D"}
               </button>
+            )}
           </div>
         </div>
 
