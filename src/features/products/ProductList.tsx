@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useState } from "react";
 import { Product } from "@/types/product";
@@ -82,39 +82,17 @@ export const ProductList: React.FC<ProductListProps> = ({ products, isDemo = fal
               <div className="relative mb-5 aspect-square overflow-hidden rounded-[1.5rem] border border-[#8a674b]/60 bg-gradient-to-br from-[#e8d7b8] via-[#d9c19a] to-[#b99a70] flex items-center justify-center">
                 {active3DProductId === product.id && has3D ? (
                   <>
-                    <Product3DViewer
-                      modelUrl={model3dUrl}
-                      posterUrl={product.imageUrl ?? undefined}
-                      productName={product.name}
-                      className="!h-full !min-h-0 rounded-[2rem]"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setActive3DProductId(null)}
-                      className="absolute right-3 top-3 z-20 rounded-full bg-black/85 p-2 text-white shadow-xl"
-                      aria-label="Cerrar modelo 3D"
-                    >
+                    <Product3DViewer modelUrl={model3dUrl} posterUrl={product.imageUrl ?? undefined} productName={product.name} className="!h-full !min-h-0 rounded-[2rem]" />
+                    <button type="button" onClick={() => setActive3DProductId(null)} className="absolute right-3 top-3 z-20 rounded-full bg-black/85 p-2 text-white shadow-xl" aria-label="Cerrar vista 360 o 3D">
                       <X size={16} />
                     </button>
                   </>
                 ) : (
                   <>
-                    <PublicImage
-                      src={product.imageUrl || "/placeholder-shoe.svg"}
-                      alt={product.name}
-                      width={600}
-                      height={600}
-                      className="h-full w-full object-contain p-4 transition-transform duration-500 group-hover:scale-105"
-                      sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 600px"
-                    />
+                    <PublicImage src={product.imageUrl || "/placeholder-shoe.svg"} alt={product.name} width={600} height={600} className="h-full w-full object-contain p-4 transition-transform duration-500 group-hover:scale-105" sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 600px" />
                     {has3D && (
-                      <button
-                        type="button"
-                        onClick={() => setActive3DProductId(product.id)}
-                        className="absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full bg-black px-3.5 py-2 text-[9px] font-black uppercase italic tracking-wider text-white shadow-xl transition-colors hover:bg-blue-600"
-                        aria-label={"Ver " + product.name + " en 3D"}
-                      >
-                        <Rotate3d size={14} /> 3D
+                      <button type="button" onClick={() => setActive3DProductId(product.id)} className="absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full bg-black px-3.5 py-2 text-[9px] font-black uppercase italic tracking-wider text-white shadow-xl transition-colors hover:bg-[#a94f32]" aria-label={"Ver " + product.name + " en 360 o 3D"}>
+                        <Rotate3d size={14} /> 360° / 3D
                       </button>
                     )}
                   </>
@@ -122,39 +100,19 @@ export const ProductList: React.FC<ProductListProps> = ({ products, isDemo = fal
               </div>
 
               <div className="flex flex-1 flex-col px-2">
-                <button
-                  type="button"
-                  onClick={() => openQuickView(product)}
-                  className="block min-w-0 text-left"
-                >
-                  <h3 className="break-words text-lg font-black uppercase italic leading-tight tracking-tight text-[#f5e8d2] hover:text-[#e5a15f]">
-                    {product.name}
-                  </h3>
+                <button type="button" onClick={() => openQuickView(product)} className="block min-w-0 text-left">
+                  <h3 className="break-words text-lg font-black uppercase italic leading-tight tracking-tight text-[#f5e8d2] hover:text-[#e5a15f]">{product.name}</h3>
                 </button>
-                <p className="mt-1.5 text-[9px] font-bold uppercase tracking-widest text-[#c5a987]">
-                  {product.category || "Calzado nacional"}
-                </p>
+                <p className="mt-1.5 text-[9px] font-bold uppercase tracking-widest text-[#c5a987]">{product.category || "Calzado nacional"}</p>
                 <div className="mt-3 flex flex-wrap items-end gap-2">
-                  <span className="text-2xl font-black italic text-[#e7a35e]">
-                    ${price.toLocaleString("es-CO")}
-                  </span>
-                  {hasDiscount && (
-                    <span className="text-xs font-bold text-[#a58b70] line-through">
-                      ${basePrice.toLocaleString("es-CO")}
-                    </span>
-                  )}
+                  <span className="text-2xl font-black italic text-[#e7a35e]">${price.toLocaleString("es-CO")}</span>
+                  {hasDiscount && <span className="text-xs font-bold text-[#a58b70] line-through">${basePrice.toLocaleString("es-CO")}</span>}
                 </div>
               </div>
 
               <div className="mt-5 border-t border-[#70513b] px-2 pt-4">
-                <p className="mb-3 text-[9px] font-bold uppercase tracking-widest text-[#c5a987]">
-                  {colorsCount} colores · {sizesCount} tallas {has3D ? "· Modelo 3D" : "· Fotografía"}
-                </p>
-                <Button
-                  type="button"
-                  onClick={() => openQuickView(product)}
-                  className="w-full rounded-2xl border border-[#d18a50] bg-[#a94f32] py-3.5 text-[10px] font-black uppercase italic text-[#fff0d9] shadow-md transition-colors hover:bg-[#c16a3d]"
-                >
+                <p className="mb-3 text-[9px] font-bold uppercase tracking-widest text-[#c5a987]">{colorsCount} colores · {sizesCount} tallas {has3D ? "· Vista interactiva" : "· Fotografía"}</p>
+                <Button type="button" onClick={() => openQuickView(product)} className="w-full rounded-2xl border border-[#d18a50] bg-[#a94f32] py-3.5 text-[10px] font-black uppercase italic text-[#fff0d9] shadow-md transition-colors hover:bg-[#c16a3d]">
                   <ShoppingBag size={15} className="mr-2" /> Ver producto y elegir talla
                 </Button>
               </div>
@@ -163,15 +121,7 @@ export const ProductList: React.FC<ProductListProps> = ({ products, isDemo = fal
         })}
       </div>
 
-      {selectedProduct && (
-        <ProductQuickView
-          key={selectedProduct.id}
-          product={selectedProduct}
-          onClose={() => setSelectedProduct(null)}
-          isDemo={isDemo}
-          onDemoAdd={isDemo ? addDemoItem : undefined}
-        />
-      )}
+      {selectedProduct && <ProductQuickView key={selectedProduct.id} product={selectedProduct} onClose={() => setSelectedProduct(null)} isDemo={isDemo} onDemoAdd={isDemo ? addDemoItem : undefined} />}
       {isDemoCartOpen && isDemo && (
         <div className="fixed inset-0 z-[100] flex justify-end bg-black/60" role="dialog" aria-modal="true" aria-label="Carrito de demostración">
           <button type="button" className="absolute inset-0" aria-label="Cerrar carrito DEMO" onClick={() => setIsDemoCartOpen(false)} />
@@ -203,4 +153,3 @@ export const ProductList: React.FC<ProductListProps> = ({ products, isDemo = fal
     </>
   );
 };
-
