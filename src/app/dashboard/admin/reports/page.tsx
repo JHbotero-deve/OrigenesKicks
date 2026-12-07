@@ -1,4 +1,4 @@
-﻿import { getFinancialReport } from '@/lib/actions/finance';
+import { getFinancialReport } from '@/lib/actions/finance';
 import { startOfBogotaMonth, startOfNextBogotaMonth } from '@/lib/date';
 
 const money = (value: unknown) =>
@@ -41,7 +41,7 @@ export default async function ReportsPage() {
         </div>
       </header>
 
-      <section className='grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4'>
+      <section className='grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-6'>
         <div className='rounded-2xl border border-slate-800 bg-[#0d121d] p-6 shadow-sm'>
           <p className='text-xs font-bold uppercase tracking-wide text-slate-400'>Ventas totales</p>
           <p className='mt-2 text-3xl font-black tracking-tight text-slate-100'>{money(summary.totalRevenue)}</p>
@@ -58,8 +58,17 @@ export default async function ReportsPage() {
           <p className='text-xs font-bold uppercase tracking-wide text-slate-400'>Diferencia de caja</p>
           <p className={`mt-2 text-3xl font-black tracking-tight ${differenceClass}`}>{money(summary.totalDiff)}</p>
         </div>
+        <div className='rounded-2xl border border-slate-800 bg-[#0d121d] p-6 shadow-sm'>
+          <p className='text-xs font-bold uppercase tracking-wide text-slate-400'>Pedidos incluidos</p>
+          <p className='mt-2 text-3xl font-black tracking-tight text-slate-100'>{summary.totalOrders}</p>
+        </div>
+        <div className='rounded-2xl border border-slate-800 bg-[#0d121d] p-6 shadow-sm'>
+          <p className='text-xs font-bold uppercase tracking-wide text-slate-400'>Cierres consolidados</p>
+          <p className='mt-2 text-3xl font-black tracking-tight text-slate-100'>{closings.length}</p>
+        </div>
       </section>
 
+      <p className='text-xs leading-5 text-slate-400'>Este informe consolida los últimos cierres diarios guardados por tienda y fecha. No representa ventas en tiempo real ni incluye días sin cierre.</p>
       <section className='overflow-hidden rounded-2xl border border-slate-800 bg-[#0d121d] shadow-sm'>
         <div className='border-b border-slate-800 px-5 py-4'>
           <h2 className='font-bold text-slate-100'>Detalle de cierres diarios</h2>

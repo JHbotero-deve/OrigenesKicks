@@ -1,4 +1,4 @@
-﻿"use server";
+"use server";
 
 import prisma from '@/lib/db';
 import { requireRole, ROLES_APPROVE_ORDERS, ROLES_OWNER_ONLY } from '@/lib/auth-guard';
@@ -158,6 +158,16 @@ export async function getFinancialReport(startDate: Date, endDate: Date, storeId
   const auth = await requireRole(ROLES_OWNER_ONLY);
 
   if (!auth.ok) {
+    return EMPTY_FINANCIAL_REPORT;
+  }
+
+  if (
+    !(startDate instanceof Date) ||
+    !(endDate instanceof Date) ||
+    !Number.isFinite(startDate.getTime()) ||
+    !Number.isFinite(endDate.getTime()) ||
+    startDate >= endDate
+  ) {
     return EMPTY_FINANCIAL_REPORT;
   }
 
