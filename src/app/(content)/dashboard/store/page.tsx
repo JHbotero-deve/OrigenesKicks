@@ -8,10 +8,11 @@ import StoreControls from "./StoreControls";
 
 export const dynamic = "force-dynamic";
 
-export default async function StorePage({ searchParams }: { searchParams: Promise<{ storeId?: string }> }) {
+export default async function StorePage({ searchParams }: { searchParams: Promise<{ storeId?: string | string[] }> }) {
   const [{ dbUser }, params] = await Promise.all([getSessionUser(), searchParams]);
   const role = dbUser?.role ?? null;
   const isOwner = role === "OWNER";
+  const requestedStoreId = typeof params.storeId === "string" ? params.storeId : undefined;
   const stores = isOwner
     ? await prisma.store.findMany({ where: { active: true }, orderBy: { name: "asc" }, select: { id: true, name: true } })
     : [];
@@ -19,7 +20,7 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
     ? await prisma.store.findFirst({ where: { id: dbUser.workStoreId, active: true }, select: { id: true, name: true } })
     : null;
   const selectedStore = isOwner
-    ? stores.find((store) => store.id === params.storeId) ?? stores[0] ?? null
+    ? stores.find((store) => store.id === requestedStoreId) ?? stores.find((store) => store.id === dbUser?.workStoreId) ?? stores[0] ?? null
     : assignedStore;
   const storeId = selectedStore?.id ?? null;
   const queryStoreId = storeId ?? "__NO_STORE__";
