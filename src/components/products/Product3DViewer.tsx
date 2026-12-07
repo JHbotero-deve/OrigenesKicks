@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { PublicImage } from "@/components/ui/PublicImage";
 
@@ -19,13 +19,11 @@ export const Product3DViewer: React.FC<Props> = ({
   className = "",
   compact = false,
 }) => {
-  const [failed, setFailed] = useState(false);
+  const [failedModelUrl, setFailedModelUrl] = useState<string | null>(null);
   const [autoRotate, setAutoRotate] = useState(true);
   const resolvedModelUrl = modelUrl?.trim();
 
-  useEffect(() => {
-    setFailed(false);
-  }, [resolvedModelUrl]);
+  const failed = !!resolvedModelUrl && failedModelUrl === resolvedModelUrl;
 
   if (!resolvedModelUrl || failed) {
     return (
@@ -70,7 +68,7 @@ export const Product3DViewer: React.FC<Props> = ({
         camera-orbit="0deg 76deg 2.8m"
         interaction-prompt="none"
         touch-action="pan-y"
-        onError={() => setFailed(true)}
+        onError={() => setFailedModelUrl(resolvedModelUrl || null)}
         style={{ width: "100%", height: "100%", background: "transparent" }}
       />
       <div className="pointer-events-none absolute left-3 top-3 rounded-full bg-stone-900/85 px-3 py-1 text-[9px] font-bold uppercase tracking-wider text-stone-100">
