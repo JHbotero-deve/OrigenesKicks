@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Check, Eye, Rotate3d, ShoppingBag, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Product3DViewer } from "@/components/products/Product3DViewer";
 import { PublicImage } from "@/components/ui/PublicImage";
 import { useCartStore } from "@/stores/useCartStore";
 import { getColorHexForUi } from "@/lib/utils";
+import { getProductModel3dUrl } from "@/lib/product-media";
 import type { Product, Variant } from "@/types/product";
 
 export function ProductQuickView({
@@ -17,11 +19,12 @@ export function ProductQuickView({
   onClose: () => void;
 }) {
   const variants = product.variants ?? [];
+  const model3dUrl = getProductModel3dUrl(product.model3dUrl);
   const initialVariant = variants.find((variant) => variant.stock > 0) ?? variants[0] ?? null;
   const [selectedColor, setSelectedColor] = useState(initialVariant?.color ?? "");
   const [selectedSize, setSelectedSize] = useState(initialVariant?.size ?? "");
   const [selectedVariantId, setSelectedVariantId] = useState(initialVariant?.id ?? "");
-  const [show3d, setShow3d] = useState(true);
+  const [show3d, setShow3d] = useState(false);
   const [added, setAdded] = useState(false);
   const [cartError, setCartError] = useState<string | null>(null);
   const addItem = useCartStore((state) => state.addItem);
@@ -130,7 +133,7 @@ export function ProductQuickView({
             <div className="relative h-[min(60vh,520px)] min-h-[320px] overflow-hidden rounded-[1.75rem] border border-stone-200/80 bg-[#f4f2ee]">
               {show3d ? (
                 <Product3DViewer
-                  modelUrl={product.model3dUrl}
+                  modelUrl={model3dUrl}
                   posterUrl={product.imageUrl ?? undefined}
                   productName={product.name}
                   className="!h-full !min-h-0 rounded-[1.75rem]"
@@ -151,7 +154,7 @@ export function ProductQuickView({
               <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500">
                 Giro 360° interactivo · Sin salir de esta vista
               </p>
-              {product.model3dUrl && (
+              {model3dUrl && (
                 <button
                   type="button"
                   onClick={() => setShow3d((current) => !current)}
@@ -316,6 +319,9 @@ export function ProductQuickView({
                 <ShoppingBag size={16} className="mr-2" />
                 {selectedVariant?.stock ? "Añadir al carrito" : "Agotado en esta variante"}
               </Button>
+              <Link href={"/products/" + product.id} onClick={onClose} className="mt-3 block text-center text-xs font-bold uppercase tracking-wide text-stone-600 underline underline-offset-4 hover:text-stone-950">
+                Ver ficha completa del producto
+              </Link>
             </div>
           </div>
         </div>

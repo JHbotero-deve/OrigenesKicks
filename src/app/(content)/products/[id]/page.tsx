@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import prisma from "@/lib/db";
 import { ProductDetailView } from "@/features/products/ProductDetailView";
+import { getProductModel3dUrl } from "@/lib/product-media";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +29,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
         basePrice: product.basePrice ?? product.price,
         discountPrice: product.discountPrice,
         imageUrl: product.imageUrl,
-        model3dUrl: product.model3dUrl,
+        model3dUrl: getProductModel3dUrl(product.model3dUrl),
         variants: product.variants.map((variant) => ({
           id: variant.id,
           storeId: variant.storeId,

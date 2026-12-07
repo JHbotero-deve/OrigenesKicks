@@ -1,6 +1,6 @@
-import prisma from "@/lib/db";
-import { requireRole, ROLES_OWNER_ONLY } from "@/lib/auth-guard";
 import { redirect } from "next/navigation";
+import { getFinancialReport } from "@/lib/actions/finance";
+import { requireRole, ROLES_OWNER_ONLY } from "@/lib/auth-guard";
 import { startOfBogotaMonth, startOfNextBogotaMonth } from "@/lib/date";
 
 export const dynamic = "force-dynamic";
@@ -17,22 +17,8 @@ export default async function ReportsPage() {
 
   const startDate = startOfBogotaMonth();
   const endDate = startOfNextBogotaMonth();
-  const closings = await prisma.dailyClosing.findMany({
-    where: { date: { gte: startDate, lt: endDate } },
-    include: {
-      store: { select: { name: true } },
-      closedBy: { select: { name: true, email: true } },
-    },
-    orderBy: { date: "desc" },
-  });
-
-  const summary = closings.reduce((total, closing) => ({
-    revenue: total.revenue + Number(closing.totalSales),
-    cash: total.cash + Number(closing.cashAmount),
-    transfers: total.transfers + Number(closing.transferAmount),
-    difference: total.difference + Number(closing.cashAmount) + Number(closing.transferAmount) - Number(closing.totalSales),
-    orders: total.orders + closing.totalOrders,
-  }), { revenue: 0, cash: 0, transfers: 0, difference: 0, orders: 0 });
+  const { summary, closings } = await getFinancialReport(startDate, endDate);
+  const differenceClass = summary.totalDiff === 0 ? "text-green-600" : "text-red-600";
 
   return (
     <main className="mx-auto w-full max-w-7xl space-y-8 p-4 sm:p-6 lg:p-8">
@@ -41,23 +27,33 @@ export default async function ReportsPage() {
         <h1 className="mt-2 text-3xl font-black tracking-tight text-gray-950">Reportes financieros</h1>
         <p className="mt-2 text-sm text-gray-500">Cierres de caja registrados durante el mes actual.</p>
       </header>
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        {[
-          ["Ventas registradas", summary.revenue],
-          ["Efectivo reportado", summary.cash],
-          ["Transferencias", summary.transfers],
-          ["Diferencia de caja", summary.difference],
-        ].map(([label, value]) => (
-          <div key={String(label)} className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-            <p className="text-xs font-bold uppercase tracking-wide text-gray-500">{label}</p>
-            <p className="mt-2 text-2xl font-black tracking-tight text-gray-950">{money(Number(value))}</p>
-          </div>
-        ))}
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-6">
         <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-          <p className="text-xs font-bold uppercase tracking-wide text-gray-500">Pedidos en cierres</p>
-          <p className="mt-2 text-2xl font-black tracking-tight text-gray-950">{summary.orders}</p>
+          <p className="text-xs font-bold uppercase tracking-wide text-gray-500">Ventas registradas</p>
+          <p className="mt-2 text-2xl font-black tracking-tight text-gray-950">{money(summary.totalRevenue)}</p>
+        </div>
+        <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+          <p className="text-xs font-bold uppercase tracking-wide text-gray-500">Efectivo reportado</p>
+          <p className="mt-2 text-2xl font-black tracking-tight text-gray-950">{money(summary.totalCash)}</p>
+        </div>
+        <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+          <p className="text-xs font-bold uppercase tracking-wide text-gray-500">Transferencias</p>
+          <p className="mt-2 text-2xl font-black tracking-tight text-gray-950">{money(summary.totalTransfers)}</p>
+        </div>
+        <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+          <p className="text-xs font-bold uppercase tracking-wide text-gray-500">Diferencia de caja</p>
+          <p className={"mt-2 text-2xl font-black tracking-tight " + differenceClass}>{money(summary.totalDiff)}</p>
+        </div>
+        <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+          <p className="text-xs font-bold uppercase tracking-wide text-gray-500">Pedidos incluidos</p>
+          <p className="mt-2 text-2xl font-black tracking-tight text-gray-950">{summary.totalOrders}</p>
+        </div>
+        <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+          <p className="text-xs font-bold uppercase tracking-wide text-gray-500">Cierres consolidados</p>
+          <p className="mt-2 text-2xl font-black tracking-tight text-gray-950">{closings.length}</p>
         </div>
       </section>
+      <p className="text-xs leading-5 text-gray-500">El informe consolida el último cierre guardado por tienda y día. No representa ventas en tiempo real ni incluye días sin cierre.</p>
       <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
         <div className="border-b border-gray-200 px-5 py-4">
           <h2 className="font-bold text-gray-950">Detalle de cierres diarios</h2>
@@ -89,7 +85,7 @@ export default async function ReportsPage() {
                     <td className="px-5 py-4 font-semibold">{money(Number(closing.totalSales))}</td>
                     <td className="px-5 py-4">{money(Number(closing.cashAmount))}</td>
                     <td className="px-5 py-4">{money(Number(closing.transferAmount))}</td>
-                    <td className={`px-5 py-4 font-bold ${difference === 0 ? "text-green-600" : "text-red-600"}`}>{money(difference)}</td>
+                    <td className={"px-5 py-4 font-bold " + (difference === 0 ? "text-green-600" : "text-red-600")}>{money(difference)}</td>
                     <td className="px-5 py-4">{closing.pendingOrders}</td>
                   </tr>
                 );
@@ -98,7 +94,6 @@ export default async function ReportsPage() {
           </table>
         </div>
       </section>
-      <p className="text-xs text-gray-500">Los totales corresponden a los cierres guardados en la base de datos; no incluyen ventas que aún no tengan cierre registrado.</p>
     </main>
   );
 }
