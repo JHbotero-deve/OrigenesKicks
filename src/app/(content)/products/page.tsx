@@ -4,6 +4,7 @@ import { PublicityStand } from "@/components/layout/PublicityStand";
 import prisma from "@/lib/db";
 import { releaseExpiredReservationsSafe } from "@/lib/reservations";
 import type { Product, ProductStore, Variant } from "@/types/product";
+import { getDemoProducts } from "@/lib/demo-products";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,7 @@ export default async function ProductsPage() {
   let products: Awaited<ReturnType<typeof prisma.product.findMany>> = [];
   let variants: Awaited<ReturnType<typeof prisma.variant.findMany>> = [];
   let stores: Awaited<ReturnType<typeof prisma.store.findMany>> = [];
+  let catalogLoaded = false;
 
   try {
     [products, variants, stores] = await Promise.all([
@@ -31,6 +33,7 @@ export default async function ProductsPage() {
         where: { active: true },
       }),
     ]);
+    catalogLoaded = true;
   } catch (err) {
     console.error("[ProductsPage] Prisma error loading catalog:", err);
   }
@@ -60,7 +63,8 @@ export default async function ProductsPage() {
     variantsByProduct.set(variant.productId, list);
   }
 
-  const allProducts: Product[] = products.map((product) => ({
+  const isDemoCatalog = catalogLoaded && products.length === 0;
+  const allProducts: Product[] = isDemoCatalog ? getDemoProducts() : products.map((product) => ({
     id: product.id,
     name: product.name,
     description: product.description ?? null,
@@ -98,7 +102,7 @@ export default async function ProductsPage() {
             </p>
           </div>
         ) : (
-          <ProductList products={allProducts} />
+          <ProductList products={allProducts} isDemo={isDemoCatalog} />
         )}
       </div>
 

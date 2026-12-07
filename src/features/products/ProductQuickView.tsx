@@ -14,9 +14,13 @@ import type { Product, Variant } from "@/types/product";
 export function ProductQuickView({
   product,
   onClose,
+  isDemo = false,
+  onDemoAdd,
 }: {
   product: Product;
   onClose: () => void;
+  isDemo?: boolean;
+  onDemoAdd?: (item: { variantId: string; name: string; price: number; quantity: number; size: string; color: string; image?: string }) => void;
 }) {
   const variants = product.variants ?? [];
   const model3dUrl = getProductModel3dUrl(product.model3dUrl);
@@ -88,6 +92,21 @@ export function ProductQuickView({
 
   const handleAddToCart = () => {
     if (!selectedVariant || selectedVariant.stock <= 0 || !Number.isFinite(price) || price <= 0) return;
+
+    if (isDemo) {
+      onDemoAdd?.({
+        variantId: selectedVariant.id,
+        name: product.name,
+        price,
+        quantity: 1,
+        size: selectedVariant.size,
+        color: selectedVariant.color,
+        image: product.imageUrl ?? undefined,
+      });
+      setCartError(null);
+      setAdded(true);
+      return;
+    }
 
     const addedToCart = addItem({
       variantId: selectedVariant.id,
@@ -169,7 +188,7 @@ export function ProductQuickView({
 
           <div className="flex min-w-0 flex-col pt-8 lg:pt-2">
             <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-stone-500">
-              Orígenes Kicks · Selección directa
+              {isDemo ? "DEMO · Simulación sin compra real" : "Orígenes Kicks · Selección directa"}
             </p>
             <h2
               id="product-quick-view-title"
@@ -319,9 +338,9 @@ export function ProductQuickView({
                 <ShoppingBag size={16} className="mr-2" />
                 {selectedVariant?.stock ? "Añadir al carrito" : "Agotado en esta variante"}
               </Button>
-              <Link href={"/products/" + product.id} onClick={onClose} className="mt-3 block text-center text-xs font-bold uppercase tracking-wide text-stone-600 underline underline-offset-4 hover:text-stone-950">
+              {!isDemo && <Link href={"/products/" + product.id} onClick={onClose} className="mt-3 block text-center text-xs font-bold uppercase tracking-wide text-stone-600 underline underline-offset-4 hover:text-stone-950">
                 Ver ficha completa del producto
-              </Link>
+              </Link>}
             </div>
           </div>
         </div>
