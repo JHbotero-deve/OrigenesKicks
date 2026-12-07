@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import prisma from "@/lib/db";
 import { requireAuthenticatedUser } from "@/lib/auth-guard";
 import { startOfBogotaMonth, startOfBogotaMonthOffset, startOfNextBogotaMonth } from "@/lib/date";
@@ -65,9 +65,37 @@ export default async function DashboardPage() {
   const startOfPreviousMonth = startOfBogotaMonthOffset(now, -1);
   const startOfNextMonth = startOfNextBogotaMonth(now);
   const startOfYearWindow = startOfBogotaMonthOffset(now, -11);
+  let orders: Awaited<ReturnType<typeof prisma.pedido.findMany<{
+    where: { createdAt: { gte: Date; lt: Date }; storeId?: string };
+    orderBy: { createdAt: "desc" };
+    select: {
+      id: true;
+      trackingCode: true;
+      status: true;
+      totalAmount: true;
+      paymentMethod: true;
+      createdAt: true;
+      customerName: true;
+      customerEmail: true;
+      client: { select: { name: true; email: true } };
+      items: {
+        select: {
+          quantity: true;
+          unitPrice: true;
+          variant: { select: { sku: true; product: { select: { name: true; imageUrl: true } } } };
+        };
+      };
+    };
+  }>>> = [];
+  let variants: Awaited<ReturnType<typeof prisma.variant.findMany<{
+    where: { active: true; storeId?: string };
+    select: { id: true; sku: true; stock: true; product: { select: { name: true } } };
+  }>>> = [];
+  let clients: Array<{ id: string; createdAt: Date }> = [];
 
-  const [orders, variants, clients] = await Promise.all([
-    prisma.pedido.findMany({
+  try {
+    [orders, variants, clients] = await Promise.all([
+      prisma.pedido.findMany({
       where: { createdAt: { gte: startOfYearWindow, lt: startOfNextMonth }, ...storeScope },
       orderBy: { createdAt: "desc" },
       select: {
@@ -100,8 +128,11 @@ export default async function DashboardPage() {
         ...(globalRole ? {} : { pedidos: { some: { storeId: user.workStoreId ?? "__NO_STORE__" } } }),
       },
       select: { id: true, createdAt: true },
-    }),
-  ]);
+    }),,
+    ]);
+  } catch (err) {
+    console.error("[DashboardPage] Error cargando metricas:", err);
+  }
 
   const activeOrders = orders.filter((order) => ACTIVE_STATUSES.includes(order.status as (typeof ACTIVE_STATUSES)[number]));
   const salesOrders = orders.filter((order) => ["CONFIRMADO", "PROCESANDO", "DESPACHADO", "ENTREGADO"].includes(order.status));
@@ -341,3 +372,4 @@ export default async function DashboardPage() {
     </div>
   );
 }
+
