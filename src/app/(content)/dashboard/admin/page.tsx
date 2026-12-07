@@ -24,7 +24,7 @@ const ROLE_LABELS: Record<StaffRole, string> = {
   OWNER: "Dueño",
   ADMIN: "Administrador",
   SELLER: "Cajero",
-  DELIVERY: "Auditor",
+  DELIVERY: "Domiciliario",
 };
 
 const ROLE_BADGE: Record<StaffRole, string> = {
@@ -103,7 +103,7 @@ export default function AdminStaffPage() {
       setEmail("");
       setName("");
       setWorkStoreId("");
-      setMessage(`Acceso habilitado para ${cleanEmail} (${ROLE_LABELS[role]}). Ya puede ingresar en /login sin contraseña.`);
+      setMessage(`Acceso habilitado para ${cleanEmail} (${ROLE_LABELS[role]}). Recibirá un enlace seguro al iniciar sesión en /login.`);
       await loadStaff(true);
     } catch {
       setError("Error de conexión al guardar.");
@@ -144,7 +144,7 @@ export default function AdminStaffPage() {
             Equipo y accesos rápidos
           </h1>
           <p className="mt-1 text-xs text-[#8c97a8]">
-            Registra administradores, cajeros y auditores por correo. Ingresan en /login sin contraseña.
+            Registra administradores, cajeros y domiciliarios. Cada persona valida su correo con un enlace seguro para ingresar.
           </p>
         </div>
         <Link
@@ -203,7 +203,7 @@ export default function AdminStaffPage() {
             >
               <option value="ADMIN">Administrador</option>
               <option value="SELLER">Cajero</option>
-              <option value="DELIVERY">Auditor</option>
+              <option value="DELIVERY">Domiciliario</option>
             </select>
           </div>
 
