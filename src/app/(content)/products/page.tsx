@@ -8,20 +8,32 @@ import type { Product, ProductStore, Variant } from "@/types/product";
 export const dynamic = "force-dynamic";
 
 export default async function ProductsPage() {
-  await releaseExpiredReservationsSafe();
+  try {
+    await releaseExpiredReservationsSafe();
+  } catch (err) {
+    console.error("[ProductsPage] Error releasing reservations:", err);
+  }
 
-  const [products, variants, stores] = await Promise.all([
-    prisma.product.findMany({
-      where: { active: true },
-      orderBy: [{ displayOrder: "asc" }, { salesCount: "desc" }],
-    }),
-    prisma.variant.findMany({
-      where: { active: true },
-    }),
-    prisma.store.findMany({
-      where: { active: true },
-    }),
-  ]);
+  let products: Awaited<ReturnType<typeof prisma.product.findMany>> = [];
+  let variants: Awaited<ReturnType<typeof prisma.variant.findMany>> = [];
+  let stores: Awaited<ReturnType<typeof prisma.store.findMany>> = [];
+
+  try {
+    [products, variants, stores] = await Promise.all([
+      prisma.product.findMany({
+        where: { active: true },
+        orderBy: [{ displayOrder: "asc" }, { salesCount: "desc" }],
+      }),
+      prisma.variant.findMany({
+        where: { active: true },
+      }),
+      prisma.store.findMany({
+        where: { active: true },
+      }),
+    ]);
+  } catch (err) {
+    console.error("[ProductsPage] Prisma error loading catalog:", err);
+  }
 
   const storeMap = new Map<string, ProductStore>(
     stores.map((store) => [
@@ -79,7 +91,7 @@ export default async function ProductsPage() {
         </div>
 
         {allProducts.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-slate-300 bg-white py-16 text-center">
+          <div className="rounded-3xl border border-dashed border-slate-800 bg-[#0d121d]/90 py-16 text-center">
             <p className="text-sm font-semibold text-slate-400">
               Aún no hay productos activos en el catálogo.
             </p>
@@ -94,4 +106,3 @@ export default async function ProductsPage() {
     </div>
   );
 }
-

@@ -1,4 +1,4 @@
-import { requireRole, ROLES_MANAGE_CATALOG } from "@/lib/auth-guard";
+﻿import { requireRole, ROLES_MANAGE_CATALOG } from "@/lib/auth-guard";
 import { ProductEditorPro } from "@/features/dashboard/ProductEditorPro";
 import { ProductOrderManager } from "@/features/dashboard/ProductOrderManager";
 import prisma from "@/lib/db";
@@ -17,11 +17,11 @@ export const dynamic = "force-dynamic";
 export default async function ProductsAdminPage() {
   const auth = await requireRole(ROLES_MANAGE_CATALOG);
   if (!auth.ok) {
-    return <main className="p-6"><h1 className="text-xl font-black">Acceso denegado</h1></main>;
+    return <main className="p-6 text-slate-100"><h1 className="text-xl font-black">Acceso denegado</h1></main>;
   }
 
   let canReorder = true;
-  let products: ProductOrderItem[];
+  let products: ProductOrderItem[] = [];
 
   try {
     const orderedProducts = await prisma.product.findMany({
@@ -40,19 +40,25 @@ export default async function ProductsAdminPage() {
       price: Number(product.price),
     }));
   } catch (error) {
-    if (!isMissingDatabaseColumn(error, "display_order")) throw error;
-
-    canReorder = false;
-    const legacyProducts = await prisma.product.findMany({
-      where: { active: true },
-      orderBy: { salesCount: "desc" },
-      select: { id: true, name: true, imageUrl: true, price: true },
-    });
-    products = legacyProducts.map((product) => ({
-      ...product,
-      price: Number(product.price),
-      displayOrder: 0,
-    }));
+    if (isMissingDatabaseColumn(error, "display_order")) {
+      canReorder = false;
+      try {
+        const legacyProducts = await prisma.product.findMany({
+          where: { active: true },
+          orderBy: { salesCount: "desc" },
+          select: { id: true, name: true, imageUrl: true, price: true },
+        });
+        products = legacyProducts.map((product) => ({
+          ...product,
+          price: Number(product.price),
+          displayOrder: 0,
+        }));
+      } catch (legacyErr) {
+        console.error("[ProductsAdminPage] Legacy query error:", legacyErr);
+      }
+    } else {
+      console.error("[ProductsAdminPage] Prisma error:", error);
+    }
   }
 
   return (
