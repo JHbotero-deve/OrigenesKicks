@@ -15,36 +15,51 @@ export default async function AdminUsersPage() {
   }
 
   const isOwner = auth.dbUser.role === 'OWNER';
+  const canManageAdmins = auth.dbUser.role === 'OWNER';
   const storeId = auth.dbUser.workStoreId ?? '__NO_STORE__';
-  const users = await prisma.user.findMany({
-    where: isOwner ? {} : {
-      OR: [
-        { role: { in: ['ADMIN', 'SELLER', 'DELIVERY'] }, workStoreId: storeId },
-        { role: 'CLIENT', pedidos: { some: { storeId } } },
-      ],
-    },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      role: true,
-      workStore: {
-        select: {
-          name: true,
+  let users: Array<{
+    id: string;
+    name: string | null;
+    email: string;
+    role: any;
+    workStore: { name: string } | null;
+  }> = [];
+  let stores: Array<{ id: string; name: string }> = [];
+
+  try {
+    users = await prisma.user.findMany({
+      where: isOwner ? {} : {
+        OR: [
+          { role: { in: ['ADMIN', 'SELLER', 'DELIVERY'] }, workStoreId: storeId },
+          { role: 'CLIENT', pedidos: { some: { storeId } } },
+        ],
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        workStore: {
+          select: {
+            name: true,
+          },
         },
       },
-    },
-    orderBy: { name: 'asc' },
-  });
+      orderBy: { name: 'asc' },
+    });
 
-  const canManageAdmins = auth.dbUser.role === 'OWNER';
-  const stores = canManageAdmins
-    ? await prisma.store.findMany({
-        where: { active: true },
-        orderBy: { name: 'asc' },
-        select: { id: true, name: true },
-      })
-    : [];
+    stores = canManageAdmins
+      ? await prisma.store.findMany({
+          where: { active: true },
+          orderBy: { name: 'asc' },
+          select: { id: true, name: true },
+        })
+      : [];
+  } catch (err) {
+    console.error("[AdminUsersPage] DB error or missing table:", err);
+    users = [];
+    stores = [];
+  }
 
   return (
     <main className="space-y-6 p-6">

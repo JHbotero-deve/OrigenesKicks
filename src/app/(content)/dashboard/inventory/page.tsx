@@ -19,11 +19,22 @@ export default async function InventoryPage() {
   const isOwner = auth.dbUser.role === "OWNER";
   if (!isOwner && !auth.dbUser.workStoreId) return <div>Tu usuario no tiene una tienda asignada.</div>;
 
-  const products = await prisma.product.findMany({
+  let products: Awaited<ReturnType<typeof prisma.product.findMany<{
     include: {
-      variants: { where: isOwner ? {} : { storeId: auth.dbUser.workStoreId! } },
-    },
-  });
+      variants: true;
+    };
+  }>>> = [];
+
+  try {
+    products = await prisma.product.findMany({
+      include: {
+        variants: { where: isOwner ? {} : { storeId: auth.dbUser.workStoreId! } },
+      },
+    });
+  } catch (err) {
+    console.error("[InventoryPage] DB error or missing table:", err);
+    products = [];
+  }
 
   // Filtrar variantes con bajo stock (<= 2)
   const lowStockVariants = products.flatMap(p =>

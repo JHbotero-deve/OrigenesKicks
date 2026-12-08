@@ -17,17 +17,32 @@ export default async function OrdersPage() {
   const canApprovePayments = ["OWNER", "ADMIN", "SELLER"].includes(auth.dbUser.role);
   const canManageInventory = isOwner || auth.dbUser.role === "ADMIN";
 
-  const orders = await prisma.pedido.findMany({
-    where: isStaff ? (isOwner ? {} : { storeId: auth.dbUser.workStoreId ?? "__NO_STORE__" }) : { clientId: auth.dbUser.id },
+  let orders: Awaited<ReturnType<typeof prisma.pedido.findMany<{
     include: {
-      client: { select: { name: true, email: true } },
-      store: true,
-      envio: true,
-      factura: { select: { id: true, fullNumber: true } },
-      items: { include: { variant: { include: { product: true } } } },
-    },
-    orderBy: { createdAt: "desc" },
-  });
+      client: { select: { name: true; email: true } };
+      store: true;
+      envio: true;
+      factura: { select: { id: true; fullNumber: true } };
+      items: { include: { variant: { include: { product: true } } } };
+    };
+  }>>> = [];
+
+  try {
+    orders = await prisma.pedido.findMany({
+      where: isStaff ? (isOwner ? {} : { storeId: auth.dbUser.workStoreId ?? "__NO_STORE__" }) : { clientId: auth.dbUser.id },
+      include: {
+        client: { select: { name: true, email: true } },
+        store: true,
+        envio: true,
+        factura: { select: { id: true, fullNumber: true } },
+        items: { include: { variant: { include: { product: true } } } },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+  } catch (err) {
+    console.error("[OrdersPage] DB error or missing table:", err);
+    orders = [];
+  }
 
   const confirmedOrders = orders.filter((order) => ["CONFIRMADO","PROCESANDO","DESPACHADO","ENTREGADO"].includes(order.status));
   const totalSales = confirmedOrders.reduce((sum, order) => sum + Number(order.totalAmount), 0);
