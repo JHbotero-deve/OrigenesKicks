@@ -85,6 +85,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .meta-label {
     @apply text-[10px] font-bold uppercase tracking-wider text-slate-400;
   }
+  .gpu-accelerated {
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    perspective: 1000px;
+    will-change: transform;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

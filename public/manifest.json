@@ -1,14 +1,14 @@
 {
   "name": "Orígenes Kicks · Commerce OS",
-  "short_name": "OrigenesKicks",
+  "short_name": "OrígenesKicks",
   "description": "Plataforma de gestión, inventario y tienda de calzado Orígenes Kicks",
   "start_url": "/dashboard",
   "display": "standalone",
-  "background_color": "#e5e0d7",
-  "theme_color": "#000000",
+  "background_color": "#0A0F1D",
+  "theme_color": "#0A0F1D",
   "icons": [
     {
-      "src": "/placeholder-shoe.svg",
+      "src": "/logo.svg",
       "sizes": "512x512",
       "type": "image/svg+xml",
       "purpose": "any maskable"
