@@ -62,7 +62,7 @@ export default async function HomeContent() {
     variantsByProduct.set(variant.productId, list);
   }
 
-  const isDemoCatalog = catalogLoaded && products.length === 0;
+  const isDemoCatalog = !catalogLoaded || products.length === 0;
   const allProducts: Product[] = isDemoCatalog ? getDemoProducts() : products.map((product) => ({
     id: product.id,
     name: product.name,
