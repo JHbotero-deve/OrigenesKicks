@@ -71,27 +71,29 @@ export const ProductList: React.FC<ProductListProps> = ({ products, isDemo = fal
           const sizesCount = new Set(variants.map((variant) => variant.size).filter(Boolean)).size;
 
           return (
-            <article key={product.id} className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-[2rem] border border-[#70513b] bg-[#30251f] p-4 text-[#f3e6cf] shadow-[0_14px_32px_rgba(20,12,8,0.28)] transition-all duration-300 hover:-translate-y-1 hover:border-[#c47a45] hover:shadow-[0_20px_42px_rgba(20,12,8,0.42)]">
-              {isDemo && <span className="absolute left-6 top-6 z-10 rounded-full border border-amber-300 bg-amber-100 px-3 py-1 text-[9px] font-black uppercase tracking-widest text-amber-950 shadow">DEMO</span>}
+            <article key={product.id} className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-[2rem] border border-slate-800/90 bg-[#0d121d]/95 p-4 shadow-[0_20px_50px_rgba(0,0,0,0.65)] backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:border-cyan-400/50 hover:shadow-[0_24px_60px_rgba(6,182,212,0.16)] text-slate-100">
+              {isDemo && <span className="absolute left-6 top-6 z-10 rounded-full border border-amber-400/30 bg-amber-500/15 px-3 py-1 text-[9px] font-black uppercase tracking-wider text-amber-300 backdrop-blur-sm">DEMO</span>}
               {product.salesCount > 10 && (
-                <div className="absolute right-[-38px] top-6 z-10 rotate-45 bg-black px-10 py-1 text-[8px] font-black uppercase italic tracking-widest text-white shadow-lg">
+                <div className="absolute right-[-38px] top-6 z-10 rotate-45 bg-cyan-500 px-10 py-1 text-[8px] font-black uppercase italic tracking-widest text-slate-950 shadow-lg">
                   Los más pedidos
                 </div>
               )}
 
-              <div className="relative mb-5 aspect-square overflow-hidden rounded-[1.5rem] border border-[#8a674b]/60 bg-gradient-to-br from-[#e8d7b8] via-[#d9c19a] to-[#b99a70] flex items-center justify-center">
+              <div className="relative mb-5 aspect-square overflow-hidden rounded-[1.5rem] border border-slate-800/80 bg-gradient-to-b from-[#131b2e] via-[#0b101b] to-[#080c14] flex items-center justify-center">
+                <div className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-cyan-500/10 blur-2xl transition-opacity duration-500 group-hover:opacity-100" />
+                <div className="pointer-events-none absolute -bottom-12 -left-12 h-36 w-36 rounded-full bg-violet-500/10 blur-2xl" />
                 {active3DProductId === product.id && has3D ? (
                   <>
-                    <Product3DViewer modelUrl={model3dUrl} posterUrl={product.imageUrl ?? undefined} productName={product.name} className="!h-full !min-h-0 rounded-[2rem]" />
+                    <Product3DViewer modelUrl={model3dUrl} posterUrl={product.imageUrl ?? undefined} productName={product.name} className="!h-full !min-h-0 rounded-[1.75rem]" />
                     <button type="button" onClick={() => setActive3DProductId(null)} className="absolute right-3 top-3 z-20 rounded-full bg-black/85 p-2 text-white shadow-xl" aria-label="Cerrar vista 360 o 3D">
                       <X size={16} />
                     </button>
                   </>
                 ) : (
                   <>
-                    <PublicImage src={product.imageUrl || "/placeholder-shoe.svg"} alt={product.name} width={600} height={600} className="h-full w-full object-contain p-4 transition-transform duration-500 group-hover:scale-105" sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 600px" />
+                    <PublicImage src={product.imageUrl || "/placeholder-shoe.svg"} alt={product.name} width={600} height={600} className="relative z-[1] h-full w-full object-contain p-4 drop-shadow-[0_14px_24px_rgba(0,0,0,0.75)] transition-transform duration-500 group-hover:scale-105" sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 600px" />
                     {has3D && (
-                      <button type="button" onClick={() => setActive3DProductId(product.id)} className="absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full bg-black px-3.5 py-2 text-[9px] font-black uppercase italic tracking-wider text-white shadow-xl transition-colors hover:bg-[#a94f32]" aria-label={"Ver " + product.name + " en 360 o 3D"}>
+                      <button type="button" onClick={() => setActive3DProductId(product.id)} className="absolute bottom-3 right-3 z-10 flex items-center gap-1.5 rounded-full bg-slate-900/90 border border-slate-700 px-3.5 py-2 text-[9px] font-black uppercase italic tracking-wider text-cyan-300 shadow-xl transition-colors hover:bg-cyan-500 hover:text-slate-950" aria-label={"Ver " + product.name + " en 360 o 3D"}>
                         <Rotate3d size={14} /> 360° / 3D
                       </button>
                     )}
@@ -101,18 +103,18 @@ export const ProductList: React.FC<ProductListProps> = ({ products, isDemo = fal
 
               <div className="flex flex-1 flex-col px-2">
                 <button type="button" onClick={() => openQuickView(product)} className="block min-w-0 text-left">
-                  <h3 className="break-words text-lg font-black uppercase italic leading-tight tracking-tight text-[#f5e8d2] hover:text-[#e5a15f]">{product.name}</h3>
+                  <h3 className="break-words text-lg font-black uppercase italic leading-tight tracking-tight text-slate-100 hover:text-cyan-400">{product.name}</h3>
                 </button>
-                <p className="mt-1.5 text-[9px] font-bold uppercase tracking-widest text-[#c5a987]">{product.category || "Calzado nacional"}</p>
+                <p className="mt-1.5 text-[9px] font-bold uppercase tracking-widest text-cyan-400">{product.category || "Calzado nacional"}</p>
                 <div className="mt-3 flex flex-wrap items-end gap-2">
-                  <span className="text-2xl font-black italic text-[#e7a35e]">${price.toLocaleString("es-CO")}</span>
-                  {hasDiscount && <span className="text-xs font-bold text-[#a58b70] line-through">${basePrice.toLocaleString("es-CO")}</span>}
+                  <span className="text-2xl font-black italic text-white">${price.toLocaleString("es-CO")}</span>
+                  {hasDiscount && <span className="text-xs font-bold text-slate-500 line-through">${basePrice.toLocaleString("es-CO")}</span>}
                 </div>
               </div>
 
-              <div className="mt-5 border-t border-[#70513b] px-2 pt-4">
-                <p className="mb-3 text-[9px] font-bold uppercase tracking-widest text-[#c5a987]">{colorsCount} colores · {sizesCount} tallas {has3D ? "· Vista interactiva" : "· Fotografía"}</p>
-                <Button type="button" onClick={() => openQuickView(product)} className="w-full rounded-2xl border border-[#d18a50] bg-[#a94f32] py-3.5 text-[10px] font-black uppercase italic text-[#fff0d9] shadow-md transition-colors hover:bg-[#c16a3d]">
+              <div className="mt-5 border-t border-slate-800/80 px-2 pt-4">
+                <p className="mb-3 text-[9px] font-bold uppercase tracking-widest text-slate-400">{colorsCount} colores · {sizesCount} tallas {has3D ? "· Vista interactiva" : "· Fotografía"}</p>
+                <Button type="button" onClick={() => openQuickView(product)} className="w-full rounded-2xl bg-gradient-to-r from-cyan-400 to-violet-500 py-3.5 text-[10px] font-black uppercase italic text-slate-950 shadow-[0_8px_24px_rgba(34,211,238,0.25)] transition-all hover:from-cyan-300 hover:to-violet-400">
                   <ShoppingBag size={15} className="mr-2" /> Ver producto y elegir talla
                 </Button>
               </div>
