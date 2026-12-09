@@ -47,7 +47,7 @@ export default function ClosingSection({
   };
 
   return (
-    <section className='mt-10 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm'>
+    <section className='mt-10 rounded-2xl border border-gray-200 bg-white p-6 text-slate-900 shadow-sm'>
       {!isOpen ? (
         canClose ? <div className='text-center'>
           <h3 className='mb-4 text-lg font-bold text-gray-900'>¿Terminaste la jornada?</h3>

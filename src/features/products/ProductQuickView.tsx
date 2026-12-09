@@ -28,7 +28,7 @@ export function ProductQuickView({
   const [selectedColor, setSelectedColor] = useState(initialVariant?.color ?? "");
   const [selectedSize, setSelectedSize] = useState(initialVariant?.size ?? "");
   const [selectedVariantId, setSelectedVariantId] = useState(initialVariant?.id ?? "");
-  const [show3d, setShow3d] = useState(false);
+  const [show3d, setShow3d] = useState(() => Boolean(model3dUrl));
   const [added, setAdded] = useState(false);
   const [cartError, setCartError] = useState<string | null>(null);
   const addItem = useCartStore((state) => state.addItem);
@@ -129,7 +129,7 @@ export function ProductQuickView({
 
   return (
     <div
-      className="fixed inset-0 z-[90] flex items-center justify-center bg-stone-950/60 p-3 backdrop-blur-xs sm:p-6"
+      className="fixed inset-0 z-[90] flex items-end justify-center bg-black/75 p-0 backdrop-blur-xs sm:items-center sm:p-5"
       role="dialog"
       aria-modal="true"
       aria-labelledby="product-quick-view-title"
@@ -137,25 +137,27 @@ export function ProductQuickView({
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <section className="relative max-h-[92dvh] w-full max-w-6xl overflow-y-auto rounded-[2rem] border border-stone-200 bg-[#faf9f6] shadow-xl sm:rounded-[2.5rem]">
+      <section className="relative max-h-[92dvh] w-full max-w-5xl overflow-y-auto rounded-t-[2rem] border border-slate-700/80 bg-[#0e1525] text-slate-100 shadow-2xl sm:rounded-[2rem]">
         <button
           type="button"
           onClick={onClose}
           aria-label="Cerrar vista del producto"
-          className="absolute right-4 top-4 z-30 rounded-full bg-stone-900 p-2.5 text-white shadow-sm transition hover:bg-stone-700"
+          className="sticky float-right right-4 top-4 z-30 m-3 rounded-full border border-slate-700 bg-slate-900/95 p-2.5 text-white shadow-md transition hover:bg-[#b6f23a] hover:text-slate-950"
         >
-          <X size={20} />
+          <X size={18} />
         </button>
 
-        <div className="grid gap-6 p-4 sm:p-7 lg:grid-cols-[1.08fr_0.92fr] lg:gap-9 lg:p-9">
+        <div className="clear-both grid gap-5 p-4 pt-1 sm:p-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-8 lg:p-8">
           <div className="min-w-0">
-            <div className="relative h-[min(60vh,520px)] min-h-[320px] overflow-hidden rounded-[1.75rem] border border-stone-200/80 bg-[#f4f2ee]">
-              {show3d ? (
+            <div className="relative h-[270px] overflow-hidden rounded-2xl border border-cyan-400/25 bg-[radial-gradient(circle_at_50%_45%,_rgba(34,211,238,0.22),_rgba(16,185,129,0.12)_48%,_#070d1a_88%)] sm:h-[380px] lg:h-[460px]">
+              {show3d && model3dUrl ? (
                 <Product3DViewer
                   modelUrl={model3dUrl}
                   posterUrl={product.imageUrl ?? undefined}
                   productName={product.name}
-                  className="!h-full !min-h-0 rounded-[1.75rem]"
+                  compact
+                  seamless
+                  className="!h-full !min-h-0"
                 />
               ) : (
                 <PublicImage
@@ -163,21 +165,21 @@ export function ProductQuickView({
                   alt={product.name}
                   width={1000}
                   height={1000}
-                  className="h-full w-full object-contain p-8"
-                  sizes="(max-width: 1024px) 100vw, 55vw"
+                  className="h-full w-full object-cover"
+                  sizes="(max-width: 1024px) 100vw, 50vw"
                 />
               )}
             </div>
 
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500">
-                Giro 360° interactivo · Sin salir de esta vista
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[11px] font-semibold text-slate-400">
+                {model3dUrl ? "Vista rápida · Giro 360° disponible" : "Vista rápida del producto"}
               </p>
               {model3dUrl && (
                 <button
                   type="button"
                   onClick={() => setShow3d((current) => !current)}
-                  className="inline-flex items-center gap-2 rounded-full border border-stone-300 bg-white px-4 py-2 text-[10px] font-bold uppercase tracking-wide text-stone-800 transition hover:border-stone-900"
+                  className="inline-flex items-center gap-2 rounded-full border border-[#b6f23a]/50 bg-[#b6f23a]/15 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wide text-[#b6f23a] transition hover:bg-[#b6f23a] hover:text-slate-950"
                 >
                   {show3d ? <Eye size={14} /> : <Rotate3d size={14} />}
                   {show3d ? "Ver foto" : "Ver 360° / 3D"}
@@ -186,40 +188,38 @@ export function ProductQuickView({
             </div>
           </div>
 
-          <div className="flex min-w-0 flex-col pt-8 lg:pt-2">
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-stone-500">
+          <div className="flex min-w-0 flex-col">
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-300">
               {isDemo ? "DEMO · Simulación sin compra real" : "Orígenes Kicks · Selección directa"}
             </p>
             <h2
               id="product-quick-view-title"
-              className="mt-2 break-words text-2xl font-extrabold uppercase tracking-tight text-stone-900 sm:text-3xl"
+              className="mt-1.5 break-words font-['Space_Grotesk'] text-2xl font-black uppercase tracking-tight text-white sm:text-3xl"
             >
               {product.name}
             </h2>
-            <p className="mt-3 text-sm leading-6 text-stone-600">
+            <p className="mt-2 text-sm leading-relaxed text-slate-300">
               {product.description || "Calzado pensado para acompañarte todos los días."}
             </p>
-            <div className="mt-4 flex items-end gap-3">
-              <span className="text-2xl font-extrabold text-stone-900 sm:text-3xl">
+            <div className="mt-3 flex items-end gap-3">
+              <span className="font-['Space_Grotesk'] text-2xl font-black text-[#b6f23a] sm:text-3xl">
                 ${price.toLocaleString("es-CO")}
               </span>
               {hasDiscount && (
-                <span className="pb-1 text-sm font-semibold text-stone-400 line-through">
+                <span className="pb-1 text-sm font-semibold text-slate-400 line-through">
                   ${basePrice.toLocaleString("es-CO")}
                 </span>
               )}
             </div>
 
-            {colors.length > 0 ? (
-              <div className="mt-6">
-                <p className="mb-2.5 text-[10px] font-bold uppercase tracking-widest text-stone-600">
+            {colors.length > 0 && (
+              <div className="mt-5">
+                <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">
                   1. Elige un color
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {colors.map((color) => {
-                    const hasStock = variants.some(
-                      (variant) => variant.color === color && variant.stock > 0,
-                    );
+                    const hasStock = variants.some((variant) => variant.color === color && variant.stock > 0);
                     const active = color === selectedColor;
                     return (
                       <button
@@ -228,32 +228,27 @@ export function ProductQuickView({
                         disabled={!hasStock}
                         aria-pressed={active}
                         onClick={() => chooseColor(color)}
-                        className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-[10px] font-bold uppercase transition ${
+                        className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold uppercase transition ${
                           active
-                            ? "border-stone-900 bg-stone-900 text-white"
-                            : "border-stone-200 bg-white text-stone-700 hover:border-stone-400"
+                            ? "border-[#b6f23a] bg-[#b6f23a]/15 text-white"
+                            : "border-slate-700 bg-[#090e1a] text-slate-300 hover:border-slate-500"
                         } disabled:cursor-not-allowed disabled:opacity-40`}
                       >
                         <span
-                          className="h-3.5 w-3.5 rounded-full border border-stone-300"
+                          className="h-3 w-3 rounded-full border border-white/30"
                           style={{ backgroundColor: getColorHexForUi(color) }}
                         />
                         {color}
-                        {!hasStock && " · Agotado"}
                       </button>
                     );
                   })}
                 </div>
               </div>
-            ) : (
-              <p className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-900">
-                Este producto todavía no tiene variantes de color configuradas.
-              </p>
             )}
 
             {sizes.length > 0 && (
-              <div className="mt-5">
-                <p className="mb-2.5 text-[10px] font-bold uppercase tracking-widest text-stone-600">
+              <div className="mt-4">
+                <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">
                   2. Elige una talla
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -268,11 +263,11 @@ export function ProductQuickView({
                         disabled={!hasStock}
                         aria-pressed={active}
                         onClick={() => chooseSize(size)}
-                        className={`flex h-11 min-w-12 items-center justify-center rounded-xl border px-3 text-sm font-bold transition ${
+                        className={`flex h-10 min-w-[2.75rem] items-center justify-center rounded-xl border px-3 text-sm font-black transition ${
                           active
-                            ? "border-stone-900 bg-stone-900 text-white"
-                            : "border-stone-200 bg-white text-stone-800 hover:border-stone-400"
-                        } disabled:cursor-not-allowed disabled:opacity-35`}
+                            ? "border-[#b6f23a] bg-[#b6f23a] text-slate-950"
+                            : "border-slate-700 bg-[#090e1a] text-slate-200 hover:border-emerald-400/60"
+                        } disabled:cursor-not-allowed disabled:opacity-30`}
                       >
                         {size}
                       </button>
@@ -283,9 +278,9 @@ export function ProductQuickView({
             )}
 
             {selectedSizeVariants.length > 1 && (
-              <div className="mt-5">
-                <p className="mb-2.5 text-[10px] font-bold uppercase tracking-widest text-stone-600">
-                  3. Selecciona la tienda
+              <div className="mt-4">
+                <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                  3. Selecciona la sede
                 </p>
                 <div className="space-y-2">
                   {selectedSizeVariants.map((variant) => (
@@ -297,12 +292,12 @@ export function ProductQuickView({
                       onClick={() => chooseStoreVariant(variant)}
                       className={`flex w-full items-center justify-between rounded-xl border p-3 text-left text-xs font-semibold transition ${
                         variant.id === selectedVariant?.id
-                          ? "border-stone-900 bg-stone-100 text-stone-900"
-                          : "border-stone-200 bg-white text-stone-700"
+                          ? "border-[#b6f23a] bg-[#b6f23a]/15 text-white"
+                          : "border-slate-700 bg-[#090e1a] text-slate-300"
                       } disabled:cursor-not-allowed disabled:opacity-40`}
                     >
                       <span>{variant.store?.name || "Tienda"}</span>
-                      <span>{variant.stock > 0 ? `${variant.stock} disponibles` : "Agotado"}</span>
+                      <span>{variant.stock > 0 ? `${variant.stock} disp.` : "Agotado"}</span>
                     </button>
                   ))}
                 </div>
@@ -310,37 +305,43 @@ export function ProductQuickView({
             )}
 
             {selectedVariant && (
-              <p className="mt-4 text-xs font-medium text-stone-600" aria-live="polite">
+              <p className="mt-3 text-xs font-medium text-emerald-300" aria-live="polite">
                 {selectedVariant.stock > 0
-                  ? `${selectedVariant.stock} unidades disponibles en ${selectedVariant.store?.name || "la tienda seleccionada"}.`
+                  ? `${selectedVariant.stock} pares disponibles en ${selectedVariant.store?.name || "la tienda"}.`
                   : "Esta variante está agotada."}
               </p>
             )}
 
             {added && (
-              <p className="mt-3 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-900" role="status">
+              <p className="mt-3 flex items-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-500/15 p-3 text-xs font-semibold text-emerald-200" role="status">
                 <Check size={16} /> Añadido al carrito. Puedes seguir explorando aquí mismo.
               </p>
             )}
             {cartError && (
-              <p className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-800" role="alert">
+              <p className="mt-3 rounded-xl border border-rose-400/40 bg-rose-500/15 p-3 text-xs font-semibold text-rose-200" role="alert">
                 {cartError}
               </p>
             )}
 
-            <div className="mt-auto pt-6">
+            <div className="mt-auto pt-5">
               <Button
                 type="button"
                 onClick={handleAddToCart}
                 disabled={!selectedVariant || selectedVariant.stock <= 0 || !Number.isFinite(price) || price <= 0}
-                className="w-full rounded-2xl bg-stone-900 py-4 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-stone-700"
+                className="w-full rounded-2xl bg-gradient-to-r from-[#b6f23a] to-emerald-400 py-3.5 text-xs font-black uppercase tracking-wider text-slate-950 transition hover:brightness-105"
               >
                 <ShoppingBag size={16} className="mr-2" />
                 {selectedVariant?.stock ? "Añadir al carrito" : "Agotado en esta variante"}
               </Button>
-              {!isDemo && <Link href={"/products/" + product.id} onClick={onClose} className="mt-3 block text-center text-xs font-bold uppercase tracking-wide text-stone-600 underline underline-offset-4 hover:text-stone-950">
-                Ver ficha completa del producto
-              </Link>}
+              {!isDemo && (
+                <Link
+                  href={`/products/${product.id}`}
+                  onClick={onClose}
+                  className="mt-3 block text-center text-xs font-bold uppercase tracking-wide text-slate-300 underline underline-offset-4 hover:text-[#b6f23a]"
+                >
+                  Ver ficha completa del producto
+                </Link>
+              )}
             </div>
           </div>
         </div>

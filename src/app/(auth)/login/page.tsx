@@ -112,7 +112,7 @@ export default function LoginPage() {
       <section className="w-full max-w-[440px] bg-white rounded-[3rem] shadow-[0_20px_50px_rgba(0,0,0,0.1)] p-8 sm:p-10 border border-gray-100">
         <div className="text-center mb-8">
           <h1 className="text-3xl font-black italic uppercase tracking-tighter text-gray-900">
-            Orígenes <span className="text-blue-600">Kicks</span>
+            Orígenes <span className="text-emerald-500">Kicks</span>
           </h1>
           <p className="mt-2 text-xs font-bold uppercase tracking-widest text-gray-600">
             Acceso seguro · Equipo y administración

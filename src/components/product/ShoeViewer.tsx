@@ -45,7 +45,7 @@ export function ShoeViewer({ url, alt = 'Modelo 3D de calzado', environment = 'n
           Gira, Zoom y Arrastra 360°
         </div>
 
-        <button slot="ar-button" className="absolute bottom-6 right-6 bg-blue-600 text-white px-4 py-2 rounded-xl text-xs font-black uppercase shadow-lg hover:bg-blue-700 transition-colors flex items-center gap-2">
+        <button slot="ar-button" className="absolute bottom-6 right-6 bg-gradient-to-r from-emerald-400 to-teal-400 text-slate-950 px-4 py-2 rounded-xl text-xs font-black uppercase shadow-lg hover:from-emerald-300 hover:to-teal-300 transition-all flex items-center gap-2">
           <span>Ver en mi espacio (AR)</span>
         </button>
       </model-viewer>

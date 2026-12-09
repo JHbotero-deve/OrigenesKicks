@@ -55,7 +55,7 @@ export function ApproveOrderButton({
         type="button"
         onClick={handleApprove}
         disabled={disabled || loading || !isOnline}
-        className="w-full bg-black py-4 text-xs font-black uppercase italic text-white hover:bg-blue-600"
+        className="w-full bg-gradient-to-r from-emerald-400 to-teal-400 py-4 text-xs font-black uppercase italic text-slate-950 hover:from-emerald-300 hover:to-teal-300 shadow-[0_4px_16px_rgba(16,185,129,0.2)]"
       >
         {loading ? "Procesando..." : !isOnline ? "Sin conexión" : label}
       </Button>

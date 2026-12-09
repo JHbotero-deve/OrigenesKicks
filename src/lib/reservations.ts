@@ -6,8 +6,8 @@ export async function releaseExpiredReservationsSafe() {
   try {
     return await releaseExpiredReservationsInternal();
   } catch (error) {
-    console.error(
-      "[reservations] No se pudieron liberar reservas vencidas:",
+    console.warn(
+      "[reservations] No se pudieron liberar reservas vencidas (verificar conexión a la base de datos):",
       error instanceof Error ? error.message : error,
     );
     return null;

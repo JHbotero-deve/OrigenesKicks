@@ -17,22 +17,26 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="es" className="dark bg-[#0A0F1D]">
+    <html lang="es" className="dark bg-[#06090E]">
       <head>
         <link rel="manifest" href="/manifest.json" />
         <link rel="icon" type="image/svg+xml" href="/logo.svg" />
         <link rel="apple-touch-icon" href="/logo.svg" />
-        <meta name="theme-color" content="#0A0F1D" />
-        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+        <meta name="theme-color" content="#06090E" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-        <Script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js" strategy="afterInteractive" />
       </head>
-      <body className={`${inter.variable} ${space.variable} min-h-screen bg-[#0A0F1D] font-sans text-slate-100 antialiased`}>
+      <body className={`${inter.variable} ${space.variable} min-h-screen bg-[#06090E] font-sans text-slate-100 antialiased`}>
         <AuthProvider>
           {children}
           <OfflineManager />
         </AuthProvider>
+        <Script
+          type="module"
+          src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"
+          strategy="afterInteractive"
+        />
       </body>
     </html>
   );

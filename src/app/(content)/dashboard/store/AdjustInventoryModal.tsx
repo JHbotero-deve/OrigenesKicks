@@ -55,7 +55,7 @@ export default function AdjustInventoryModal({
 
   return (
     <div className='fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm'>
-      <div className='w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl'>
+      <div className='w-full max-w-md overflow-hidden rounded-2xl bg-white text-slate-900 shadow-2xl'>
         <div className='bg-gray-950 p-6 text-white'>
           <h3 className='text-2xl font-black uppercase'>Ajustar inventario</h3>
           <p className='mt-1 text-sm text-gray-300'>Registra daños, pérdidas o errores de conteo.</p>

@@ -68,9 +68,13 @@ export default async function ProductsAdminPage() {
   });
 
   return (
-    <main className="mx-auto max-w-5xl space-y-8 p-6">
+    <main className="mx-auto max-w-6xl space-y-6 p-4 sm:space-y-8 sm:p-6 lg:p-8">
       <ProductEditorPro stores={stores} canChooseStore={auth.dbUser.role === "OWNER"} />
-      <ProductOrderManager initialProducts={products} canReorder={canReorder} />
+      <ProductOrderManager
+        key={products.map((product) => product.id).join(",")}
+        initialProducts={products}
+        canReorder={canReorder}
+      />
     </main>
   );
 }

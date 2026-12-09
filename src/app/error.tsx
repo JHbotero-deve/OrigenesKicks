@@ -15,7 +15,7 @@ export default function RootError({
   }, [error]);
 
   return (
-    <main className="min-h-screen bg-[#0A0F1D] text-slate-100">
+    <main className="min-h-screen bg-[#06090E] text-slate-100">
       <ErrorState digest={error.digest} onRetry={reset} />
     </main>
   );

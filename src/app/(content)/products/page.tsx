@@ -1,4 +1,6 @@
 ﻿import { ProductList } from "@/features/products/ProductList";
+import { PromoBanner } from "@/features/products/PromoBanner";
+import { SpecialOffersSection } from "@/features/products/SpecialOffersSection";
 import { StoresShowcase } from "@/components/layout/StoresShowcase";
 import { PublicityStand } from "@/components/layout/PublicityStand";
 import prisma from "@/lib/db";
@@ -63,40 +65,50 @@ export default async function ProductsPage() {
     variantsByProduct.set(variant.productId, list);
   }
 
-  const isDemoCatalog = catalogLoaded && products.length === 0;
-  const allProducts: Product[] = isDemoCatalog ? getDemoProducts() : products.map((product) => ({
-    id: product.id,
-    name: product.name,
-    description: product.description ?? null,
-    basePrice: Number(product.basePrice ?? product.price ?? 0),
-    discountPrice: product.discountPrice == null ? null : Number(product.discountPrice),
-    isSpecial: Boolean(product.isSpecial),
-    salesCount: Number(product.salesCount ?? 0),
-    active: Boolean(product.active),
-    imageUrl: product.imageUrl ?? null,
-    model3dUrl: product.model3dUrl ?? null,
-    variants: variantsByProduct.get(product.id) ?? [],
-  }));
+  const isDemoCatalog = !catalogLoaded || products.length === 0;
+  const allProducts: Product[] = isDemoCatalog
+    ? getDemoProducts()
+    : products.map((product) => ({
+        id: product.id,
+        name: product.name,
+        description: product.description ?? null,
+        basePrice: Number(product.basePrice ?? product.price ?? 0),
+        discountPrice: product.discountPrice == null ? null : Number(product.discountPrice),
+        isSpecial: Boolean(product.isSpecial),
+        salesCount: Number(product.salesCount ?? 0),
+        active: Boolean(product.active),
+        imageUrl: product.imageUrl ?? null,
+        model3dUrl: product.model3dUrl ?? null,
+        variants: variantsByProduct.get(product.id) ?? [],
+      }));
+
+  const specialProducts = allProducts.filter((product) => product.isSpecial);
 
   return (
-    <div className="space-y-12 pb-16">
-      <div className="mx-auto max-w-[1600px] px-3 sm:px-4">
-        <div className="mb-8 flex flex-col gap-2 border-b border-slate-800/90 pb-5 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mx-auto max-w-[1600px] space-y-10 pb-14">
+      <PromoBanner featuredProducts={allProducts.slice(0, 3)} />
+
+      {specialProducts.length > 0 && (
+        <SpecialOffersSection specialProducts={specialProducts} />
+      )}
+
+      <section>
+        <div className="mb-6 flex flex-col gap-2 border-b border-slate-800/80 pb-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <span className="inline-block rounded-full border border-cyan-400/30 bg-cyan-500/10 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-cyan-300">
               Medellín · Vitrina directa
             </span>
-            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-white sm:text-4xl">
-              Orígenes Kicks
-            </h1>
+            <h2 className="mt-2 font-['Space_Grotesk'] text-2xl font-black uppercase tracking-tight text-white sm:text-3xl">
+              Catálogo completo
+            </h2>
           </div>
-          <p className="max-w-md text-xs font-medium text-slate-400 sm:text-sm">
+          <p className="max-w-md text-xs font-medium text-slate-300 sm:text-sm">
             Gira el calzado en 360°, elige color y talla y arma tu pedido en un solo lugar.
           </p>
         </div>
 
         {allProducts.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-slate-800 bg-[#0d121d]/90 py-16 text-center">
+          <div className="rounded-3xl border border-dashed border-slate-800 bg-[#0d1424]/90 py-16 text-center">
             <p className="text-sm font-semibold text-slate-400">
               Aún no hay productos activos en el catálogo.
             </p>
@@ -104,7 +116,7 @@ export default async function ProductsPage() {
         ) : (
           <ProductList products={allProducts} isDemo={isDemoCatalog} />
         )}
-      </div>
+      </section>
 
       <PublicityStand />
       <StoresShowcase stores={stores} />

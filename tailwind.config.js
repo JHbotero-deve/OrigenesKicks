@@ -10,10 +10,14 @@ const config = {
     extend: {
       colors: {
         dark: {
+          950: "#06090E",
           900: "#0A0F1D",
           800: "#111827",
           700: "#1F2937",
           600: "#374151",
+        },
+        emerald: {
+          neon: "#10B981",
         },
       },
       backgroundImage: {

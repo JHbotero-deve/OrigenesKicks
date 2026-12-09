@@ -1,54 +1,70 @@
 "use client";
 
-import React, { useState } from 'react';
-import { Product } from '@/types/product';
-import { ProductList } from './ProductList';
-import { Button } from '@/components/ui/Button';
-import { Sparkles, ChevronDown, ChevronUp } from 'lucide-react';
+import React, { useState } from "react";
+import { Product } from "@/types/product";
+import { ProductList } from "./ProductList";
+import { Button } from "@/components/ui/Button";
+import { Sparkles, ChevronDown, ChevronUp, Flame } from "lucide-react";
 
 interface SpecialOffersSectionProps {
   specialProducts: Product[];
 }
 
 export const SpecialOffersSection: React.FC<SpecialOffersSectionProps> = ({ specialProducts }) => {
-  const [showOffers, setShowOffers] = useState(false);
+  const [showOffers, setShowOffers] = useState(true);
 
   if (specialProducts.length === 0) return null;
 
   return (
-    <div className="mb-12 border-b pb-8">
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2">
-          <Sparkles className="w-5 h-5 text-red-600 animate-pulse" />
-          <h2 className="text-xl font-black italic uppercase">Zona de Descuentos Flash</h2>
+    <section className="rounded-[1.75rem] border border-[#b6f23a]/30 bg-gradient-to-br from-[#121f19] via-[#0e1525] to-[#11192d] p-4 shadow-xl sm:p-6">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#b6f23a]/20 text-[#b6f23a]">
+            <Flame size={18} />
+          </div>
+          <div>
+            <p className="text-[10px] font-black uppercase tracking-widest text-[#b6f23a]">
+              Drops con descuento
+            </p>
+            <h2 className="font-['Space_Grotesk'] text-lg font-black uppercase tracking-tight text-white sm:text-xl">
+              Zona de Ofertas Flash
+            </h2>
+          </div>
         </div>
 
         <Button
           variant="outline"
           size="sm"
           onClick={() => setShowOffers(!showOffers)}
-          className="text-[10px] uppercase font-bold tracking-widest"
+          className="rounded-xl border-slate-700 bg-[#090e1a] text-xs font-bold uppercase tracking-wider text-slate-200 hover:border-[#b6f23a] hover:bg-slate-800 hover:text-[#b6f23a]"
         >
           {showOffers ? (
-            <span className="flex items-center">Ocultar Ofertas <ChevronUp className="ml-1 w-3 h-3" /></span>
+            <span className="flex items-center">Ocultar ofertas <ChevronUp className="ml-1.5 h-4 w-4" /></span>
           ) : (
-            <span className="flex items-center">Abrir Precios Especiales <ChevronDown className="ml-1 w-3 h-3" /></span>
+            <span className="flex items-center">Ver ofertas <ChevronDown className="ml-1.5 h-4 w-4" /></span>
           )}
         </Button>
       </div>
 
       {showOffers ? (
-        <div className="animate-in fade-in zoom-in-95 duration-300">
-          <div className="mb-4 p-3 bg-red-50 border-l-4 border-red-600 text-red-800 text-xs font-bold uppercase tracking-widest">
-            🔥 Ofertas por tiempo limitado - Los precios vuelven a la normalidad al agotarse el stock
+        <div className="space-y-4">
+          <div className="flex items-center gap-2 rounded-xl border border-[#b6f23a]/30 bg-[#b6f23a]/10 px-4 py-2.5 text-xs font-bold text-[#b6f23a]">
+            <Sparkles size={15} className="shrink-0" />
+            <span>Precios especiales por unidades limitadas. Aprovecha mientras haya stock.</span>
           </div>
           <ProductList products={specialProducts} />
         </div>
       ) : (
-        <div className="bg-gray-100 p-8 rounded-xl text-center cursor-pointer hover:bg-gray-200 transition-colors" onClick={() => setShowOffers(true)}>
-          <p className="text-sm text-gray-500 font-medium uppercase tracking-[0.2em]">Haz clic para revelar precios exclusivos para gente de la casa</p>
-        </div>
+        <button
+          type="button"
+          onClick={() => setShowOffers(true)}
+          className="w-full rounded-2xl border border-dashed border-slate-700 bg-[#090e1a]/70 p-6 text-center transition hover:border-[#b6f23a]/60 hover:bg-[#090e1a]"
+        >
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-300">
+            Toca aquí para ver {specialProducts.length} referencia{specialProducts.length === 1 ? "" : "s"} en oferta especial
+          </p>
+        </button>
       )}
-    </div>
+    </section>
   );
 };

@@ -49,20 +49,20 @@ export default async function OrdersPage() {
   const pendingReservations = orders.filter((order) => order.status === "RECIBIDO").length;
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-black uppercase italic tracking-tighter sm:text-3xl">{isStaff ? "Pedidos y ventas" : "Mis compras y reservas"}</h1>
-          <p className="mt-1 text-xs text-gray-500">{isStaff ? "Cada reserva, venta y salida queda registrada." : "Consulta el estado de tus pedidos y reservas de 24 horas."}</p>
+          <h1 className="font-['Space_Grotesk'] text-2xl font-black uppercase tracking-tight text-white sm:text-3xl">{isStaff ? "Pedidos y ventas" : "Mis compras y reservas"}</h1>
+          <p className="mt-1 text-xs text-slate-400 sm:text-sm">{isStaff ? "Cada reserva, venta y salida queda registrada." : "Consulta el estado de tus pedidos y reservas de 24 horas."}</p>
         </div>
-        {canManageInventory && <Link href="/dashboard/inventory"><Button variant="outline" size="sm">Ver inventario</Button></Link>}
+        {canManageInventory && <Link href="/dashboard/inventory"><Button variant="outline" size="sm" className="border-slate-700 bg-[#0e1525] text-slate-100 hover:border-[#b6f23a] hover:bg-slate-800 hover:text-[#b6f23a]">Ver inventario</Button></Link>}
       </div>
 
       {isStaff && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="rounded-2xl bg-black p-5 text-white"><p className="text-[9px] font-black uppercase tracking-widest text-blue-500">Ventas registradas</p><p className="mt-1 text-2xl font-black italic">{"$"}{totalSales.toLocaleString("es-CO")}</p></div>
-          <div className="rounded-2xl border border-gray-200 bg-white p-5"><p className="text-[9px] font-black uppercase tracking-widest text-gray-400">Movimientos</p><p className="mt-1 text-2xl font-black italic">{orders.length}</p></div>
-          <div className="rounded-2xl border border-blue-200 bg-blue-50 p-5"><p className="text-[9px] font-black uppercase tracking-widest text-blue-600">Reservas activas</p><p className="mt-1 text-2xl font-black italic">{pendingReservations}</p></div>
+          <div className="rounded-2xl border border-slate-800 bg-[#0e1525] p-5 text-white"><p className="text-[10px] font-black uppercase tracking-widest text-[#b6f23a]">Ventas registradas</p><p className="mt-1 text-2xl font-black italic">{"$"}{totalSales.toLocaleString("es-CO")}</p></div>
+          <div className="rounded-2xl border border-slate-800 bg-[#0e1525] p-5 text-white"><p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Movimientos</p><p className="mt-1 text-2xl font-black italic">{orders.length}</p></div>
+          <div className="rounded-2xl border border-cyan-500/30 bg-cyan-500/10 p-5 text-white"><p className="text-[10px] font-black uppercase tracking-widest text-cyan-300">Reservas activas</p><p className="mt-1 text-2xl font-black italic">{pendingReservations}</p></div>
         </div>
       )}
 
@@ -73,34 +73,34 @@ export default async function OrdersPage() {
           const isWompiPending = order.paymentMethod === "WOMPI" && order.paymentStatus !== "APPROVED";
 
           return (
-            <article key={order.id} className="rounded-[1.8rem] border border-gray-100 bg-white p-4 shadow-sm sm:p-6">
+            <article key={order.id} className="rounded-[1.5rem] border border-slate-800 bg-[#0e1525] p-4 text-slate-100 shadow-lg sm:p-6">
               <div className="flex flex-col gap-5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className={"rounded-full px-3 py-1 text-[9px] font-black uppercase " + (order.status === "CONFIRMADO" ? "bg-green-600 text-white" : order.status === "CANCELADO" || order.status === "RECHAZADO" ? "bg-red-600 text-white" : "bg-blue-500 text-white")}>
+                  <span className={"rounded-full px-3 py-1 text-[10px] font-black uppercase " + (order.status === "CONFIRMADO" ? "bg-[#b6f23a] text-slate-950" : order.status === "CANCELADO" || order.status === "RECHAZADO" ? "bg-rose-500/20 text-rose-300 border border-rose-500/40" : "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40")}>
                     {isPending ? "RESERVADO · 24H" : order.status}
                   </span>
-                  <span className="font-mono text-[9px] font-bold text-gray-400">#{order.id.slice(0,8).toUpperCase()}</span>
-                  {order.store?.name && <span className="rounded-full border border-blue-100 bg-blue-50 px-2 py-1 text-[8px] font-black uppercase text-blue-700">{order.store.name}</span>}
+                  <span className="font-mono text-[10px] font-bold text-slate-400">#{order.id.slice(0,8).toUpperCase()}</span>
+                  {order.store?.name && <span className="rounded-full border border-slate-700 bg-slate-900 px-2.5 py-1 text-[10px] font-black uppercase text-slate-300">{order.store.name}</span>}
                 </div>
 
                 <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                  <div><p className="meta-label">Total</p><p className="text-lg font-black italic">{"$"}{Number(order.totalAmount).toLocaleString("es-CO")}</p></div>
-                  <div><p className="meta-label">Pago</p><p className="text-[10px] font-black uppercase text-gray-700">{order.paymentMethod?.replace(/_/g," ") || "Pendiente"}</p><p className="text-[9px] text-gray-400">{order.paymentStatus || "PENDING"}</p></div>
-                  <div><p className="meta-label">Fecha</p><p className="text-[10px] font-bold text-gray-700">{new Date(order.createdAt).toLocaleString("es-CO", { timeZone: "America/Bogota" })}</p></div>
-                  <div><p className="meta-label">Cliente</p><p className="truncate text-[10px] font-bold text-gray-700">{order.client.name || order.client.email}</p></div>
+                  <div><p className="meta-label">Total</p><p className="text-lg font-black text-[#b6f23a]">{"$"}{Number(order.totalAmount).toLocaleString("es-CO")}</p></div>
+                  <div><p className="meta-label">Pago</p><p className="text-[11px] font-black uppercase text-slate-200">{order.paymentMethod?.replace(/_/g," ") || "Pendiente"}</p><p className="text-[10px] text-slate-400">{order.paymentStatus || "PENDING"}</p></div>
+                  <div><p className="meta-label">Fecha</p><p className="text-[11px] font-bold text-slate-200">{new Date(order.createdAt).toLocaleString("es-CO", { timeZone: "America/Bogota" })}</p></div>
+                  <div><p className="meta-label">Cliente</p><p className="truncate text-[11px] font-bold text-slate-200">{order.customerName || order.client.name || order.customerEmail || order.client.email}</p></div>
                 </div>
 
-                <div className="space-y-2 border-t border-gray-100 pt-4">
-                  {order.items.map((item) => <div key={item.id} className="flex items-center gap-3 rounded-xl bg-gray-50 p-3">
-                    <div className="h-9 w-9 shrink-0 overflow-hidden rounded-lg bg-white">{item.variant.product.imageUrl && <PublicImage src={item.variant.product.imageUrl} alt={item.variant.product.name} width={36} height={36} className="h-full w-full object-cover" sizes="36px" />}</div>
-                    <div className="min-w-0 flex-1"><p className="truncate text-xs font-black uppercase">{item.variant.product.name}</p><p className="text-[9px] uppercase text-gray-500">Talla {item.variant.size || "-"} · {item.variant.color || "-"} · {item.quantity} unidad(es)</p></div>
+                <div className="space-y-2 border-t border-slate-800 pt-4">
+                  {order.items.map((item) => <div key={item.id} className="flex items-center gap-3 rounded-xl border border-slate-800 bg-[#090e1a] p-3">
+                    <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-white p-0.5">{item.variant.product.imageUrl && <PublicImage src={item.variant.product.imageUrl} alt={item.variant.product.name} width={40} height={40} className="h-full w-full object-contain" sizes="40px" />}</div>
+                    <div className="min-w-0 flex-1"><p className="truncate text-xs font-black uppercase text-white">{item.variant.product.name}</p><p className="text-[10px] uppercase text-slate-400">Talla {item.variant.size || "-"} · {item.variant.color || "-"} · {item.quantity} unidad(es)</p></div>
                   </div>)}
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   {!isStaff && isPending && storePhone && (
                     <a href={"https://wa.me/" + storePhone + "?text=" + encodeURIComponent("Hola. Confirmo mi pedido #" + order.id.slice(0,8).toUpperCase())} target="_blank" rel="noopener noreferrer">
-                      <Button className="w-full bg-green-600 py-4 text-xs font-black uppercase text-white hover:bg-green-700">Confirmar por WhatsApp</Button>
+                      <Button className="w-full bg-emerald-500 py-3.5 text-xs font-black uppercase text-slate-950 hover:bg-emerald-400">Confirmar por WhatsApp</Button>
                     </a>
                   )}
 
@@ -118,16 +118,16 @@ export default async function OrdersPage() {
                     )
                   )}
 
-                  {order.factura && <a href={"/api/invoice/" + order.factura.id} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center rounded-2xl border-2 border-gray-900 px-4 py-3 text-[10px] font-black uppercase italic">Ver recibo {order.factura.fullNumber}</a>}
+                  {order.factura && <a href={"/api/invoice/" + order.factura.id} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center rounded-2xl border border-slate-700 bg-[#090e1a] px-4 py-3 text-xs font-black uppercase text-slate-100 hover:border-[#b6f23a] hover:text-[#b6f23a]">Ver recibo {order.factura.fullNumber}</a>}
                 </div>
 
-                {isPending && order.expiresAt && <p className="text-[9px] font-bold uppercase tracking-wide text-blue-600">Reserva válida hasta {new Date(order.expiresAt).toLocaleString("es-CO", { timeZone: "America/Bogota" })}. Si vence sin pago/confirmación, el stock vuelve a estar disponible.</p>}
+                {isPending && order.expiresAt && <p className="text-[10px] font-bold uppercase tracking-wide text-cyan-300">Reserva válida hasta {new Date(order.expiresAt).toLocaleString("es-CO", { timeZone: "America/Bogota" })}. Si vence sin pago/confirmación, el stock vuelve a estar disponible.</p>}
               </div>
             </article>
           );
         })}
 
-        {orders.length === 0 && <div className="rounded-3xl border-2 border-dashed border-gray-200 py-20 text-center text-sm font-black uppercase italic text-gray-400">No hay pedidos registrados.</div>}
+        {orders.length === 0 && <div className="rounded-3xl border border-dashed border-slate-800 bg-[#0e1525] py-20 text-center text-sm font-black uppercase italic text-slate-400">No hay pedidos registrados.</div>}
       </div>
     </div>
   );

@@ -76,7 +76,7 @@ export default async function InventoryReportsPage() {
                     <td className='p-4 font-bold text-slate-100'>{item.product}</td>
                     <td className='p-4 font-bold'>{item.quantity}</td>
                     <td className='p-4'>
-                      <span className='px-2 py-1 rounded-md bg-gray-100 text-[10px] font-bold uppercase'>{item.type}</span>
+                      <span className='px-2 py-1 rounded-md bg-slate-800 text-slate-200 text-[10px] font-bold uppercase'>{item.type}</span>
                     </td>
                     <td className='p-4 text-slate-300 italic'>&quot;{item.reason}&quot;</td>
                   </tr>

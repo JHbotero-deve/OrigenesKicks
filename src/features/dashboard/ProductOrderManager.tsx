@@ -57,10 +57,12 @@ export function ProductOrderManager({ initialProducts, canReorder }: Props) {
   }
 
   return (
-    <section className="rounded-3xl border border-gray-200 bg-white p-5 shadow-lg sm:p-7">
+    <section className="rounded-[1.75rem] border border-slate-800 bg-[#0e1525] p-4 text-slate-100 shadow-xl sm:rounded-[2rem] sm:p-7">
       <div className="mb-5">
-        <h2 className="text-xl font-black uppercase italic tracking-tight">Orden de la vitrina</h2>
-        <p className="mt-1 text-sm text-gray-600" role={!canReorder ? "status" : undefined}>
+        <h2 className="font-['Space_Grotesk'] text-xl font-black uppercase tracking-tight text-white">
+          Orden de la vitrina
+        </h2>
+        <p className="mt-1 text-xs text-slate-400 sm:text-sm" role={!canReorder ? "status" : undefined}>
           {canReorder
             ? "Arrastra las tarjetas para cambiar el orden en que las ven tus clientes. En móvil, usa las flechas."
             : "El orden manual estará disponible cuando se aplique la migración pendiente de la base de datos."}
@@ -68,7 +70,7 @@ export function ProductOrderManager({ initialProducts, canReorder }: Props) {
       </div>
 
       {products.length === 0 ? (
-        <p className="rounded-xl bg-gray-50 p-4 text-sm text-gray-600">
+        <p className="rounded-xl border border-dashed border-slate-700 bg-[#090e1a] p-6 text-center text-sm text-slate-400">
           No hay productos activos para ordenar.
         </p>
       ) : (
@@ -96,28 +98,32 @@ export function ProductOrderManager({ initialProducts, canReorder }: Props) {
               onDragEnd={() => {
                 draggedIndex.current = null;
               }}
-              className="rounded-2xl border border-gray-200 bg-gray-50 p-3 shadow-sm transition-shadow hover:shadow-md"
+              className="rounded-2xl border border-slate-700/80 bg-[#090e1a] p-3.5 shadow-sm transition hover:border-[#b6f23a]/50"
             >
-              <div className="mb-3 flex items-center justify-between text-gray-600">
-                <GripVertical size={20} className="cursor-grab active:cursor-grabbing" aria-hidden="true" />
-                <span className="text-xs font-semibold">Posición {index + 1}</span>
+              <div className="mb-2.5 flex items-center justify-between text-slate-400">
+                <GripVertical size={18} className="cursor-grab active:cursor-grabbing" aria-hidden="true" />
+                <span className="rounded-full bg-slate-800 px-2.5 py-0.5 text-[11px] font-bold text-[#b6f23a]">
+                  Posición {index + 1}
+                </span>
               </div>
-              <PublicImage
-                src={product.imageUrl || "/placeholder-shoe.svg"}
-                alt={product.name}
-                width={480}
-                height={360}
-                className="mb-3 h-40 w-full rounded-xl bg-white object-contain p-2"
-                sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
-              />
-              <p className="truncate font-bold text-gray-900">{product.name}</p>
-              <p className="mb-3 text-sm text-gray-600">${product.price.toLocaleString("es-CO")}</p>
+              <div className="mb-3 flex h-40 w-full items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-slate-100 via-white to-emerald-50 p-2">
+                <PublicImage
+                  src={product.imageUrl || "/placeholder-shoe.svg"}
+                  alt={product.name}
+                  width={480}
+                  height={360}
+                  className="h-full w-full object-contain"
+                  sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
+                />
+              </div>
+              <p className="truncate text-sm font-bold text-white">{product.name}</p>
+              <p className="mb-3 text-sm font-black text-[#b6f23a]">${product.price.toLocaleString("es-CO")}</p>
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
                   disabled={!canReorder || saving || index === 0}
                   onClick={() => moveProduct(index, index - 1)}
-                  className="rounded-lg border border-gray-300 p-2 text-gray-700 hover:bg-white disabled:opacity-40"
+                  className="rounded-lg border border-slate-700 bg-slate-900 p-2 text-slate-200 transition hover:border-[#b6f23a] hover:text-[#b6f23a] disabled:opacity-35"
                   aria-label={`Mover ${product.name} arriba`}
                 >
                   <ArrowUp size={16} />
@@ -126,7 +132,7 @@ export function ProductOrderManager({ initialProducts, canReorder }: Props) {
                   type="button"
                   disabled={!canReorder || saving || index === products.length - 1}
                   onClick={() => moveProduct(index, index + 1)}
-                  className="rounded-lg border border-gray-300 p-2 text-gray-700 hover:bg-white disabled:opacity-40"
+                  className="rounded-lg border border-slate-700 bg-slate-900 p-2 text-slate-200 transition hover:border-[#b6f23a] hover:text-[#b6f23a] disabled:opacity-35"
                   aria-label={`Mover ${product.name} abajo`}
                 >
                   <ArrowDown size={16} />
@@ -137,7 +143,7 @@ export function ProductOrderManager({ initialProducts, canReorder }: Props) {
         </ol>
       )}
 
-      <p className="mt-4 min-h-5 text-sm" role="status" aria-live="polite">
+      <p className="mt-4 min-h-5 text-sm font-medium text-emerald-300" role="status" aria-live="polite">
         {saving ? "Guardando orden…" : message}
       </p>
     </section>

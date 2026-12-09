@@ -4,9 +4,10 @@ import React, { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { useCartStore } from "@/stores/useCartStore";
 import { Product3DViewer } from "@/components/products/Product3DViewer";
-import { ShoppingBag, ChevronLeft, MessageCircle, X } from "lucide-react";
+import { ShoppingBag, ChevronLeft, MessageCircle, X, Rotate3d, Eye, ShieldCheck, Truck } from "lucide-react";
 import Link from "next/link";
 import { PublicImage } from "@/components/ui/PublicImage";
+import { getProductModel3dUrl } from "@/lib/product-media";
 import { getColorHexForUi } from "@/lib/utils";
 
 interface ProductVariant {
@@ -39,6 +40,7 @@ interface Props {
 export const ProductDetailView: React.FC<Props> = ({ product }) => {
   const { addItem } = useCartStore();
   const [cartError, setCartError] = useState<string | null>(null);
+  const [added, setAdded] = useState(false);
   const variants = Array.isArray(product.variants) ? product.variants : [];
   const basePrice = Number(product.basePrice);
   const discountPrice = product.discountPrice == null ? null : Number(product.discountPrice);
@@ -49,15 +51,18 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
     discountPrice > 0 &&
     discountPrice < basePrice;
   const salePrice = hasValidDiscount && discountPrice !== null ? discountPrice : basePrice;
+  const discountPercent = hasValidDiscount && basePrice > 0 ? Math.round(((basePrice - salePrice) / basePrice) * 100) : 0;
 
   const initialVariant = variants.find((variant) => variant.stock > 0) ?? variants[0] ?? null;
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(initialVariant);
-  const [view3d, setView3d] = useState(false);
+  const model3dUrl = getProductModel3dUrl(product.model3dUrl);
+  const [view3d, setView3d] = useState(() => Boolean(model3dUrl));
   const [showSizeGuide, setShowSizeGuide] = useState(false);
   const availableColors = Array.from(new Set(variants.map((variant) => variant.color).filter(Boolean)));
   const selectedColorVariants = variants.filter((variant) => variant.color === selectedVariant?.color);
   const availableSizes = Array.from(new Set(selectedColorVariants.map((variant) => variant.size).filter(Boolean)));
   const selectedSizeVariants = selectedColorVariants.filter((variant) => variant.size === selectedVariant?.size);
+
   const handleWhatsApp = () => {
     const storePhone = selectedVariant?.store?.phone?.replace(/\D/g, "");
     if (!storePhone) return;
@@ -69,77 +74,103 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8">
-      <Link href="/products" className="inline-flex items-center gap-2 text-xs font-black uppercase italic text-gray-400 hover:text-black mb-8 transition-colors">
-        <ChevronLeft size={16} /> Volver a la Vitrina
+    <div className="mx-auto max-w-7xl px-1 py-4 sm:px-4 sm:py-6">
+      <Link
+        href="/products"
+        className="mb-5 inline-flex items-center gap-2 rounded-full border border-slate-700/80 bg-[#0e1525] px-4 py-2 text-xs font-extrabold uppercase tracking-wide text-slate-200 transition-colors hover:border-[#b6f23a] hover:text-[#b6f23a] sm:mb-7"
+      >
+        <ChevronLeft size={16} /> Volver a la vitrina
       </Link>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_0.8fr] gap-16">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.15fr_0.85fr] lg:gap-12">
         <div className="relative">
-          <div className="w-full rounded-[3rem] overflow-hidden bg-white shadow-sm border border-gray-100 transition-all duration-500">
-            {view3d ? (
+          <div className="relative w-full overflow-hidden rounded-[2rem] border border-cyan-400/25 bg-[radial-gradient(circle_at_50%_45%,_rgba(34,211,238,0.22),_rgba(16,185,129,0.12)_48%,_#070d1a_88%)] shadow-[0_24px_60px_rgba(0,0,0,0.6)]">
+            <div className="pointer-events-none absolute inset-x-10 bottom-5 h-10 rounded-full bg-cyan-400/15 blur-2xl" />
+            {hasValidDiscount && discountPercent > 0 && (
+              <span className="absolute left-4 top-4 z-20 rounded-full bg-[#b6f23a] px-3 py-1 text-xs font-black uppercase text-slate-950 shadow">
+                -{discountPercent}% OFF
+              </span>
+            )}
+
+            {view3d && model3dUrl ? (
               <Product3DViewer
-                modelUrl={product.model3dUrl}
+                modelUrl={model3dUrl}
                 posterUrl={product.imageUrl ?? undefined}
                 productName={product.name}
+                seamless
+                className="h-[340px] sm:h-[460px] lg:h-[580px]"
               />
             ) : (
-              <div className="h-[360px] sm:h-[500px] lg:h-[700px] flex items-center justify-center p-12">
+              <div className="relative h-[320px] w-full sm:h-[440px] lg:h-[580px]">
                 <PublicImage
                   src={product.imageUrl || "/placeholder-shoe.svg"}
                   alt={product.name}
                   width={1000}
                   height={1000}
-                  className="w-full h-full object-contain mix-blend-multiply drop-shadow-2xl"
-                  sizes="(max-width: 1024px) 100vw, 60vw"
+                  className="h-full w-full object-cover"
+                  sizes="(max-width: 1024px) 100vw, 55vw"
                 />
               </div>
             )}
 
-            {product.model3dUrl && (
+            {model3dUrl && (
               <button
                 type="button"
                 aria-label={view3d ? "Ver fotografía del producto" : "Activar visor 360 o 3D"}
                 onClick={() => setView3d(!view3d)}
-                className="absolute bottom-8 right-8 bg-black text-white px-8 py-4 rounded-2xl font-black uppercase italic text-[10px] tracking-widest shadow-2xl hover:bg-blue-600 transition-all z-20"
+                className="absolute right-4 top-4 z-20 inline-flex items-center gap-2 rounded-full border border-cyan-400/40 bg-slate-950/85 px-4 py-2 text-xs font-black uppercase tracking-wider text-cyan-300 shadow-xl backdrop-blur-md transition hover:bg-cyan-400 hover:text-slate-950 sm:right-5 sm:top-5"
               >
-                {view3d ? "Ver Foto Real" : "Activar Visor 360° / 3D"}
+                {view3d ? <Eye size={15} /> : <Rotate3d size={15} />}
+                {view3d ? "Ver foto" : "Vista 360° / 3D"}
               </button>
             )}
           </div>
         </div>
 
-        <div className="flex flex-col">
-          <div className="mb-12">
-            <span className="bg-blue-100 text-blue-800 text-[10px] font-black px-3 py-1 rounded-full uppercase italic mb-4 inline-block">
-              Fábrica Nacional
-            </span>
-            <h1 className="text-4xl sm:text-5xl md:text-6xl break-words font-black uppercase italic tracking-tighter text-gray-900 leading-none mb-4">
+        <div className="flex flex-col rounded-[2rem] border border-slate-800 bg-[#0e1525]/95 p-5 shadow-2xl sm:p-8">
+          <div className="mb-6">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full border border-[#b6f23a]/30 bg-[#b6f23a]/15 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#b6f23a]">
+                Fábrica Nacional
+              </span>
+              <span className="rounded-full border border-slate-700 bg-slate-900 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-300">
+                {product.gender ?? "UNISEX"} · {product.category ?? "Urbano"} · {product.usage ?? "Diario"}
+              </span>
+            </div>
+
+            <h1 className="mt-4 break-words font-['Space_Grotesk'] text-2xl font-black uppercase italic leading-tight tracking-tight text-white sm:text-4xl">
               {product.name}
             </h1>
-            <p className="text-sm font-bold text-blue-600 uppercase tracking-widest mb-6">
-              {product.gender ?? "UNISEX"} • {product.category ?? "General"} • {product.usage ?? "Diario"}
-            </p>
-            <p className="text-gray-500 font-medium italic leading-relaxed text-xl">
-              {product.description || "Diseñados para acompañar el ritmo del día a día."}
+
+            <p className="mt-3 text-sm leading-relaxed text-slate-300 sm:text-base">
+              {product.description || "Diseñados para acompañar el ritmo del día a día con comodidad y estilo."}
             </p>
           </div>
 
-          <div className="mb-12">
-            <div className="flex justify-between items-end mb-4">
-              <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Tallas Disponibles</p>
-              <button
-                type="button"
-                onClick={() => setShowSizeGuide(true)}
-                className="text-[9px] font-black text-blue-600 uppercase underline decoration-black hover:text-black transition-colors"
-              >
-                Guía de Hormas
-              </button>
+          <div className="mb-6 rounded-2xl border border-slate-800 bg-[#090e1a] p-4">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Precio directo</p>
+            <div className="mt-1 flex flex-wrap items-baseline gap-3">
+              <p className="font-['Space_Grotesk'] text-3xl font-black text-[#b6f23a] sm:text-4xl">
+                ${salePrice.toLocaleString("es-CO")}
+              </p>
+              {hasValidDiscount && (
+                <p className="text-base font-bold text-slate-400 line-through">
+                  ${basePrice.toLocaleString("es-CO")}
+                </p>
+              )}
+              <span className="ml-auto rounded-full bg-emerald-500/15 px-3 py-1 text-[10px] font-bold uppercase text-emerald-300">
+                {hasValidDiscount ? "En oferta" : "Precio de fábrica"}
+              </span>
             </div>
+          </div>
+
+          <div className="mb-6 space-y-5">
             {availableColors.length > 0 && (
-              <div className="mb-6">
-                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">Colores Disponibles</p>
-                <div className="flex flex-wrap gap-3">
+              <div>
+                <p className="mb-2.5 text-[11px] font-black uppercase tracking-widest text-slate-400">
+                  1. Color: <span className="text-white">{selectedVariant?.color}</span>
+                </p>
+                <div className="flex flex-wrap gap-2">
                   {availableColors.map((color) => {
                     const colorVariants = variants.filter((variant) => variant.color === color);
                     const variantForColor = colorVariants.find((variant) => variant.stock > 0) ?? colorVariants[0];
@@ -149,11 +180,19 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
                       <button
                         type="button"
                         key={color}
-                        onClick={() => variantForColor && setSelectedVariant(variantForColor)}
+                        onClick={() => {
+                          if (variantForColor) setSelectedVariant(variantForColor);
+                          setAdded(false);
+                          setCartError(null);
+                        }}
                         disabled={!hasStock}
-                        className={`inline-flex items-center gap-2 rounded-full border-2 px-3 py-2 text-[10px] font-black uppercase transition-all ${active ? "border-black bg-black text-white scale-105" : "border-gray-200 bg-white text-gray-700 hover:border-gray-400"}`}
+                        className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-bold uppercase transition disabled:opacity-35 ${
+                          active
+                            ? "border-[#b6f23a] bg-[#b6f23a]/15 text-white"
+                            : "border-slate-700 bg-[#090e1a] text-slate-300 hover:border-slate-500"
+                        }`}
                       >
-                        <span className="h-4 w-4 rounded-full border border-black/10 shadow-inner" style={{ backgroundColor: getColorHexForUi(color) }} />
+                        <span className="h-3.5 w-3.5 rounded-full border border-white/30" style={{ backgroundColor: getColorHexForUi(color) }} />
                         {color}
                       </button>
                     );
@@ -162,34 +201,55 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
               </div>
             )}
 
-            <div className="flex flex-wrap gap-3">
-              {availableSizes.map((size) => {
-                const sizeVariants = selectedColorVariants.filter((variant) => variant.size === size);
-                const hasStock = sizeVariants.some((variant) => variant.stock > 0);
-                const nextVariant = sizeVariants.find((variant) => variant.storeId === selectedVariant?.storeId && variant.stock > 0) ?? sizeVariants.find((variant) => variant.stock > 0) ?? sizeVariants[0];
-                return (
-                  <button
-                    type="button"
-                    key={size}
-                    onClick={() => nextVariant && setSelectedVariant(nextVariant)}
-                    disabled={!hasStock}
-                    aria-pressed={selectedVariant?.size === size}
-                    className={`w-16 h-16 rounded-2xl text-sm font-black transition-all border-2 flex flex-col items-center justify-center leading-none disabled:cursor-not-allowed disabled:opacity-40 ${
-                      selectedVariant?.size === size
-                        ? "border-black bg-black text-white shadow-lg scale-110"
-                        : "border-gray-100 text-gray-400 hover:border-gray-300 bg-white"
-                    }`}
-                  >
-                    <span className="text-lg">{size}</span>
-                    <span className="text-[7px] mt-1 opacity-60 uppercase">Nac</span>
-                  </button>
-                );
-              })}
+            <div>
+              <div className="mb-2.5 flex items-center justify-between">
+                <p className="text-[11px] font-black uppercase tracking-widest text-slate-400">2. Elige tu talla</p>
+                <button
+                  type="button"
+                  onClick={() => setShowSizeGuide(true)}
+                  className="text-xs font-bold text-[#b6f23a] underline underline-offset-4 hover:text-emerald-300"
+                >
+                  Guía de tallas
+                </button>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                {availableSizes.map((size) => {
+                  const sizeVariants = selectedColorVariants.filter((variant) => variant.size === size);
+                  const hasStock = sizeVariants.some((variant) => variant.stock > 0);
+                  const nextVariant =
+                    sizeVariants.find((variant) => variant.storeId === selectedVariant?.storeId && variant.stock > 0) ??
+                    sizeVariants.find((variant) => variant.stock > 0) ??
+                    sizeVariants[0];
+                  const active = selectedVariant?.size === size;
+                  return (
+                    <button
+                      type="button"
+                      key={size}
+                      onClick={() => {
+                        if (nextVariant) setSelectedVariant(nextVariant);
+                        setAdded(false);
+                        setCartError(null);
+                      }}
+                      disabled={!hasStock}
+                      aria-pressed={active}
+                      className={`flex h-12 min-w-[3.25rem] flex-col items-center justify-center rounded-xl border px-3 text-sm font-black transition disabled:cursor-not-allowed disabled:opacity-25 ${
+                        active
+                          ? "border-[#b6f23a] bg-[#b6f23a] text-slate-950 shadow-[0_0_16px_rgba(182,242,58,0.3)]"
+                          : "border-slate-700 bg-[#090e1a] text-slate-200 hover:border-emerald-400/60"
+                      }`}
+                    >
+                      <span>{size}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
+
             {selectedSizeVariants.length > 1 && (
-              <div className="mt-6">
-                <p className="mb-3 text-[10px] font-black uppercase tracking-widest text-gray-400">Elige la tienda</p>
-                <div className="flex flex-wrap gap-2">
+              <div>
+                <p className="mb-2 text-[11px] font-black uppercase tracking-widest text-slate-400">3. Elige sede</p>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {selectedSizeVariants.map((variant) => (
                     <button
                       type="button"
@@ -197,115 +257,119 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
                       disabled={variant.stock <= 0}
                       onClick={() => setSelectedVariant(variant)}
                       aria-pressed={selectedVariant?.id === variant.id}
-                      className={`rounded-xl border px-3 py-2 text-left text-[10px] font-bold disabled:cursor-not-allowed disabled:opacity-40 ${selectedVariant?.id === variant.id ? "border-black bg-black text-white" : "border-gray-200 bg-white text-gray-600"}`}
+                      className={`rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                        selectedVariant?.id === variant.id
+                          ? "border-[#b6f23a] bg-[#b6f23a]/15 text-white"
+                          : "border-slate-700 bg-[#090e1a] text-slate-300"
+                      }`}
                     >
                       <span className="block">{variant.store?.name || "Tienda"}</span>
-                      <span className="mt-1 block text-[9px] opacity-70">{variant.stock > 0 ? variant.stock + " disponibles" : "Agotado"}</span>
+                      <span className="mt-0.5 block text-[11px] text-slate-400">
+                        {variant.stock > 0 ? `${variant.stock} disponibles` : "Agotado"}
+                      </span>
                     </button>
                   ))}
                 </div>
               </div>
             )}
 
-            {!selectedVariant && (
-              <p className="mt-4 text-sm font-bold text-gray-500">Este producto no tiene tallas disponibles.</p>
-            )}
-
-            {selectedVariant && (
-              <div className="mt-6 p-4 rounded-2xl bg-gray-50 border border-gray-100 inline-flex items-center gap-3">
-                <p className="text-[11px] font-bold text-gray-600 uppercase leading-tight">
-                  Tienda <span className="text-black">{selectedVariant.store?.name || "—"}</span> | Color <span className="text-black">{selectedVariant.color}</span> |{" "}
-                  <span className="text-black">{selectedVariant.stock} pares disponibles.</span>
-                </p>
+            {selectedVariant ? (
+              <div className="rounded-xl border border-slate-800 bg-[#090e1a] px-3.5 py-2.5 text-xs text-slate-300">
+                Sede <strong className="text-white">{selectedVariant.store?.name || "Principal"}</strong> · Color{" "}
+                <strong className="text-white">{selectedVariant.color}</strong> ·{" "}
+                <strong className="text-[#b6f23a]">{selectedVariant.stock} pares disponibles</strong>
               </div>
+            ) : (
+              <p className="text-sm font-bold text-amber-300">Este producto no tiene tallas disponibles.</p>
             )}
           </div>
 
-          <div className="mt-auto pt-12 border-t border-gray-100">
-            <div className="flex justify-between items-end mb-10">
-              <div>
-                <p className="text-[10px] font-black text-gray-400 uppercase mb-1">Precio Directo de Fábrica</p>
-                {hasValidDiscount && (
-                  <p className="text-lg font-bold text-gray-400 line-through">
-                    ${basePrice.toLocaleString()}
-                  </p>
-                )}
-                <p className="text-3xl sm:text-4xl lg:text-5xl font-black italic text-gray-900">
-                  ${salePrice.toLocaleString()}
-                </p>
-              </div>
-              <div className="text-right">
-                <p className="text-[10px] font-bold text-green-600 uppercase bg-green-50 px-3 py-1 rounded-full border border-green-100">
-                  {hasValidDiscount ? "Precio en oferta" : "Precio competitivo"}
-                </p>
-              </div>
-            </div>
+          <div className="mt-auto space-y-3 border-t border-slate-800 pt-5">
+            {added && (
+              <p role="status" className="rounded-xl border border-emerald-400/40 bg-emerald-500/15 p-3 text-xs font-bold text-emerald-200">
+                ¡Par añadido al carrito! Puedes abrir el carrito arriba para confirmar tu pedido.
+              </p>
+            )}
+            {cartError && (
+              <p role="alert" className="rounded-xl border border-rose-400/40 bg-rose-500/15 p-3 text-xs font-bold text-rose-200">
+                {cartError}
+              </p>
+            )}
 
-            <div className="flex flex-col gap-4">
-              <Button
-                className="w-full py-5 sm:py-7 lg:py-10 bg-black text-white font-black italic uppercase text-xl rounded-[2.5rem] shadow-2xl hover:bg-blue-600 transition-all flex items-center justify-center gap-4"
-                onClick={() => {
-                  if (!selectedVariant || selectedVariant.stock <= 0 || !Number.isFinite(salePrice) || salePrice <= 0) return;
-                  const addedToCart = addItem({
-                    variantId: selectedVariant.id,
-                    storeId: selectedVariant.storeId,
-                    name: product.name,
-                    price: salePrice,
-                    quantity: 1,
-                    size: selectedVariant.size,
-                    color: selectedVariant.color,
-                    image: product.imageUrl ?? undefined,
-                  });
-                  setCartError(
-                    addedToCart
-                      ? null
-                      : "El carrito solo puede incluir productos de una tienda. Finaliza o vacía el pedido actual antes de elegir otra tienda.",
-                  );
-                }}
-                disabled={!selectedVariant || selectedVariant.stock <= 0 || !Number.isFinite(salePrice) || salePrice <= 0}
-              >
-                <ShoppingBag size={28} />
-                {selectedVariant?.stock ? "Añadir al Carrito" : "Agotado en esta talla"}
-              </Button>
-              {cartError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-bold text-red-700">{cartError}</p>}
+            <Button
+              className="w-full rounded-2xl bg-gradient-to-r from-[#b6f23a] to-emerald-400 py-4 text-sm font-black uppercase tracking-wider text-slate-950 shadow-[0_10px_28px_rgba(16,185,129,0.28)] transition hover:brightness-105 sm:py-5 sm:text-base"
+              onClick={() => {
+                if (!selectedVariant || selectedVariant.stock <= 0 || !Number.isFinite(salePrice) || salePrice <= 0) return;
+                const addedToCart = addItem({
+                  variantId: selectedVariant.id,
+                  storeId: selectedVariant.storeId,
+                  name: product.name,
+                  price: salePrice,
+                  quantity: 1,
+                  size: selectedVariant.size,
+                  color: selectedVariant.color,
+                  image: product.imageUrl ?? undefined,
+                });
+                if (!addedToCart) {
+                  setCartError("El carrito solo puede incluir productos de una tienda. Finaliza o vacía el pedido actual antes de elegir otra tienda.");
+                  return;
+                }
+                setCartError(null);
+                setAdded(true);
+              }}
+              disabled={!selectedVariant || selectedVariant.stock <= 0 || !Number.isFinite(salePrice) || salePrice <= 0}
+            >
+              <ShoppingBag size={20} className="mr-2" />
+              {selectedVariant?.stock ? "Añadir al carrito" : "Agotado en esta talla"}
+            </Button>
 
-              <Button
-                className="w-full py-6 bg-white text-black border-2 border-black font-black italic uppercase text-sm rounded-[2.5rem] hover:bg-gray-50 transition-all flex items-center justify-center gap-3"
-                onClick={handleWhatsApp}
-                disabled={!selectedVariant?.store?.phone}
-              >
-                <MessageCircle size={20} className="text-green-600" />
-                Consultar Disponibilidad por WhatsApp
-              </Button>
+            <Button
+              className="w-full rounded-2xl border border-slate-700 bg-[#090e1a] py-3.5 text-xs font-extrabold uppercase tracking-wider text-slate-100 hover:border-emerald-400/60 hover:bg-slate-800"
+              onClick={handleWhatsApp}
+              disabled={!selectedVariant?.store?.phone}
+            >
+              <MessageCircle size={18} className="mr-2 text-[#b6f23a]" />
+              Preguntar por WhatsApp
+            </Button>
+
+            <div className="grid grid-cols-2 gap-2 pt-2 text-[11px] text-slate-400">
+              <div className="flex items-center gap-2 rounded-xl bg-[#090e1a] px-3 py-2">
+                <Truck size={14} className="shrink-0 text-[#b6f23a]" />
+                <span>Contra-entrega</span>
+              </div>
+              <div className="flex items-center gap-2 rounded-xl bg-[#090e1a] px-3 py-2">
+                <ShieldCheck size={14} className="shrink-0 text-cyan-400" />
+                <span>Garantía directa</span>
+              </div>
             </div>
           </div>
         </div>
       </div>
 
       {showSizeGuide && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-300">
-          <div className="bg-white w-full max-w-md rounded-[3rem] p-8 relative shadow-2xl animate-in zoom-in-95 duration-300">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+          <div className="relative w-full max-w-md rounded-3xl border border-slate-700 bg-[#0e1525] p-6 text-slate-100 shadow-2xl sm:p-8">
             <button
               type="button"
               aria-label="Cerrar guía de tallas"
               onClick={() => setShowSizeGuide(false)}
-              className="absolute top-6 right-6 p-2 hover:bg-gray-100 rounded-full transition-colors"
+              className="absolute right-4 top-4 rounded-full p-2 text-slate-400 hover:bg-slate-800 hover:text-white"
             >
-              <X size={24} />
+              <X size={20} />
             </button>
 
-            <h2 className="text-2xl font-black uppercase italic mb-2">Guía de Tallas</h2>
-            <p className="text-gray-500 text-xs font-bold mb-6 uppercase tracking-widest">Mide tu pie en cm para asegurar el ajuste.</p>
+            <h2 className="font-['Space_Grotesk'] text-2xl font-black uppercase italic text-white">Guía de tallas</h2>
+            <p className="mt-1 text-xs font-medium text-slate-400">Mide tu pie en centímetros para asegurar el ajuste perfecto.</p>
 
-            <div className="overflow-hidden rounded-2xl border border-gray-100">
+            <div className="mt-5 overflow-hidden rounded-2xl border border-slate-800 bg-[#090e1a]">
               <table className="w-full text-left text-sm">
-                <thead className="bg-gray-50 text-gray-400 text-[10px] font-black uppercase italic">
+                <thead className="bg-slate-900 text-[10px] font-black uppercase text-slate-400">
                   <tr>
                     <th className="px-4 py-3">Centímetros</th>
-                    <th className="px-4 py-3">Talla</th>
+                    <th className="px-4 py-3">Talla COL</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100 text-gray-700 font-medium">
+                <tbody className="divide-y divide-slate-800 font-medium text-slate-200">
                   {[
                     { cm: "25.0 - 25.5", talla: "38" },
                     { cm: "25.6 - 26.0", talla: "39" },
@@ -315,19 +379,13 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
                     { cm: "27.6 - 28.0", talla: "43" },
                     { cm: "28.1 - 28.5", talla: "44" },
                   ].map((row) => (
-                    <tr key={row.talla} className="hover:bg-blue-50 transition-colors">
-                      <td className="px-4 py-3 font-bold">{row.cm} cm</td>
-                      <td className="px-4 py-3 font-black text-black">{row.talla}</td>
+                    <tr key={row.talla}>
+                      <td className="px-4 py-2.5 font-semibold">{row.cm} cm</td>
+                      <td className="px-4 py-2.5 font-black text-[#b6f23a]">{row.talla}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
-
-            <div className="mt-6 p-4 bg-blue-50 rounded-2xl border border-blue-100">
-              <p className="text-[10px] font-bold text-blue-800 leading-tight text-center italic">
-                Mide tu pie al final del día para obtener una referencia más consistente.
-              </p>
             </div>
           </div>
         </div>
@@ -335,4 +393,3 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
     </div>
   );
 };
-

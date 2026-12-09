@@ -97,7 +97,7 @@ export const ManualRemovalForm: React.FC<ManualRemovalFormProps> = ({
       aria-modal="true"
       aria-labelledby="manual-removal-title"
     >
-      <div className="w-full max-w-md rounded-xl border-t-4 border-red-600 bg-white p-6 shadow-2xl">
+      <div className="w-full max-w-md rounded-xl border-t-4 border-red-600 bg-white p-6 text-slate-900 shadow-2xl">
         <div className="mb-4 flex items-center gap-2 text-red-600">
           <AlertCircle className="h-6 w-6" />
           <h3 id="manual-removal-title" className="text-lg font-black uppercase italic">
