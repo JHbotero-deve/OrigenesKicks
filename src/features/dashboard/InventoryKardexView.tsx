@@ -92,19 +92,21 @@ export const InventoryKardexView = ({
     }))
   );
 
-  const fetchLogs = async () => {
-    setLoadingLogs(true);
-    const res = await getInventoryLogs(100);
-    if (res.success && res.logs) {
-      setLogs(res.logs);
-    }
-    setLoadingLogs(false);
-  };
-
   useEffect(() => {
-    if (activeTab === "kardex") {
-      fetchLogs();
-    }
+    if (activeTab !== "kardex") return;
+    let cancelled = false;
+
+    getInventoryLogs(100).then((res) => {
+      if (cancelled) return;
+      if (res.success && res.logs) {
+        setLogs(res.logs);
+      }
+      setLoadingLogs(false);
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, [activeTab]);
 
   // Filtrado de la lista de existencias
@@ -232,7 +234,7 @@ export const InventoryKardexView = ({
             <Boxes size={15} /> Existencias en Bodega
           </button>
           <button
-            onClick={() => setActiveTab("kardex")}
+            onClick={() => { setLoadingLogs(true); setActiveTab("kardex"); }}
             className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-black uppercase tracking-wider transition ${
               activeTab === "kardex"
                 ? "bg-[#b6f23a] text-slate-950 shadow-md"
