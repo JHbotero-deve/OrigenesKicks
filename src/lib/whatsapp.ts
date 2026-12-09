@@ -16,47 +16,51 @@ export function buildOrderWhatsAppMessage(params: {
   shippingAddress?: { address: string; city: string; phone: string };
   storePhone?: string;
 }) {
+  // El número destino SIEMPRE debe ser el WhatsApp oficial de la TIENDA, no el del cliente.
   const targetPhone =
-    params.storePhone ||
-    process.env.NEXT_PUBLIC_STORE_PHONE ||
-    params.shippingAddress?.phone ||
+    params.storePhone?.trim() ||
+    process.env.NEXT_PUBLIC_STORE_PHONE?.trim() ||
     "573001234567";
 
   const paymentLabels: Record<string, string> = {
-    WOMPI: "Wompi (Pago en línea)",
-    TRANSFERENCIA: "Transferencia (Nequi / Daviplata)",
-    CONTRA_ENTREGA_MEDELLIN: "Pago Contra-Entrega (Medellín)",
+    WOMPI: "Wompi (Pago seguro en línea)",
+    TRANSFERENCIA: "Transferencia directa (Nequi / Daviplata)",
+    CONTRA_ENTREGA_MEDELLIN: "Pago Contra-Entrega (Medellín y V. de Aburrá)",
     EFECTIVO: "Pago en Tienda Física",
   };
 
   const paymentText = paymentLabels[params.paymentMethod] || params.paymentMethod;
+  const verifiedCustomerPhone = params.shippingAddress?.phone || params.customerPhone || "No indicado";
 
   const itemsList = params.items
     .map(
       (item) =>
-        `• *${item.name}* (Talla: ${item.size || "N/A"}${item.color ? ` / ${item.color}` : ""}) x${item.quantity} ➔ $${item.price.toLocaleString("es-CO")}`
+        `  • *${item.name}* — Talla: *${item.size || "N/A"}* (${item.color || "Negro"}) x${item.quantity} ➔ *$${item.price.toLocaleString("es-CO")}*`
     )
     .join("\n");
 
-  const addressText = params.shippingAddress
-    ? `🚚 *Entrega:* ${params.shippingAddress.address}, ${params.shippingAddress.city} (Tel: ${params.shippingAddress.phone})`
-    : "📍 *Retiro:* Tienda física Orígenes Kicks";
+  const addressDetails = params.shippingAddress
+    ? `📍 *Dirección de Entrega:* ${params.shippingAddress.address}
+🏙️ *Ciudad:* ${params.shippingAddress.city}`
+    : "🏢 *Modalidad:* Retiro en tienda física Orígenes Kicks";
 
-  const message = `👋 ¡Hola Orígenes Kicks!
+  const message = `👋 *¡Hola Orígenes Kicks!*
 Acabo de realizar la siguiente reserva desde la tienda online:
 
-📌 *Código de Pedido:* ${params.trackingCode}
-👤 *Cliente:* ${params.customerName}
-📱 *Contacto:* ${params.customerPhone || params.shippingAddress?.phone || "No indicado"}
+📌 *Código de Pedido:* *${params.trackingCode}*
+👤 *Nombre Cliente:* ${params.customerName}
+📱 *Teléfono de Contacto (Verificación):* *${verifiedCustomerPhone}*
+
+${addressDetails}
+⏰ *Horario de Coordinación:* Entregas en 24h a 48h previa confirmación.
 
 👟 *Detalle del Pedido:*
 ${itemsList}
 
-💰 *Total a pagar:* $${params.totalAmount.toLocaleString("es-CO")}
-💳 *Método de Pago:* ${paymentText}
-${addressText}
+💰 *VALOR TOTAL DEL PEDIDO:* *$${params.totalAmount.toLocaleString("es-CO")} COP*
+💳 *Forma de Pago Seleccionada:* ${paymentText}
 
-Quedo atento a la confirmación de mi reserva. ¡Muchas gracias!`;
+Por favor confírmenme la reserva y la hora estimada de entrega. ¡Muchas gracias!`;
 
   return generateWhatsAppLink(targetPhone, message);
 }
