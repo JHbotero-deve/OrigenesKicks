@@ -5,6 +5,7 @@ import { ApproveOrderButton } from "@/components/dashboard/ApproveOrderButton";
 import { ShippingStatusController } from "@/components/dashboard/ShippingStatusController";
 import { PublicImage } from "@/components/ui/PublicImage";
 import Link from "next/link";
+import { buildOrderWhatsAppMessage } from "@/lib/whatsapp";
 
 export const dynamic = "force-dynamic";
 
@@ -71,6 +72,31 @@ export default async function OrdersPage() {
           const isPending = order.status === "RECIBIDO";
           const storePhone = order.store?.phone?.replace(/\D/g, "");
           const isWompiPending = order.paymentMethod === "WOMPI" && order.paymentStatus !== "APPROVED";
+          const envio = order.envio;
+          const shippingAddress = envio && envio.address && envio.city && envio.phone
+            ? {
+                address: envio.address,
+                city: envio.city,
+                phone: envio.phone,
+              } as { address: string; city: string; phone: string }
+            : undefined;
+
+          const whatsappLink = buildOrderWhatsAppMessage({
+            trackingCode: order.trackingCode || order.id.slice(0, 8).toUpperCase(),
+            customerName: order.customerName || order.client.name || "Cliente",
+            customerPhone: order.envio?.phone ? String(order.envio.phone) : undefined,
+            items: order.items.map((i) => ({
+              name: i.variant.product.name,
+              size: i.variant.size ?? undefined,
+              color: i.variant.color ?? undefined,
+              quantity: i.quantity,
+              price: Number(i.unitPrice),
+            })),
+            totalAmount: Number(order.totalAmount),
+            paymentMethod: order.paymentMethod || "TRANSFERENCIA",
+            shippingAddress,
+            storePhone: order.store?.phone ? String(order.store.phone) : undefined,
+          });
 
           return (
             <article key={order.id} className="rounded-[1.5rem] border border-slate-800 bg-[#0e1525] p-4 text-slate-100 shadow-lg sm:p-6">
@@ -99,8 +125,8 @@ export default async function OrdersPage() {
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   {!isStaff && isPending && storePhone && (
-                    <a href={"https://wa.me/" + storePhone + "?text=" + encodeURIComponent("Hola. Confirmo mi pedido #" + order.id.slice(0,8).toUpperCase())} target="_blank" rel="noopener noreferrer">
-                      <Button className="w-full bg-emerald-500 py-3.5 text-xs font-black uppercase text-slate-950 hover:bg-emerald-400">Confirmar por WhatsApp</Button>
+                    <a href={whatsappLink} target="_blank" rel="noopener noreferrer">
+                      <Button className="w-full bg-emerald-500 py-3.5 text-xs font-black uppercase text-slate-950 hover:bg-emerald-400">Enviar verificación de datos y pedido</Button>
                     </a>
                   )}
 

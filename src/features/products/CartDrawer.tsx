@@ -226,7 +226,7 @@ export const CartDrawer: React.FC = () => {
                         rel="noopener noreferrer"
                         className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-xs font-black uppercase text-white hover:bg-emerald-700 shadow-md"
                       >
-                        <MessageCircle size={16} /> Confirmar por WhatsApp
+                        <MessageCircle size={16} /> Enviar verificación y pedido
                       </a>
                     )}
                     <a

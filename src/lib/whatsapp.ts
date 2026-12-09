@@ -16,17 +16,16 @@ export function buildOrderWhatsAppMessage(params: {
   shippingAddress?: { address: string; city: string; phone: string };
   storePhone?: string;
 }) {
-  // El número destino SIEMPRE debe ser el WhatsApp oficial de la TIENDA.
   const targetPhone =
     params.storePhone?.trim() ||
     process.env.NEXT_PUBLIC_STORE_PHONE?.trim() ||
     "573001234567";
 
   const paymentLabels: Record<string, string> = {
-    WOMPI: "Wompi (Pago seguro en línea)",
-    TRANSFERENCIA: "Transferencia directa (Nequi / Daviplata)",
-    CONTRA_ENTREGA_MEDELLIN: "Pago Contra-Entrega (Medellín y V. de Aburrá)",
-    EFECTIVO: "Pago en Tienda Física",
+    WOMPI: "Wompi",
+    TRANSFERENCIA: "Transferencia",
+    CONTRA_ENTREGA_MEDELLIN: "Contra-entrega",
+    EFECTIVO: "En tienda",
   };
 
   const paymentText = paymentLabels[params.paymentMethod] || params.paymentMethod;
@@ -35,41 +34,23 @@ export function buildOrderWhatsAppMessage(params: {
   const itemsList = params.items
     .map(
       (item) =>
-        `👟 *${item.name}*\n   • Talla: *${item.size || "N/A"}* | Color: *${item.color || "Negro"}*\n   • Cantidad: *${item.quantity}* ➔ *$${item.price.toLocaleString("es-CO")} COP*`
+        `• ${item.name} (${item.size ? `T.${item.size}` : ""}${item.color ? `/${item.color}` : ""}) x${item.quantity} - $${item.price.toLocaleString("es-CO")}`
     )
-    .join("\n\n");
+    .join("\n");
 
-  const addressDetails = params.shippingAddress
-    ? `📍 *UBICACIÓN Y DIRECCIÓN DE ENTREGA:*
-• *Dirección y Barrio:* ${params.shippingAddress.address}
-• *Ciudad:* ${params.shippingAddress.city}
-• *Teléfono de Contacto:* *${verifiedCustomerPhone}*`
-    : "🏢 *MODALIDAD:* Retiro directo en tienda física Orígenes Kicks";
+  const addressText = params.shippingAddress
+    ? `📍 ${params.shippingAddress.address}, ${params.shippingAddress.city}`
+    : "📍 Retiro en tienda";
 
-  const message = `🔥 *NUEVO PEDIDO CONFIRMADO — ORÍGENES KICKS* 🔥
-───────────────────────────────
+  const message = `👟 *Pedido #${params.trackingCode}*
+👤 *Cliente:* ${params.customerName} (${verifiedCustomerPhone})
+${addressText}
 
-📌 *CÓDIGO DE RESERVA:* *${params.trackingCode}*
-👤 *Cliente:* ${params.customerName}
-📱 *Teléfono de Verificación:* *${verifiedCustomerPhone}*
-
-${addressDetails}
-
-⏰ *HORARIO DE ENTREGA:*
-• Coordinación inmediata de despacho (24h a 48h).
-
-───────────────────────────────
-🛒 *PRODUCTOS SELECCIONADOS:*
-
+*Kicks:*
 ${itemsList}
 
-───────────────────────────────
-💰 *MOMTO TOTAL:* *$${params.totalAmount.toLocaleString("es-CO")} COP*
-💳 *MÉTODO DE PAGO:* ${paymentText}
-⏳ *ESTADO:* Reserva activa por 24 horas.
-
-───────────────────────────────
-Quedo a la espera de la confirmación del envío. ¡Muchas gracias! 🙌`;
+💰 *Total:* $${params.totalAmount.toLocaleString("es-CO")} (${paymentText})
+¡Confirmo mis datos y pedido!`;
 
   return generateWhatsAppLink(targetPhone, message);
 }

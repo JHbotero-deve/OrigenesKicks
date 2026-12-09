@@ -23,7 +23,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     where: { id },
     include: {
       items: true,
-      pedido: { include: { store: true } },
+      pedido: { include: { store: true, envio: true } },
     },
   });
 
@@ -40,84 +40,115 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   }
 
   const store = factura.pedido.store;
+  const customerPhone = factura.pedido.envio?.phone || 'No especificado';
+
+  const paymentLabels: Record<string, string> = {
+    WOMPI: 'Wompi (Pago en Línea)',
+    TRANSFERENCIA: 'Transferencia (Nequi / Daviplata)',
+    CONTRA_ENTREGA_MEDELLIN: 'Pago Contra-Entrega',
+    EFECTIVO: 'Efectivo en Tienda',
+  };
+
+  const paymentText = paymentLabels[factura.paymentMethod] || factura.paymentMethod;
+
   const html = `
-    <html>
+    <!DOCTYPE html>
+    <html lang="es">
       <head>
         <meta charset="utf-8" />
-        <title>Factura ${escapeHtml(factura.fullNumber)}</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Recibo de Venta ${escapeHtml(factura.fullNumber)} - Orígenes Kicks</title>
         <style>
-          body { font-family: sans-serif; padding: 40px; color: #333; }
-          .header { display: flex; justify-content: space-between; border-bottom: 2px solid #000; padding-bottom: 20px; }
-          .title { font-size: 24px; font-weight: 900; font-style: italic; text-transform: uppercase; }
-          .info { margin-top: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
-          table { width: 100%; border-collapse: collapse; margin-top: 40px; }
-          th { background: #f4f4f4; text-align: left; padding: 10px; font-size: 12px; text-transform: uppercase; }
-          td { padding: 10px; border-bottom: 1px solid #eee; font-size: 13px; }
-          .total { margin-top: 20px; text-align: right; font-size: 18px; font-weight: bold; }
-          .footer { margin-top: 50px; font-size: 10px; color: #999; text-align: center; }
+          * { box-sizing: border-box; }
+          body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; padding: 30px; color: #1e293b; background: #f8fafc; }
+          .container { max-width: 800px; margin: 0 auto; background: #ffffff; padding: 40px; border-radius: 16px; border: 1px solid #e2e8f0; shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+          .header { display: flex; justify-content: space-between; border-bottom: 2px solid #0f172a; padding-bottom: 20px; align-items: flex-start; }
+          .brand { font-size: 24px; font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: -0.5px; color: #0f172a; }
+          .brand span { color: #10b981; }
+          .info-grid { margin-top: 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; background: #f8fafc; p-4; padding: 16px; border-radius: 12px; }
+          table { width: 100%; border-collapse: collapse; margin-top: 24px; }
+          th { background: #0f172a; color: #ffffff; text-align: left; padding: 12px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+          td { padding: 12px; border-bottom: 1px solid #e2e8f0; font-size: 13px; font-weight: 500; }
+          .total-box { margin-top: 24px; text-align: right; background: #0f172a; color: #ffffff; padding: 20px; border-radius: 12px; }
+          .total-amount { font-size: 26px; font-weight: 900; color: #10b981; margin-top: 6px; }
+          .print-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; max-width: 800px; margin-left: auto; margin-right: auto; }
+          .btn-print { background: #10b981; color: #0f172a; border: none; padding: 10px 20px; border-radius: 10px; font-weight: 900; text-transform: uppercase; font-size: 12px; cursor: pointer; }
+          .footer { margin-top: 40px; font-size: 11px; color: #64748b; text-align: center; border-top: 1px solid #e2e8f0; padding-top: 20px; }
+          @media print {
+            body { padding: 0; background: #fff; }
+            .container { border: none; padding: 0; shadow: none; }
+            .no-print { display: none !important; }
+          }
         </style>
       </head>
       <body>
-        <div class="header">
-          <div>
-            <div class="title">ORÍGENES KICKS</div>
-            <div style="font-size: 12px;">${escapeHtml(store?.name || 'Administración Central')}</div>
-            <div style="font-size: 10px;">${escapeHtml(store?.address || '')} - ${escapeHtml(store?.city || '')}</div>
-            <div style="font-size: 10px;">WhatsApp: ${escapeHtml(store?.phone || '')}</div>
-          </div>
-          <div style="text-align: right;">
-            <div style="font-weight: bold;">RECIBO OFICIAL DE VENTA</div>
-            <div style="font-size: 20px; color: #f97316;">${escapeHtml(factura.fullNumber)}</div>
-            <div style="font-size: 10px;">Fecha de compra: ${escapeHtml(new Date(factura.issueDate).toLocaleDateString('es-CO'))}</div>
-          </div>
+        <div class="print-bar no-print">
+          <span style="font-size: 12px; font-weight: bold; color: #64748b;">Comprobante Digital de Caja</span>
+          <button onclick="window.print()" class="btn-print">🖨️ Imprimir Recibo / Guardar PDF</button>
         </div>
 
-        <div class="info">
-          <div>
-            <div style="font-size: 10px; font-weight: bold; color: #aaa;">CLIENTE</div>
-            <div style="font-weight: bold;">${escapeHtml(factura.customerName)}</div>
-            <div style="font-size: 11px;">${escapeHtml(factura.customerEmail || '')}</div>
+        <div class="container">
+          <div class="header">
+            <div>
+              <div class="brand">ORÍGENES<span>KICKS</span></div>
+              <div style="font-size: 13px; font-weight: bold; margin-top: 4px;">${escapeHtml(store?.name || 'Sede Central Medellín')}</div>
+              <div style="font-size: 11px; color: #64748b; margin-top: 2px;">${escapeHtml(store?.address || 'Medellín, Antioquia')} — ${escapeHtml(store?.city || 'Medellín')}</div>
+              <div style="font-size: 11px; color: #64748b;">Contacto / WhatsApp: ${escapeHtml(store?.phone || '300 123 4567')}</div>
+            </div>
+            <div style="text-align: right;">
+              <div style="font-size: 10px; font-weight: 900; uppercase; tracking-wider; color: #64748b;">COMPROBANTE DE CAJA</div>
+              <div style="font-size: 22px; font-weight: 900; color: #10b981; font-family: monospace;">${escapeHtml(factura.fullNumber)}</div>
+              <div style="font-size: 11px; color: #64748b; margin-top: 4px;">Fecha: ${escapeHtml(new Date(factura.issueDate).toLocaleString('es-CO', { dateStyle: 'long', timeStyle: 'short' }))}</div>
+            </div>
           </div>
-          <div style="text-align: right;">
-            <div style="font-size: 10px; font-weight: bold; color: #aaa;">MÉTODO DE PAGO</div>
-            <div style="font-weight: bold;">${escapeHtml(factura.paymentMethod)}</div>
-          </div>
-        </div>
 
-        <table>
-          <thead>
-            <tr>
-              <th>Descripción</th>
-              <th>Talla</th>
-              <th>Cant.</th>
-              <th>P. Unitario</th>
-              <th>IVA</th>
-              <th>Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${factura.items.map(item => `
+          <div class="info-grid">
+            <div>
+              <div style="font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase;">DATOS DEL CLIENTE</div>
+              <div style="font-size: 14px; font-weight: 800; color: #0f172a; margin-top: 2px;">${escapeHtml(factura.customerName)}</div>
+              <div style="font-size: 12px; color: #475569;">${escapeHtml(factura.customerEmail || 'Sin correo registrado')}</div>
+              <div style="font-size: 12px; color: #475569;">Teléfono: <strong>${escapeHtml(customerPhone)}</strong></div>
+            </div>
+            <div style="text-align: right;">
+              <div style="font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase;">FORMA DE PAGO</div>
+              <div style="font-size: 13px; font-weight: 800; color: #0f172a; margin-top: 2px;">${escapeHtml(paymentText)}</div>
+              <div style="font-size: 11px; color: #10b981; font-weight: bold; margin-top: 4px;">Estado: VENTA CONFIRMADA</div>
+            </div>
+          </div>
+
+          <table>
+            <thead>
               <tr>
-                <td>${escapeHtml(item.productName)}</td>
-                <td>${escapeHtml(item.size || '-')}</td>
-                <td>${item.quantity}</td>
-                <td>$${Number(item.unitPrice).toLocaleString('es-CO')}</td>
-                <td>$${Number(item.taxAmount).toLocaleString('es-CO')}</td>
-                <td>$${Number(item.lineTotal).toLocaleString('es-CO')}</td>
+                <th>Producto / Referencia</th>
+                <th>Talla</th>
+                <th style="text-align: center;">Cant.</th>
+                <th style="text-align: right;">Precio Unit.</th>
+                <th style="text-align: right;">Subtotal</th>
               </tr>
-            `).join('')}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              ${factura.items.map(item => `
+                <tr>
+                  <td>${escapeHtml(item.productName)}</td>
+                  <td>${escapeHtml(item.size || 'Única')}</td>
+                  <td style="text-align: center;">${item.quantity}</td>
+                  <td style="text-align: right;">$${Number(item.unitPrice).toLocaleString('es-CO')}</td>
+                  <td style="text-align: right;">$${Number(item.lineTotal).toLocaleString('es-CO')}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
 
-        <div class="total">
-          <div style="font-size: 12px; font-weight: normal;">Precio sin IVA: $${Number(factura.subtotal).toLocaleString('es-CO')}</div>
-          <div style="font-size: 12px; font-weight: normal;">IVA: $${Number(factura.taxAmount).toLocaleString('es-CO')}</div>
-          <div style="margin-top: 10px; font-size: 20px;">TOTAL PAGADO: $${Number(factura.totalAmount).toLocaleString('es-CO')}</div>
-        </div>
+          <div class="total-box">
+            <div style="font-size: 11px; color: #94a3b8; text-transform: uppercase; font-weight: bold;">Subtotal: $${Number(factura.subtotal).toLocaleString('es-CO')} | IVA (19%): $${Number(factura.taxAmount).toLocaleString('es-CO')}</div>
+            <div style="font-size: 12px; font-weight: bold; text-transform: uppercase; margin-top: 4px;">TOTAL PAGADO</div>
+            <div class="total-amount">$${Number(factura.totalAmount).toLocaleString('es-CO')} COP</div>
+          </div>
 
-        <div class="footer">
-          <p>Este documento es un soporte de tu compra en Orígenes Kicks.</p>
-          <p>Gracias por apoyar la industria nacional y el talento del barrio.</p>
+          <div class="footer">
+            <p><strong>Orígenes Kicks</strong> — Calzado Urbano y Streetwear de Colombia.</p>
+            <p>Gracias por apoyar la industria nacional y el comercio local.</p>
+          </div>
         </div>
       </body>
     </html>
