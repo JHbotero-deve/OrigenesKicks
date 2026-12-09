@@ -2,8 +2,9 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Camera, Sparkles, Plus, Trash2, Box, Layers, AlertTriangle } from "lucide-react";
-import { createProduct } from "@/lib/actions/products";
+import { Camera, Sparkles, Plus, Trash2, Box, Layers, AlertTriangle, Zap, UploadCloud, CheckCircle2, Loader2 } from "lucide-react";
+import { createProduct, uploadProductImage } from "@/lib/actions/products";
+import { compressImageToWebP, type CompressionResult } from "@/lib/image-compression";
 import { Button } from "@/components/ui/Button";
 import { ProductCard } from "@/features/products/ProductCard";
 import type { Product } from "@/types/product";
@@ -27,6 +28,14 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
   const [variants, setVariants] = useState<VariantDraft[]>([{ size: "40", color: "Negro", stock: "5" }]);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
+
+  // Estados de subida y compresión WebP
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [compressionInfo, setCompressionInfo] = useState<{
+    originalSizeKb: number;
+    compressedSizeKb: number;
+    savings: number;
+  } | null>(null);
 
   useEffect(() => {
     return () => {
@@ -56,6 +65,22 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
     });
   };
 
+  const applyExpressPreset = () => {
+    if (!productName.trim()) setProductName("Tenis Orígenes Barrio 01");
+    if (!basePrice) setBasePrice("249900");
+    if (!sku) setSku(`OK-EXPRESS-${Date.now().toString().slice(-4)}`);
+    if (!description.trim()) {
+      setDescription("Tenis urbanos de alta calidad con suela antideslizante y excelente comodidad para uso diario.");
+    }
+    const color = variants[0]?.color || "Negro";
+    const runVariants: VariantDraft[] = COMMON_RUN.map((size) => ({
+      size,
+      color,
+      stock: "5",
+    }));
+    setVariants(runVariants);
+  };
+
   const resetForm = () => {
     setProductName("");
     setDescription("");
@@ -66,14 +91,56 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
     setModel3dUrl("");
     if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
     setLocalObjectUrl("");
+    setCompressionInfo(null);
     setVariants([{ size: "40", color: "Negro", stock: "5" }]);
   };
 
-  const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
-    setLocalObjectUrl(URL.createObjectURL(file));
+
+    setUploadingImage(true);
+    setMessage(null);
+
+    try {
+      // 1. Compresión instantánea en el navegador a formato WebP ligero
+      const result: CompressionResult = await compressImageToWebP(file, 1200, 0.82);
+
+      if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
+      setLocalObjectUrl(result.previewUrl);
+      setCompressionInfo({
+        originalSizeKb: result.originalSizeKb,
+        compressedSizeKb: result.compressedSizeKb,
+        savings: result.savingsPercentage,
+      });
+
+      // 2. Subida automática mediante Server Action
+      const formData = new FormData();
+      formData.append("file", result.compressedFile);
+
+      const uploadResult = await uploadProductImage(formData);
+
+      if (uploadResult.success && uploadResult.url) {
+        setImageUrl(uploadResult.url);
+        setMessage({
+          text: `⚡ Foto procesada y subida a la nube correctamente (-${result.savingsPercentage}% de peso).`,
+          ok: true,
+        });
+      } else {
+        setMessage({
+          text: uploadResult.error || "La imagen se muestra en vista previa local. (Si no tienes Supabase Storage configurado, puedes usar una URL pública).",
+          ok: false,
+        });
+      }
+    } catch (err) {
+      console.error("[handleImageChange] Error:", err);
+      setMessage({
+        text: "Error comprimiendo o procesando la imagen.",
+        ok: false,
+      });
+    } finally {
+      setUploadingImage(false);
+    }
   };
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -121,7 +188,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
       });
 
       if (!result.success) throw new Error(result.error || "No se pudo crear el producto.");
-      setMessage({ text: "Producto creado y publicado en la vitrina correctamente.", ok: true });
+      setMessage({ text: "🚀 Producto creado y publicado en la vitrina correctamente.", ok: true });
       resetForm();
       router.refresh();
     } catch (error) {
@@ -175,16 +242,25 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="grid grid-cols-1 gap-6 rounded-[1.75rem] border border-slate-800 bg-[#0e1525] p-4 shadow-2xl sm:rounded-[2rem] sm:p-7 xl:grid-cols-[1.15fr_0.85fr] xl:gap-10">
         <div className="space-y-5">
-          <div>
-            <span className="inline-block rounded-full border border-[#b6f23a]/30 bg-[#b6f23a]/15 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#b6f23a]">
-              Creador de tarjetas
-            </span>
-            <h2 className="mt-2 font-['Space_Grotesk'] text-2xl font-black uppercase tracking-tight text-white">
-              Nuevo lanzamiento
-            </h2>
-            <p className="mt-1 text-xs text-slate-400 sm:text-sm">
-              Configura la tarjeta tal como la verán los clientes: foto, precios, variantes y vista 360°.
-            </p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span className="inline-block rounded-full border border-[#b6f23a]/30 bg-[#b6f23a]/15 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#b6f23a]">
+                Creador Express & Publicación Rápida
+              </span>
+              <h2 className="mt-2 font-['Space_Grotesk'] text-2xl font-black uppercase tracking-tight text-white">
+                Nuevo lanzamiento
+              </h2>
+              <p className="mt-1 text-xs text-slate-400 sm:text-sm">
+                Carga instantánea de productos con compresión WebP automática para subir directo desde el móvil.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={applyExpressPreset}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-xs font-black uppercase tracking-wider text-amber-300 transition hover:bg-amber-400/20"
+            >
+              <Zap size={14} className="fill-amber-400 text-amber-400" /> Plantilla Express
+            </button>
           </div>
 
           {canChooseStore && (
@@ -269,16 +345,61 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
               />
             </label>
             <label className="block">
-              <span className="field-label">URL pública de la imagen</span>
+              <span className="field-label">URL de la imagen (Auto-llenado)</span>
               <input
                 type="url"
                 value={imageUrl}
                 onChange={(e) => setImageUrl(e.target.value)}
                 maxLength={1000}
                 className="field-input"
-                placeholder="https://..."
+                placeholder="Se llena al tomar/subir foto..."
               />
             </label>
+          </div>
+
+          {/* Área de Carga / Foto desde Móvil con Compresión WebP Automática */}
+          <div className="space-y-2">
+            <span className="field-label mb-0 flex items-center gap-2">
+              <Camera size={14} className="text-[#b6f23a]" /> Foto del producto (Cámara o Galería)
+            </span>
+            <div className="relative cursor-pointer rounded-2xl border-2 border-dashed border-[#b6f23a]/40 bg-[#090e1a] p-4 text-center transition hover:border-[#b6f23a]">
+              <input
+                type="file"
+                className="absolute inset-0 z-10 cursor-pointer opacity-0"
+                accept="image/*"
+                onChange={handleImageChange}
+                disabled={uploadingImage}
+              />
+              <div className="flex flex-col items-center justify-center space-y-2">
+                {uploadingImage ? (
+                  <>
+                    <Loader2 className="animate-spin text-[#b6f23a]" size={28} />
+                    <p className="text-xs font-bold text-[#b6f23a]">Comprimiendo imagen a WebP y subiendo a la nube...</p>
+                  </>
+                ) : (
+                  <>
+                    <UploadCloud className="text-[#b6f23a]" size={26} />
+                    <div>
+                      <p className="text-xs font-black uppercase text-slate-100">
+                        Tomar foto con el celular o seleccionar archivo
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-slate-400">
+                        Optimizador WebP integrado: reduce imágenes pesadas (5MB+) a ~150KB automáticamente.
+                      </p>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+
+            {compressionInfo && (
+              <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-2.5 text-xs text-emerald-300">
+                <CheckCircle2 size={16} className="shrink-0 text-emerald-400" />
+                <span>
+                  <strong>Foto optimizada:</strong> De {compressionInfo.originalSizeKb} KB a <strong>{compressionInfo.compressedSizeKb} KB</strong> (Ahorro del {compressionInfo.savings}%).
+                </span>
+              </div>
+            )}
           </div>
 
           <label className="block">
@@ -297,13 +418,6 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
               Pega una URL HTTPS pública (.mp4, .webm, .glb o .gltf) para activar el botón 360° / 3D en la tarjeta.
             </span>
           </label>
-
-          <div className="relative cursor-pointer rounded-2xl border-2 border-dashed border-slate-700 bg-[#090e1a] p-4 text-center transition hover:border-[#b6f23a]/60">
-            <input type="file" className="absolute inset-0 cursor-pointer opacity-0" accept="image/*" onChange={handleImageChange} />
-            <Camera className="mx-auto mb-1.5 text-[#b6f23a]" size={22} />
-            <p className="text-xs font-black uppercase text-slate-200">Probar foto local en la vista previa</p>
-            <p className="mt-0.5 text-[11px] text-slate-400">Recuerda pegar arriba la URL pública de Supabase/CDN para publicarla.</p>
-          </div>
 
           <div>
             <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
@@ -408,7 +522,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
               previewMode
               localPreviewNote={
                 usingLocalPreviewOnly
-                  ? "Vista previa con foto local. Pega la URL pública arriba para publicarla."
+                  ? "Vista previa con foto local comprimida."
                   : undefined
               }
             />
@@ -435,10 +549,10 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
 
       <Button
         type="submit"
-        disabled={loading || !storeId || stores.length === 0}
+        disabled={loading || uploadingImage || !storeId || stores.length === 0}
         className="w-full rounded-2xl bg-gradient-to-r from-[#b6f23a] to-emerald-400 py-4 text-sm font-black uppercase tracking-wider text-slate-950 shadow-[0_8px_28px_rgba(16,185,129,0.25)] transition hover:brightness-105 disabled:opacity-40"
       >
-        {loading ? "Publicando tarjeta..." : "Crear y publicar producto"}
+        {loading ? "Publicando producto..." : "⚡ Crear y publicar en tiempo real"}
       </Button>
     </form>
   );

@@ -5,6 +5,7 @@ import { z } from "zod";
 import prisma from "@/lib/db";
 import { requireRole, ROLES_MANAGE_CATALOG } from "@/lib/auth-guard";
 import { isMissingDatabaseColumn } from "@/lib/prisma-errors";
+import { createAdminClient } from "@/lib/supabase-admin";
 
 const ProductSchema = z.object({
   name: z.string().trim().min(2).max(120),
@@ -163,3 +164,53 @@ export async function reorderProducts(productIds: unknown) {
     return { success: false, error: "No se pudo guardar el orden. Inténtalo de nuevo." };
   }
 }
+
+export async function uploadProductImage(formData: FormData) {
+  const auth = await requireRole(ROLES_MANAGE_CATALOG);
+  if (!auth.ok) return { success: false, error: "No tienes permisos para subir imágenes de catálogo." };
+
+  const file = formData.get("file") as File | null;
+  if (!file || file.size === 0) {
+    return { success: false, error: "No se proporcionó ningún archivo de imagen válido." };
+  }
+
+  try {
+    const supabase = createAdminClient();
+    const bucketName = "product-images";
+
+    // Intentar verificar o crear el bucket
+    const { data: buckets } = await supabase.storage.listBuckets();
+    if (!buckets?.some((b) => b.name === bucketName)) {
+      await supabase.storage.createBucket(bucketName, { public: true }).catch((err) => {
+        console.warn("Advertencia creando bucket Supabase:", err);
+      });
+    }
+
+    const fileExt = file.name.split(".").pop() || "webp";
+    const fileName = `products/${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${fileExt}`;
+    const arrayBuffer = await file.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+
+    const { error: uploadError } = await supabase.storage
+      .from(bucketName)
+      .upload(fileName, buffer, {
+        contentType: file.type || "image/webp",
+        upsert: true,
+      });
+
+    if (uploadError) {
+      console.error("[uploadProductImage] Error en Supabase Storage:", uploadError);
+      return { success: false, error: `Error subiendo a Supabase Storage: ${uploadError.message}` };
+    }
+
+    const { data: publicUrlData } = supabase.storage.from(bucketName).getPublicUrl(fileName);
+    return { success: true, url: publicUrlData.publicUrl };
+  } catch (error) {
+    console.error("[uploadProductImage] Excepción:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Error inesperado al subir la imagen.",
+    };
+  }
+}
+

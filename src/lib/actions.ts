@@ -7,6 +7,7 @@ import { sendOrderEmail } from "./mail";
 import { confirmOrderAsSale } from "./order-confirmation";
 import { releaseExpiredReservationsInternal } from "./reservations";
 import { initiateWompiCheckout } from "./payments";
+import { buildOrderWhatsAppMessage } from "./whatsapp";
 import crypto from "node:crypto";
 
 const MAX_SHIPPING_FIELD_LENGTH = 200;
@@ -25,7 +26,14 @@ export async function createOrder(data: {
   totalAmount: number;
   shippingAddress?: { address: string; city: string; phone: string };
   notes?: string;
-}): Promise<{ success: boolean; pedidoId?: string; trackingCode?: string; checkoutUrl?: string; error?: string }> {
+}): Promise<{
+  success: boolean;
+  pedidoId?: string;
+  trackingCode?: string;
+  checkoutUrl?: string;
+  whatsappLink?: string;
+  error?: string;
+}> {
   try {
     const auth = await requireAuthenticatedUser();
     const dbUser = auth.ok ? auth.dbUser : null;
@@ -271,6 +279,8 @@ export async function createOrder(data: {
       checkoutUrl = payment.checkoutUrl;
     }
 
+    let whatsappLink: string | undefined;
+
     if (result.success && result.pedidoId) {
       const emailItems = await prisma.pedidoItem.findMany({
         where: { pedidoId: result.pedidoId },
@@ -279,7 +289,24 @@ export async function createOrder(data: {
 
       const createdOrder = await prisma.pedido.findUnique({
         where: { id: result.pedidoId },
-        select: { totalAmount: true, customerEmail: true },
+        select: { totalAmount: true, customerEmail: true, store: { select: { phone: true } } },
+      });
+
+      whatsappLink = buildOrderWhatsAppMessage({
+        trackingCode: result.trackingCode ?? "",
+        customerName: guestName || dbUser?.name || "Cliente Orígenes",
+        customerPhone: data.shippingAddress?.phone,
+        items: emailItems.map((item) => ({
+          name: item.variant.product.name,
+          size: item.variant.size,
+          color: item.variant.color,
+          quantity: item.quantity,
+          price: Number(item.unitPrice),
+        })),
+        totalAmount: Number(createdOrder?.totalAmount ?? 0),
+        paymentMethod: data.paymentMethod,
+        shippingAddress: data.shippingAddress,
+        storePhone: createdOrder?.store?.phone || undefined,
       });
 
       const mailTarget = createdOrder?.customerEmail || dbUser?.email;
@@ -306,7 +333,7 @@ export async function createOrder(data: {
     revalidatePath("/products");
     revalidatePath("/dashboard/orders");
     revalidatePath("/dashboard/inventory");
-    return { ...result, ...(checkoutUrl ? { checkoutUrl } : {}) };
+    return { ...result, whatsappLink, ...(checkoutUrl ? { checkoutUrl } : {}) };
   } catch (error) {
     return { success: false, error: publicActionError(error, "No se pudo crear el pedido") };
   }

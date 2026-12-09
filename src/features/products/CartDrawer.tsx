@@ -1,10 +1,11 @@
 ﻿"use client";
 import React from "react";
+import Link from "next/link";
 import { useCartStore } from "@/stores/useCartStore";
 import { Button } from "@/components/ui/Button";
 import { createOrder } from "@/lib/actions";
 import { useAuth } from "@/contexts/AuthContext";
-import { ShoppingBag, Trash2, X, CheckCircle2, ShieldCheck, MapPin, CreditCard, Truck } from "lucide-react";
+import { ShoppingBag, Trash2, X, CheckCircle2, ShieldCheck, MapPin, CreditCard, Truck, ArrowRight, MessageCircle } from "lucide-react";
 import { PublicImage } from "@/components/ui/PublicImage";
 
 export const CartDrawer: React.FC = () => {
@@ -22,6 +23,7 @@ export const CartDrawer: React.FC = () => {
   const [customerName, setCustomerName] = React.useState("");
   const [customerEmail, setCustomerEmail] = React.useState("");
   const [lastTrackingCode, setLastTrackingCode] = React.useState("");
+  const [lastWhatsAppLink, setLastWhatsAppLink] = React.useState("");
   const [error, setError] = React.useState("");
   const [success, setSuccess] = React.useState("");
 
@@ -78,6 +80,8 @@ export const CartDrawer: React.FC = () => {
 
       if (res.success) {
         setLastTrackingCode(res.trackingCode ?? "");
+        setLastWhatsAppLink(res.whatsappLink ?? "");
+
         if (paymentMethod === "WOMPI") {
           if (!res.checkoutUrl) {
             setError("El pedido no devolvió una dirección válida para el pago. Contacta a soporte antes de volver a intentarlo.");
@@ -88,7 +92,7 @@ export const CartDrawer: React.FC = () => {
           window.location.assign(res.checkoutUrl);
           return;
         }
-        setSuccess("Pedido " + (res.trackingCode ?? "") + " creado correctamente. Guarda este código para consultar el estado en Rastrear.");
+        setSuccess("Pedido " + (res.trackingCode ?? "") + " creado correctamente. Tu reserva por 24h está activa.");
         clearCart();
         resetCheckout();
       } else {
@@ -122,31 +126,69 @@ export const CartDrawer: React.FC = () => {
       {isOpen && (
         <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label="Carrito y checkout">
           <button type="button" className="absolute inset-0 bg-black/70 backdrop-blur-xs" aria-label="Cerrar carrito" onClick={() => setIsOpen(false)} />
+
           <aside className="relative flex h-dvh w-full max-w-lg flex-col overflow-hidden bg-white text-slate-900 shadow-2xl">
-            <header className="flex shrink-0 items-center justify-between border-b border-slate-200 px-4 py-4 sm:px-6">
-              <div>
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-600">Orígenes Kicks</p>
-                <h2 className="text-lg font-black uppercase italic tracking-tight text-slate-950 sm:text-xl">Carrito y compra</h2>
+            {/* Header Profesional con botón de cierre claro */}
+            <header className="flex shrink-0 items-center justify-between border-b border-slate-200 bg-slate-950 px-4 py-4 text-white sm:px-6">
+              <div className="flex items-center gap-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#b6f23a] text-slate-950 font-black">
+                  <ShoppingBag size={20} />
+                </div>
+                <div>
+                  <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#b6f23a]">Orígenes Kicks</p>
+                  <h2 className="text-base font-black uppercase italic tracking-tight text-white sm:text-lg">
+                    Carrito de Compras
+                  </h2>
+                </div>
               </div>
-              <button type="button" onClick={() => setIsOpen(false)} className="rounded-full p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-950" aria-label="Cerrar carrito">
-                <X size={20} />
+
+              {/* Botón Salir / Cerrar bien claro */}
+              <button
+                type="button"
+                onClick={() => setIsOpen(false)}
+                className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-200 hover:bg-slate-700 hover:text-white"
+                aria-label="Cerrar ventana de carrito"
+              >
+                <X size={16} />
+                <span>Salir</span>
               </button>
             </header>
 
+            {/* Cuerpo desplegable */}
             <div className="flex-1 overflow-y-auto">
               <section className="border-b border-slate-200 px-4 py-4 sm:px-6 sm:py-5">
-                <div className="mb-4 flex items-center justify-between">
+                <div className="mb-3 flex items-center justify-between">
                   <div>
-                    <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">Resumen</p>
+                    <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">Resumen de Selección</p>
                     <p className="text-sm font-bold text-slate-900">{totalCount} producto{totalCount === 1 ? "" : "s"}</p>
                   </div>
                   <span className="text-lg font-black text-slate-950">${totalPrice.toLocaleString("es-CO")}</span>
                 </div>
+
                 <div className="space-y-3">
                   {items.length === 0 ? (
-                    <p className="rounded-2xl bg-slate-50 px-4 py-8 text-center text-sm font-medium text-slate-500">
-                      El carrito está vacío. Elige un par que te guste para empezar.
-                    </p>
+                    <div className="rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 p-6 text-center space-y-3">
+                      <ShoppingBag size={36} className="mx-auto text-slate-400" />
+                      <div>
+                        <p className="text-sm font-black uppercase text-slate-800">El carrito está vacío</p>
+                        <p className="text-xs text-slate-500 mt-0.5">Explora el catálogo y elige el par que más te guste.</p>
+                      </div>
+                      <div className="pt-2 flex justify-center gap-2">
+                        <Link
+                          href="/products"
+                          onClick={() => setIsOpen(false)}
+                          className="inline-flex items-center gap-2 rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-black uppercase text-[#b6f23a] hover:bg-slate-800"
+                        >
+                          Ir a la Tienda <ArrowRight size={14} />
+                        </Link>
+                        <button
+                          onClick={() => setIsOpen(false)}
+                          className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100"
+                        >
+                          Cerrar
+                        </button>
+                      </div>
+                    </div>
                   ) : (
                     items.map((item) => (
                       <div key={item.variantId} className="flex gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-3">
@@ -170,13 +212,30 @@ export const CartDrawer: React.FC = () => {
               </section>
 
               {lastTrackingCode && items.length === 0 && (
-                <section className="mx-4 my-5 rounded-3xl border-2 border-emerald-200 bg-emerald-50 p-5 text-center sm:mx-6">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-emerald-700">Pedido creado</p>
-                  <p className="mt-2 text-2xl font-black tracking-widest text-slate-950">{lastTrackingCode}</p>
-                  <p className="mt-2 text-xs font-medium text-emerald-950">Guarda este código. No necesitas crear cuenta para consultar su estado.</p>
-                  <a href="/posventa" className="mt-4 inline-flex rounded-xl bg-slate-950 px-5 py-3 text-xs font-black uppercase text-[#b6f23a] hover:bg-slate-800">
-                    Rastrear pedido
-                  </a>
+                <section className="mx-4 my-5 rounded-3xl border-2 border-emerald-200 bg-emerald-50 p-5 text-center sm:mx-6 space-y-3">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-emerald-700">Pedido Creado con Éxito</p>
+                  <p className="text-2xl font-black tracking-widest text-slate-950">{lastTrackingCode}</p>
+                  <p className="text-xs font-medium text-emerald-950 leading-relaxed">
+                    Tu reserva de 24h quedó registrada. Envía los detalles directamente a nuestro WhatsApp para agilizar la entrega.
+                  </p>
+                  <div className="pt-2 flex flex-col sm:flex-row gap-2 justify-center">
+                    {lastWhatsAppLink && (
+                      <a
+                        href={lastWhatsAppLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-xs font-black uppercase text-white hover:bg-emerald-700 shadow-md"
+                      >
+                        <MessageCircle size={16} /> Confirmar por WhatsApp
+                      </a>
+                    )}
+                    <a
+                      href="/posventa"
+                      className="inline-flex items-center justify-center rounded-xl bg-slate-950 px-5 py-3 text-xs font-black uppercase text-[#b6f23a] hover:bg-slate-800"
+                    >
+                      Rastrear Pedido
+                    </a>
+                  </div>
                 </section>
               )}
 
@@ -184,25 +243,25 @@ export const CartDrawer: React.FC = () => {
                 <section className="space-y-5 px-4 py-5 sm:px-6">
                   {user && dbUser ? (
                     <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                      <p className="mb-2 text-[10px] font-black uppercase tracking-widest text-slate-500">Cliente</p>
+                      <p className="mb-1 text-[10px] font-black uppercase tracking-widest text-slate-500">Cliente Autenticado</p>
                       <p className="text-sm font-black text-slate-900">{dbUser.name || "Cliente"}</p>
                       <p className="text-xs text-slate-600">{user.email}</p>
                     </div>
                   ) : (
                     <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
-                      <p className="text-sm font-black uppercase text-emerald-950">Tus datos</p>
+                      <p className="text-sm font-black uppercase text-emerald-950">Datos del Comprador</p>
                       <p className="mt-1 text-xs leading-relaxed text-emerald-900">
-                        Sin registro ni contraseñas. Solo necesitamos tu nombre y correo para enviarte el código de seguimiento.
+                        Compra directa sin contraseñas.
                       </p>
                       <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                        <input value={customerName} onChange={(e) => setCustomerName(e.target.value)} autoComplete="name" placeholder="Nombre completo" className="w-full rounded-xl border border-emerald-200 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-slate-900" />
+                        <input value={customerName} onChange={(e) => setCustomerName(e.target.value)} autoComplete="name" placeholder="Tu Nombre completo" className="w-full rounded-xl border border-emerald-200 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-slate-900" />
                         <input value={customerEmail} onChange={(e) => setCustomerEmail(e.target.value)} type="email" autoComplete="email" placeholder="Correo electrónico" className="w-full rounded-xl border border-emerald-200 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-slate-900" />
                       </div>
                     </div>
                   )}
 
                   <div>
-                    <div className="mb-3 flex items-center gap-2"><Truck size={17} className="text-emerald-600" /><h3 className="text-sm font-black uppercase italic text-slate-900">Datos de entrega</h3></div>
+                    <div className="mb-3 flex items-center gap-2"><Truck size={17} className="text-emerald-600" /><h3 className="text-sm font-black uppercase italic text-slate-900">Dirección de Entrega</h3></div>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <input value={city} onChange={(e) => setCity(e.target.value)} placeholder="Ciudad" className="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-emerald-600" />
                       <input value={neighborhood} onChange={(e) => setNeighborhood(e.target.value)} placeholder="Barrio" className="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-emerald-600" />
@@ -212,66 +271,60 @@ export const CartDrawer: React.FC = () => {
                   </div>
 
                   <div>
-                    <div className="mb-3 flex items-center gap-2"><CreditCard size={17} className="text-emerald-600" /><h3 className="text-sm font-black uppercase italic text-slate-900">Forma de pago</h3></div>
+                    <div className="mb-3 flex items-center gap-2"><CreditCard size={17} className="text-emerald-600" /><h3 className="text-sm font-black uppercase italic text-slate-900">Forma de Pago</h3></div>
                     <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm font-bold text-slate-950 outline-none transition focus:border-emerald-600">
-                      <option value="WOMPI">Wompi — pago en línea</option>
-                      <option value="TRANSFERENCIA">Transferencia — Nequi / Daviplata</option>
-                      <option value="CONTRA_ENTREGA_MEDELLIN">Contra-entrega — Medellín</option>
+                      <option value="WOMPI">Wompi — tarjeta / PSE / Nequi online</option>
+                      <option value="TRANSFERENCIA">Transferencia directa — Nequi / Daviplata</option>
+                      <option value="CONTRA_ENTREGA_MEDELLIN">Contra-entrega — Medellín y Valle de Aburrá</option>
                       <option value="EFECTIVO">Pago en tienda física</option>
                     </select>
-                    <div className="mt-3 rounded-xl bg-slate-100 p-3 text-xs leading-relaxed text-slate-600">
-                      {paymentMethod === "WOMPI"
-                        ? "Serás dirigido al Checkout seguro de Wompi para completar el pago."
-                        : paymentMethod === "CONTRA_ENTREGA_MEDELLIN"
-                          ? "Pagas al recibir el par en la puerta de tu casa."
-                          : paymentMethod === "TRANSFERENCIA"
-                            ? "Luego de reservar, te enviamos los datos de Nequi/Daviplata."
-                            : "Finalizas la compra directamente en nuestra sede física."}
-                    </div>
                   </div>
 
                   <div>
-                    <label className="mb-2 block text-[10px] font-black uppercase tracking-widest text-slate-500">Observaciones del pedido</label>
-                    <textarea value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} rows={3} placeholder="Apartamento, portería o indicaciones adicionales" className="w-full resize-none rounded-xl border border-slate-300 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-emerald-600" />
-                    <p className="mt-1 text-right text-[10px] text-slate-400">{notes.length}/500</p>
+                    <label className="mb-2 block text-[10px] font-black uppercase tracking-widest text-slate-500">Observaciones (Opcional)</label>
+                    <textarea value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} rows={2} placeholder="Indicaciones de entrega, piso, portería..." className="w-full resize-none rounded-xl border border-slate-300 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-emerald-600" />
                   </div>
 
                   <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                    <div className="flex gap-3">
-                      <ShieldCheck size={20} className="mt-0.5 shrink-0 text-emerald-600" />
-                      <div>
-                        <p className="text-xs font-black uppercase text-slate-900">Condiciones de compra</p>
-                        <ul className="mt-2 space-y-1 text-[11px] leading-relaxed text-slate-600">
-                          <li>• Reserva durante 24 horas.</li>
-                          <li>• Precio y stock se validan al confirmar.</li>
-                          <li>• Una reserva vencida libera el inventario automáticamente.</li>
-                        </ul>
-                      </div>
-                    </div>
-                    <label className="mt-4 flex cursor-pointer items-start gap-3 border-t border-slate-200 pt-4">
+                    <label className="flex cursor-pointer items-start gap-3">
                       <input type="checkbox" checked={acceptedTerms} onChange={(e) => setAcceptedTerms(e.target.checked)} className="mt-0.5 h-4 w-4 accent-emerald-600" />
-                      <span className="text-xs font-semibold leading-relaxed text-slate-700">Acepto las condiciones de compra y el uso de mis datos para gestionar este pedido.</span>
+                      <span className="text-xs font-semibold leading-relaxed text-slate-700">Acepto las condiciones de compra y reserva por 24h.</span>
                     </label>
                   </div>
 
                   {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-bold text-red-700">{error}</div>}
                   {success && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4"><div className="flex gap-2"><CheckCircle2 size={18} className="shrink-0 text-emerald-600" /><p className="text-xs font-bold leading-relaxed text-emerald-800">{success}</p></div></div>}
-
-                  <div className="border-t border-slate-200 pt-4">
-                    <div className="mb-3 flex items-center justify-between">
-                      <span className="text-xs font-bold uppercase text-slate-500">Total del pedido</span>
-                      <span className="text-2xl font-black text-slate-950">${totalPrice.toLocaleString("es-CO")}</span>
-                    </div>
-                    <Button disabled={submitting} className="w-full rounded-2xl bg-gradient-to-r from-[#b6f23a] to-emerald-400 py-4 text-sm font-black uppercase tracking-wide text-slate-950 hover:brightness-105 shadow-lg" onClick={handleCheckout}>
-                      {submitting ? "Procesando pedido..." : "Confirmar pedido"}
-                    </Button>
-                    <p className="mt-3 flex items-center justify-center gap-2 text-center text-[10px] font-bold uppercase tracking-widest text-slate-400">
-                      <MapPin size={12} /> No necesitas cuenta para comprar
-                    </p>
-                  </div>
                 </section>
               )}
             </div>
+
+            {/* STICKY FOOTER FIJO: SIEMPRE VISIBLE CON BOTÓN DE COMPRAR Y SALIR */}
+            {items.length > 0 && (
+              <footer className="shrink-0 border-t border-slate-200 bg-white p-4 shadow-[0_-8px_20px_rgba(0,0,0,0.08)] sm:p-5">
+                <div className="mb-3 flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase text-slate-500">Total a Pagar</span>
+                  <span className="text-2xl font-black text-slate-950">${totalPrice.toLocaleString("es-CO")}</span>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <Button
+                    disabled={submitting}
+                    className="w-full rounded-2xl bg-gradient-to-r from-[#b6f23a] to-emerald-400 py-4 text-sm font-black uppercase tracking-wider text-slate-950 shadow-lg hover:brightness-105 active:scale-[0.99] disabled:opacity-50"
+                    onClick={handleCheckout}
+                  >
+                    {submitting ? "Procesando Pedido..." : "🛒 CONFIRMAR COMPRA Y PAGAR"}
+                  </Button>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsOpen(false)}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-100 py-2.5 text-xs font-bold uppercase text-slate-700 hover:bg-slate-200"
+                  >
+                    Seguir comprando / Salir
+                  </button>
+                </div>
+              </footer>
+            )}
           </aside>
         </div>
       )}

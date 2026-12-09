@@ -15,6 +15,17 @@ Ayudar a:
 
 ---
 
+## Visión de Negocio y Propuesta de Valor (Competencia Local)
+
+Superar y competir directamente contra los sistemas tradicionales de los locales de barrio mediante una plataforma moderna, ágil y rentable:
+
+- **Publicación Ultrarrápida y Profesional**: Permitir la carga de productos en tiempo real desde celular o web con excelente acabado estético y calidad visual superior.
+- **Sistema de Inventario Avanzado ("Super Top")**: Control preciso de stock por variantes (tallas/modelos), sincronización inmediata y liberación automática de reservas vencidas (reserva 24h).
+- **Tienda Online Súper Profesional**: Experiencia de usuario (UX/UI) fluida, moderna y orientada a alta conversión para el cliente final.
+- **Bajos Costos de Operación**: Arquitectura serverless eficiente (Next.js, Vercel, Supabase, Prisma) para garantizar costos de infraestructura mínimos sin sacrificar velocidad ni escalabilidad.
+
+---
+
 ## Antes de modificar código
 
 1. Leer los archivos relacionados con la tarea.
