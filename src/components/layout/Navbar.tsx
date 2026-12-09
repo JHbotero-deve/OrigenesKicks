@@ -42,19 +42,24 @@ export const Navbar: React.FC = () => {
 
       <nav className="border-b border-slate-800/90 bg-[#070b14]/90 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-2 px-3 py-2.5 sm:px-5 sm:py-3 lg:px-8">
-          <Link href="/" className="flex min-w-0 items-center gap-2.5" onClick={() => setOpen(false)}>
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#b6f23a] via-emerald-400 to-cyan-400 text-sm font-black italic text-slate-950 shadow-[0_0_20px_rgba(182,242,58,0.35)] sm:h-10 sm:w-10 sm:text-base">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <Link
+              href="/dashboard"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#b6f23a] via-emerald-400 to-cyan-400 text-sm font-black italic text-slate-950 shadow-[0_0_20px_rgba(182,242,58,0.35)] transition-transform hover:scale-105 sm:h-10 sm:w-10 sm:text-base"
+              title="Panel"
+              onClick={() => setOpen(false)}
+            >
               OK
-            </div>
-            <div className="min-w-0">
+            </Link>
+            <Link href="/" className="min-w-0" onClick={() => setOpen(false)}>
               <p className="truncate font-['Space_Grotesk'] text-base font-black italic tracking-tight text-white sm:text-xl">
                 ORÍGENES<span className="text-[#b6f23a]">KICKS</span>
               </p>
               <p className="hidden text-[9px] font-bold uppercase tracking-[0.18em] text-emerald-300/80 sm:block">
                 Medellín · Street & Urban
               </p>
-            </div>
-          </Link>
+            </Link>
+          </div>
 
           <div className="hidden items-center gap-1 rounded-full border border-slate-700/80 bg-[#0e1525] p-1 lg:flex">
             {visibleItems.map((item) => {
@@ -80,12 +85,6 @@ export const Navbar: React.FC = () => {
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <CartDrawer />
-            <Link
-              href="/dashboard"
-              className="hidden items-center gap-2 rounded-2xl border border-slate-700/80 bg-[#0e1525] px-4 py-2.5 text-xs font-extrabold uppercase tracking-wide text-slate-100 transition-colors hover:border-[#b6f23a]/60 hover:bg-slate-800 sm:flex"
-            >
-              <User size={16} className="text-[#b6f23a]" /> Panel
-            </Link>
             <button
               type="button"
               onClick={() => setOpen((prev) => !prev)}
@@ -120,13 +119,6 @@ export const Navbar: React.FC = () => {
                   </Link>
                 );
               })}
-              <Link
-                href="/dashboard"
-                onClick={() => setOpen(false)}
-                className="flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#b6f23a] to-emerald-400 px-4 py-3 text-xs font-black uppercase tracking-wide text-slate-950"
-              >
-                <User size={17} className="text-slate-950" /> Ir al Panel
-              </Link>
             </div>
           </div>
         )}
