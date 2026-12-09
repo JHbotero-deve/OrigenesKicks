@@ -9,6 +9,7 @@ import { createAdminClient } from "@/lib/supabase-admin";
 
 const ProductSchema = z.object({
   name: z.string().trim().min(2).max(120),
+  category: z.string().trim().min(1).max(60).optional(),
   description: z.string().trim().max(1000).optional(),
   basePrice: z.number().finite().positive(),
   discountPrice: z.number().finite().positive().nullable().optional(),
@@ -73,6 +74,7 @@ export async function createProduct(data: unknown) {
   const productData = {
     name: input.name,
     slug,
+    category: input.category || "Calzado",
     description: input.description || null,
     price: discountPrice ?? input.basePrice,
     basePrice: input.basePrice,

@@ -29,6 +29,7 @@ model Product {
   id            String    @id @default(cuid())
   name          String
   slug          String    @unique
+  category      String    @default("Calzado")
   description   String?
   price         Float
   basePrice     Float?
@@ -278,3 +279,4 @@ enum PedidoStatus {
   CANCELADO
   RECHAZADO
 }
+

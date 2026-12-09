@@ -1,4 +1,4 @@
-﻿import { ProductList } from "@/features/products/ProductList";
+import { ProductList } from "@/features/products/ProductList";
 import { PromoBanner } from "@/features/products/PromoBanner";
 import { SpecialOffersSection } from "@/features/products/SpecialOffersSection";
 import { StoresShowcase } from "@/components/layout/StoresShowcase";
@@ -23,8 +23,10 @@ export default async function ProductsPage() {
   let catalogLoaded = false;
 
   try {
-    const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error("DB Timeout")), 2000));
-    [products, variants, stores] = await Promise.race([
+    const timeoutPromise = new Promise((_, reject) =>
+      setTimeout(() => reject(new Error("Tiempo de espera agotado al conectar con el catálogo")), 8000)
+    );
+    [products, variants, stores] = (await Promise.race([
       Promise.all([
         prisma.product.findMany({
           where: { active: true },
@@ -38,10 +40,13 @@ export default async function ProductsPage() {
         }),
       ]),
       timeoutPromise,
-    ]) as any;
+    ])) as any;
     catalogLoaded = true;
   } catch (err) {
     console.error("[ProductsPage] Prisma error loading catalog:", err);
+    if (process.env.NODE_ENV === "production") {
+      throw err;
+    }
   }
 
   const storeMap = new Map<string, ProductStore>(
@@ -69,12 +74,13 @@ export default async function ProductsPage() {
     variantsByProduct.set(variant.productId, list);
   }
 
-  const isDemoCatalog = !catalogLoaded || products.length === 0;
+  const isDemoCatalog = !catalogLoaded && process.env.NODE_ENV !== "production";
   const allProducts: Product[] = isDemoCatalog
     ? getDemoProducts()
     : products.map((product) => ({
         id: product.id,
         name: product.name,
+        category: product.category || "Calzado",
         description: product.description ?? null,
         basePrice: Number(product.basePrice ?? product.price ?? 0),
         discountPrice: product.discountPrice == null ? null : Number(product.discountPrice),

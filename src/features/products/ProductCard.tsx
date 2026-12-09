@@ -83,7 +83,7 @@ export const ProductCard: React.FC<Props> = ({
     null;
 
   const model3dUrl = getProductModel3dUrl(product.model3dUrl);
-  const has3D = Boolean(model3dUrl);
+  const has3D = Boolean(model3dUrl || product.imageUrl);
 
   const cardRef = useRef<HTMLElement>(null);
   const slotId = useMemo(
@@ -254,23 +254,20 @@ export const ProductCard: React.FC<Props> = ({
           )}
         </div>
 
-        {/* Top Right Quick Actions */}
+        {/* Top Right Quick Actions & 360 Toggle */}
         <div className="absolute right-3 top-3 z-20 flex items-center gap-1.5">
           {has3D && (
             <button
               type="button"
-              onClick={() => {
-                if (showLive3D) {
-                  setForcePhoto(true);
-                } else {
-                  activate3D();
-                }
+              onClick={(e) => {
+                e.stopPropagation();
+                setForcePhoto((prev) => !prev);
               }}
-              className="inline-flex items-center gap-1 rounded-full border border-cyan-400/40 bg-slate-950/75 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-cyan-300 backdrop-blur-md transition hover:bg-cyan-400 hover:text-slate-950"
-              title={showLive3D ? "Ver foto" : "Activar giro 360°"}
+              aria-label="Alternar vista 3D / Foto"
+              className="flex h-7 px-2 items-center justify-center gap-1 rounded-full border border-cyan-400/40 bg-slate-950/85 text-[10px] font-black text-cyan-300 backdrop-blur-md transition hover:bg-cyan-400 hover:text-slate-950 shadow"
+              title={forcePhoto ? "Activar 360°" : "Ver foto"}
             >
-              <Rotate3d size={12} />
-              {showLive3D ? "360° ON" : "360°"}
+              <Rotate3d size={12} /> {forcePhoto ? "Foto" : "360°"}
             </button>
           )}
           {!previewMode && onQuickView && (
@@ -312,15 +309,6 @@ export const ProductCard: React.FC<Props> = ({
               sizes="(max-width: 640px) 96vw, (max-width: 1024px) 48vw, 380px"
             />
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0b1322] via-[#0b1322]/40 to-transparent" />
-            {has3D && (
-              <button
-                type="button"
-                onClick={activate3D}
-                className="absolute bottom-2.5 left-1/2 z-10 -translate-x-1/2 inline-flex items-center gap-1.5 rounded-full border border-[#b6f23a]/50 bg-slate-950/85 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#b6f23a] backdrop-blur-md"
-              >
-                <Rotate3d size={12} /> Toca para girar 360°
-              </button>
-            )}
           </div>
         )}
       </div>
@@ -364,7 +352,7 @@ export const ProductCard: React.FC<Props> = ({
         </div>
 
         {/* Color Swatches */}
-        {colors.length > 0 && (
+        {colors.length > 1 && (
           <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
             {colors.map((color) => {
               const active = effectiveColor === color;

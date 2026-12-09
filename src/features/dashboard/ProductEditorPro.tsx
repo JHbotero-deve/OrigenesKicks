@@ -9,8 +9,12 @@ import { Button } from "@/components/ui/Button";
 import { ProductCard } from "@/features/products/ProductCard";
 import type { Product } from "@/types/product";
 
-const sizes = ["35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45"];
-const COMMON_RUN = ["37", "38", "39", "40", "41", "42", "43"];
+const SHOE_SIZES = ["35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45"];
+const SHIRT_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "Única"];
+const COMMON_SHOE_RUN = ["37", "38", "39", "40", "41", "42", "43"];
+const COMMON_SHIRT_RUN = ["S", "M", "L", "XL"];
+const CATEGORIES = ["Calzado", "Camisas", "Accesorios"] as const;
+
 type VariantDraft = { size: string; color: string; stock: string };
 type StoreOption = { id: string; name: string };
 
@@ -18,6 +22,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
   const router = useRouter();
   const [localObjectUrl, setLocalObjectUrl] = useState("");
   const [productName, setProductName] = useState("");
+  const [category, setCategory] = useState<string>("Calzado");
   const [description, setDescription] = useState("");
   const [basePrice, setBasePrice] = useState("");
   const [discountPrice, setDiscountPrice] = useState("");
@@ -29,7 +34,6 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
 
-  // Estados de subida y compresión WebP
   const [uploadingImage, setUploadingImage] = useState(false);
   const [compressionInfo, setCompressionInfo] = useState<{
     originalSizeKb: number;
@@ -37,11 +41,24 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
     savings: number;
   } | null>(null);
 
+  const availableSizes = category === "Camisas" ? SHIRT_SIZES : category === "Accesorios" ? ["Única", ...SHIRT_SIZES] : SHOE_SIZES;
+  const commonRun = category === "Camisas" ? COMMON_SHIRT_RUN : COMMON_SHOE_RUN;
+
   useEffect(() => {
     return () => {
       if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
     };
   }, [localObjectUrl]);
+
+  const handleCategoryChange = (nextCategory: string) => {
+    setCategory(nextCategory);
+    const defaultSize = nextCategory === "Camisas" ? "M" : nextCategory === "Accesorios" ? "Única" : "40";
+    setVariants((current) =>
+      current.length === 1 && (current[0].size === "40" || current[0].size === "M" || current[0].size === "Única")
+        ? [{ ...current[0], size: defaultSize }]
+        : current,
+    );
+  };
 
   const updateVariant = (index: number, field: keyof VariantDraft, value: string) => {
     setVariants((current) =>
@@ -54,7 +71,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
     const defaultStock = variants[variants.length - 1]?.stock || "5";
     setVariants((current) => {
       const existingKeys = new Set(current.map((v) => `${v.size.trim()}|${v.color.trim().toLowerCase()}`));
-      const additions: VariantDraft[] = COMMON_RUN.filter(
+      const additions: VariantDraft[] = commonRun.filter(
         (size) => !existingKeys.has(`${size}|${targetColor.toLowerCase()}`),
       ).map((size) => ({
         size,
@@ -66,14 +83,19 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
   };
 
   const applyExpressPreset = () => {
-    if (!productName.trim()) setProductName("Tenis Orígenes Barrio 01");
-    if (!basePrice) setBasePrice("249900");
-    if (!sku) setSku(`OK-EXPRESS-${Date.now().toString().slice(-4)}`);
+    const isShirt = category === "Camisas";
+    if (!productName.trim()) setProductName(isShirt ? "Camisa Oversize Orígenes 01" : "Tenis Orígenes Barrio 01");
+    if (!basePrice) setBasePrice(isShirt ? "89900" : "249900");
+    if (!sku) setSku(`OK-${isShirt ? "CAM" : "TEN"}-${Date.now().toString().slice(-4)}`);
     if (!description.trim()) {
-      setDescription("Tenis urbanos de alta calidad con suela antideslizante y excelente comodidad para uso diario.");
+      setDescription(
+        isShirt
+          ? "Camisa en algodón pesado de alto gramaje, corte urbano y estampado de alta durabilidad."
+          : "Tenis urbanos de alta calidad con suela antideslizante y excelente comodidad para uso diario.",
+      );
     }
     const color = variants[0]?.color || "Negro";
-    const runVariants: VariantDraft[] = COMMON_RUN.map((size) => ({
+    const runVariants: VariantDraft[] = commonRun.map((size) => ({
       size,
       color,
       stock: "5",
@@ -82,6 +104,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
   };
 
   const resetForm = () => {
+    const defaultSize = category === "Camisas" ? "M" : category === "Accesorios" ? "Única" : "40";
     setProductName("");
     setDescription("");
     setBasePrice("");
@@ -92,7 +115,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
     if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
     setLocalObjectUrl("");
     setCompressionInfo(null);
-    setVariants([{ size: "40", color: "Negro", stock: "5" }]);
+    setVariants([{ size: defaultSize, color: "Negro", stock: "5" }]);
   };
 
   const handleImageChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -103,7 +126,6 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
     setMessage(null);
 
     try {
-      // 1. Compresión instantánea en el navegador a formato WebP ligero
       const result: CompressionResult = await compressImageToWebP(file, 1200, 0.82);
 
       if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
@@ -114,7 +136,6 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
         savings: result.savingsPercentage,
       });
 
-      // 2. Subida automática mediante Server Action
       const formData = new FormData();
       formData.append("file", result.compressedFile);
 
@@ -173,6 +194,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
 
       const result = await createProduct({
         name: productName.trim(),
+        category,
         description: description.trim(),
         basePrice: Number(basePrice),
         discountPrice: discountPrice ? Number(discountPrice) : null,
@@ -214,13 +236,13 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
   const previewProduct: Product = useMemo(
     () => ({
       id: "preview-card",
-      name: productName.trim() || "Orígenes Urban 01",
-      description: description.trim() || "Tenis cómodos para tu día a día con diseño urbano y suela de alto agarre.",
+      name: productName.trim() || (category === "Camisas" ? "Camisa Oversize Orígenes" : "Orígenes Urban 01"),
+      description: description.trim() || "Diseño urbano de alta calidad para tu día a día.",
       basePrice: parsedBasePrice,
       discountPrice: parsedDiscount,
       isSpecial: Boolean(parsedDiscount),
       salesCount: 0,
-      category: "Streetwear",
+      category,
       active: true,
       imageUrl: previewImageUrl,
       model3dUrl: model3dUrl.trim() || null,
@@ -235,7 +257,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
           stock: Math.max(0, Number(v.stock) || 0),
         })),
     }),
-    [productName, description, parsedBasePrice, parsedDiscount, previewImageUrl, model3dUrl, variants, storeId],
+    [productName, category, description, parsedBasePrice, parsedDiscount, previewImageUrl, model3dUrl, variants, storeId],
   );
 
   return (
@@ -282,16 +304,32 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
             </p>
           )}
 
-          <label className="block">
-            <span className="field-label">Nombre del modelo</span>
-            <input
-              value={productName}
-              onChange={(e) => setProductName(e.target.value)}
-              placeholder="Ej. Orígenes Barrio 01"
-              required
-              className="field-input"
-            />
-          </label>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1.4fr_0.8fr]">
+            <label className="block">
+              <span className="field-label">Nombre del producto</span>
+              <input
+                value={productName}
+                onChange={(e) => setProductName(e.target.value)}
+                placeholder={category === "Camisas" ? "Ej. Camisa Oversize Orígenes 01" : "Ej. Orígenes Barrio 01"}
+                required
+                className="field-input"
+              />
+            </label>
+            <label className="block">
+              <span className="field-label">Categoría</span>
+              <select
+                value={category}
+                onChange={(e) => handleCategoryChange(e.target.value)}
+                className="field-input"
+              >
+                {CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
 
           <label className="block">
             <span className="field-label">Descripción</span>
@@ -357,7 +395,6 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
             </label>
           </div>
 
-          {/* Área de Carga / Foto desde Móvil con Compresión WebP Automática */}
           <div className="space-y-2">
             <span className="field-label mb-0 flex items-center gap-2">
               <Camera size={14} className="text-[#b6f23a]" /> Foto del producto (Cámara o Galería)
@@ -412,7 +449,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
               onChange={(e) => setModel3dUrl(e.target.value)}
               maxLength={1000}
               className="field-input"
-              placeholder="https://.../zapato-360.mp4"
+              placeholder="https://.../producto-360.mp4"
             />
             <span className="mt-1 block text-[11px] leading-relaxed text-slate-400">
               Pega una URL HTTPS pública (.mp4, .webm, .glb o .gltf) para activar el botón 360° / 3D en la tarjeta.
@@ -428,14 +465,18 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
                   onClick={addCommonRunForLastColor}
                   className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/40 bg-cyan-500/10 px-2.5 py-1.5 text-[10px] font-black uppercase text-cyan-300 transition hover:bg-cyan-500/20"
                 >
-                  <Layers size={12} /> Serie 37–43
+                  <Layers size={12} /> {category === "Camisas" ? "Curva S–XL" : "Serie 37–43"}
                 </button>
                 <button
                   type="button"
                   onClick={() =>
                     setVariants((v) => [
                       ...v,
-                      { size: "40", color: v[v.length - 1]?.color || "Negro", stock: "5" },
+                      {
+                        size: category === "Camisas" ? "M" : category === "Accesorios" ? "Única" : "40",
+                        color: v[v.length - 1]?.color || "Negro",
+                        stock: "5",
+                      },
                     ])
                   }
                   className="inline-flex items-center gap-1 rounded-lg border border-[#b6f23a]/40 bg-[#b6f23a]/15 px-2.5 py-1.5 text-[10px] font-black uppercase text-[#b6f23a] transition hover:bg-[#b6f23a]/25"
@@ -463,8 +504,11 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
                         onChange={(e) => updateVariant(index, "size", e.target.value)}
                         className="field-input"
                       >
-                        {sizes.map((size) => (
-                          <option key={size}>{size}</option>
+                        {!availableSizes.includes(variant.size) && (
+                          <option value={variant.size}>{variant.size}</option>
+                        )}
+                        {availableSizes.map((size) => (
+                          <option key={size} value={size}>{size}</option>
                         ))}
                       </select>
                     </label>
@@ -505,7 +549,6 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
           </div>
         </div>
 
-        {/* Real-time Storefront Card Preview */}
         <div className="flex flex-col justify-between rounded-[1.5rem] border border-slate-800 bg-[#080d18] p-4 sm:p-6">
           <div className="mb-4 flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-widest text-[#b6f23a]">

@@ -5,7 +5,6 @@ import Link from "next/link";
 import { ArrowRight, Rotate3d, ShieldCheck, Sparkles, Truck, Zap } from "lucide-react";
 import { Product3DViewer } from "@/components/products/Product3DViewer";
 import { PublicImage } from "@/components/ui/PublicImage";
-import { SAMPLE_3D_SHOE_MODEL } from "@/lib/demo-products";
 import { getProductModel3dUrl } from "@/lib/product-media";
 import type { Product } from "@/types/product";
 
@@ -18,8 +17,7 @@ export const PromoBanner: React.FC<PromoBannerProps> = ({ featuredProducts = [] 
   const [selectedIndex, setSelectedIndex] = useState(0);
   const activeItem = showcaseItems[selectedIndex] ?? showcaseItems[0] ?? null;
 
-  const activeModelUrl =
-    getProductModel3dUrl(activeItem?.model3dUrl) || SAMPLE_3D_SHOE_MODEL;
+  const activeModelUrl = getProductModel3dUrl(activeItem?.model3dUrl);
   const activeName = activeItem?.name || "Orígenes Urban 360°";
 
   return (
