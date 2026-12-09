@@ -23,21 +23,25 @@ export default async function HomeContent() {
   let catalogLoaded = false;
 
   try {
-    [products, variants, stores] = await Promise.all([
-      prisma.product.findMany({
-        where: { active: true },
-        orderBy: [{ displayOrder: "asc" }, { salesCount: "desc" }],
-      }),
-      prisma.variant.findMany({
-        where: { active: true },
-      }),
-      prisma.store.findMany({
-        where: { active: true },
-      }),
-    ]);
+    const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error("DB Timeout")), 2000));
+    [products, variants, stores] = await Promise.race([
+      Promise.all([
+        prisma.product.findMany({
+          where: { active: true },
+          orderBy: [{ displayOrder: "asc" }, { salesCount: "desc" }],
+        }),
+        prisma.variant.findMany({
+          where: { active: true },
+        }),
+        prisma.store.findMany({
+          where: { active: true },
+        }),
+      ]),
+      timeoutPromise,
+    ]) as any;
     catalogLoaded = true;
   } catch (err) {
-    console.warn("[HomeContent] No se pudo conectar a la base de datos (mostrando catálogo DEMO):", err instanceof Error ? err.message : err);
+    console.warn("[HomeContent] Base de datos no disponible (cargando modo instantáneo):", err instanceof Error ? err.message : err);
   }
 
   const storeMap = new Map<string, ProductStore>(
