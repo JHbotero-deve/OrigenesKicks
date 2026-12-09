@@ -97,9 +97,24 @@ export const ProductCard: React.FC<Props> = ({
   );
   const [forcePhoto, setForcePhoto] = useState(false);
 
-  // Interactive 3D tilt fallback for photo-only cards
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0, dragging: false });
-  const dragOrigin = useRef<{ x: number; y: number } | null>(null);
+  // Smooth professional mouse-move tilt effect
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (showLive3D) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const xc = rect.width / 2;
+    const yc = rect.height / 2;
+    const rx = -((y - yc) / yc) * 4;
+    const ry = ((x - xc) / xc) * 4;
+    setTilt({ rx, ry });
+  };
+
+  const handleMouseLeave = () => {
+    setTilt({ rx: 0, ry: 0 });
+  };
 
   const [added, setAdded] = useState(false);
   const [cartError, setCartError] = useState<string | null>(null);
@@ -207,28 +222,8 @@ export const ProductCard: React.FC<Props> = ({
     >
       {/* Edge-to-edge full-bleed 3D model stage (NO inner white box margins) */}
       <div
-        onPointerDown={(e) => {
-          if (has3D) {
-            activate3D();
-            return;
-          }
-          dragOrigin.current = { x: e.clientX, y: e.clientY };
-          setTilt((t) => ({ ...t, dragging: true }));
-        }}
-        onPointerMove={(e) => {
-          if (has3D || !dragOrigin.current) return;
-          const dx = Math.max(-45, Math.min(45, e.clientX - dragOrigin.current.x));
-          const dy = Math.max(-30, Math.min(30, e.clientY - dragOrigin.current.y));
-          setTilt({ rx: -dy * 0.45, ry: dx * 0.65, dragging: true });
-        }}
-        onPointerUp={() => {
-          dragOrigin.current = null;
-          setTilt({ rx: 0, ry: 0, dragging: false });
-        }}
-        onPointerLeave={() => {
-          dragOrigin.current = null;
-          setTilt({ rx: 0, ry: 0, dragging: false });
-        }}
+        onMouseMove={handleMouseMove}
+        onMouseLeave={handleMouseLeave}
         className="relative aspect-[4/3] w-full overflow-hidden bg-[radial-gradient(circle_at_50%_45%,_rgba(34,211,238,0.22),_rgba(16,185,129,0.12)_48%,_#070d1a_88%)] sm:aspect-[5/4]"
       >
         {/* Futuristic horizon glow & ring */}
@@ -302,16 +297,11 @@ export const ProductCard: React.FC<Props> = ({
           />
         ) : (
           <div
-            className="relative flex h-full w-full items-center justify-center"
-            style={
-              !has3D
-                ? {
-                    transform: `perspective(900px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) scale(${tilt.dragging ? 1.05 : 1})`,
-                    transition: tilt.dragging ? "none" : "transform 300ms ease",
-                    cursor: "grab",
-                  }
-                : undefined
-            }
+            className="relative flex h-full w-full items-center justify-center overflow-hidden"
+            style={{
+              transform: `perspective(1000px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
+              transition: "transform 150ms cubic-bezier(0.25, 1, 0.5, 1)",
+            }}
           >
             <PublicImage
               src={product.imageUrl || "/placeholder-shoe.svg"}

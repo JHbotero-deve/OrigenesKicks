@@ -28,7 +28,7 @@ export function getDemoProducts(): Product[] {
     category: shoe.category,
     active: true,
     imageUrl: shoe.imageUrl,
-    model3dUrl: SAMPLE_3D_SHOE_MODEL,
+    model3dUrl: null,
     variants: shoe.colors.flatMap((color, colorIndex) =>
       ["37", "38", "39", "40", "41", "42", "43", "44"].map((size, sizeIndex) => ({
         id: `${shoe.id}-${colorIndex}-${size}`,

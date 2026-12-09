@@ -91,7 +91,7 @@ async function seed20Kicks() {
         active: true,
         displayOrder: i + 1,
         imageUrl,
-        model3dUrl: MODEL_3D_SAMPLE, // Modelo 3D interactivo en 360°
+        model3dUrl: null, // Sin modelo 3D genérico de ejemplo
       },
     });
 
