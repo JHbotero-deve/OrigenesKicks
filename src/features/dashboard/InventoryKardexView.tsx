@@ -92,6 +92,15 @@ export const InventoryKardexView = ({
     }))
   );
 
+  const fetchLogs = async () => {
+    setLoadingLogs(true);
+    const res = await getInventoryLogs(100);
+    if (res.success && res.logs) {
+      setLogs(res.logs);
+    }
+    setLoadingLogs(false);
+  };
+
   useEffect(() => {
     if (activeTab !== "kardex") return;
     let cancelled = false;
