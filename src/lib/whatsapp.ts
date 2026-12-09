@@ -16,7 +16,7 @@ export function buildOrderWhatsAppMessage(params: {
   shippingAddress?: { address: string; city: string; phone: string };
   storePhone?: string;
 }) {
-  // El número destino SIEMPRE debe ser el WhatsApp oficial de la TIENDA, no el del cliente.
+  // El número destino SIEMPRE debe ser el WhatsApp oficial de la TIENDA.
   const targetPhone =
     params.storePhone?.trim() ||
     process.env.NEXT_PUBLIC_STORE_PHONE?.trim() ||
@@ -35,32 +35,41 @@ export function buildOrderWhatsAppMessage(params: {
   const itemsList = params.items
     .map(
       (item) =>
-        `  • *${item.name}* — Talla: *${item.size || "N/A"}* (${item.color || "Negro"}) x${item.quantity} ➔ *$${item.price.toLocaleString("es-CO")}*`
+        `👟 *${item.name}*\n   • Talla: *${item.size || "N/A"}* | Color: *${item.color || "Negro"}*\n   • Cantidad: *${item.quantity}* ➔ *$${item.price.toLocaleString("es-CO")} COP*`
     )
-    .join("\n");
+    .join("\n\n");
 
   const addressDetails = params.shippingAddress
-    ? `📍 *Dirección de Entrega:* ${params.shippingAddress.address}
-🏙️ *Ciudad:* ${params.shippingAddress.city}`
-    : "🏢 *Modalidad:* Retiro en tienda física Orígenes Kicks";
+    ? `📍 *UBICACIÓN Y DIRECCIÓN DE ENTREGA:*
+• *Dirección y Barrio:* ${params.shippingAddress.address}
+• *Ciudad:* ${params.shippingAddress.city}
+• *Teléfono de Contacto:* *${verifiedCustomerPhone}*`
+    : "🏢 *MODALIDAD:* Retiro directo en tienda física Orígenes Kicks";
 
-  const message = `👋 *¡Hola Orígenes Kicks!*
-Acabo de realizar la siguiente reserva desde la tienda online:
+  const message = `🔥 *NUEVO PEDIDO CONFIRMADO — ORÍGENES KICKS* 🔥
+───────────────────────────────
 
-📌 *Código de Pedido:* *${params.trackingCode}*
-👤 *Nombre Cliente:* ${params.customerName}
-📱 *Teléfono de Contacto (Verificación):* *${verifiedCustomerPhone}*
+📌 *CÓDIGO DE RESERVA:* *${params.trackingCode}*
+👤 *Cliente:* ${params.customerName}
+📱 *Teléfono de Verificación:* *${verifiedCustomerPhone}*
 
 ${addressDetails}
-⏰ *Horario de Coordinación:* Entregas en 24h a 48h previa confirmación.
 
-👟 *Detalle del Pedido:*
+⏰ *HORARIO DE ENTREGA:*
+• Coordinación inmediata de despacho (24h a 48h).
+
+───────────────────────────────
+🛒 *PRODUCTOS SELECCIONADOS:*
+
 ${itemsList}
 
-💰 *VALOR TOTAL DEL PEDIDO:* *$${params.totalAmount.toLocaleString("es-CO")} COP*
-💳 *Forma de Pago Seleccionada:* ${paymentText}
+───────────────────────────────
+💰 *MOMTO TOTAL:* *$${params.totalAmount.toLocaleString("es-CO")} COP*
+💳 *MÉTODO DE PAGO:* ${paymentText}
+⏳ *ESTADO:* Reserva activa por 24 horas.
 
-Por favor confírmenme la reserva y la hora estimada de entrega. ¡Muchas gracias!`;
+───────────────────────────────
+Quedo a la espera de la confirmación del envío. ¡Muchas gracias! 🙌`;
 
   return generateWhatsAppLink(targetPhone, message);
 }
