@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
-import { createClient } from "@/lib/supabase-server";
+import { createAdminClient } from "@/lib/supabase-admin";
 
 const STAFF_ROLES = ["OWNER", "ADMIN", "SELLER", "DELIVERY"];
 
@@ -36,21 +36,51 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const supabase = await createClient();
-    const { error } = await supabase.auth.signInWithOtp({
+    const supabaseAdmin = createAdminClient();
+    const redirectTo = new URL("/auth/callback", req.url).toString();
+
+    const { data, error } = await supabaseAdmin.auth.admin.generateLink({
+      type: "magiclink",
       email,
       options: {
-        emailRedirectTo: new URL("/auth/callback", req.url).toString(),
-        shouldCreateUser: true,
+        redirectTo,
       },
     });
 
-    if (error) {
-      console.error("[email-login] Supabase no pudo enviar el enlace:", error.message);
+    if (error || !data?.properties?.action_link) {
+      console.error("[email-login] Error generando enlace con admin:", error?.message);
       return NextResponse.json(
-        { error: "No se pudo enviar el enlace de acceso. Intenta de nuevo." },
+        { error: "No se pudo generar el enlace de acceso. Intenta de nuevo." },
         { status: 502 },
       );
+    }
+
+    const actionLink = data.properties.action_link;
+    const apiKey = process.env.RESEND_API_KEY?.trim();
+    const from = process.env.MAIL_FROM?.trim();
+
+    if (apiKey && from) {
+      const emailRes = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          from,
+          to: [email],
+          subject: "Orígenes Kicks · Tu enlace de acceso seguro",
+          html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:20px;background:#070d1a;color:#ffffff;border-radius:12px;"><h2>Orígenes Kicks</h2><p>Haz clic en el siguiente botón para iniciar sesión en tu panel de administración:</p><a href="${actionLink}" style="display:inline-block;padding:12px 24px;background:#b6f23a;color:#070d1a;font-weight:bold;text-decoration:none;border-radius:8px;margin-top:16px;">Iniciar Sesión</a><p style="margin-top:24px;font-size:12px;color:#94a3b8;">Si no solicitaste este enlace, puedes ignorar este correo.</p></div>`,
+        }),
+        cache: "no-store",
+      });
+
+      if (!emailRes.ok) {
+        const detail = await emailRes.text();
+        console.error("[email-login] Error enviando con Resend:", emailRes.status, detail);
+      }
+    } else {
+      console.warn("[email-login] RESEND_API_KEY o MAIL_FROM no configurados.");
     }
 
     const response = NextResponse.json({

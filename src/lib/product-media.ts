@@ -2,8 +2,15 @@ export function getProductModel3dUrl(value?: string | null): string | null {
   const candidate = value?.trim();
   if (!candidate) return null;
 
-  // Ignore generic sample 3D models so products always use their own real photos in the 360 interactive turntable
-  if (candidate.includes("KhronosGroup") || candidate.includes("glTF-Sample-Assets") || candidate.includes("modelviewer.dev")) {
+  const lower = candidate.toLowerCase();
+  if (
+    lower.includes("khronosgroup") ||
+    lower.includes("gltf-sample-assets") ||
+    lower.includes("modelviewer.dev") ||
+    lower.includes("materialsvariantsshoe") ||
+    lower.includes("shoe.glb") ||
+    lower.includes("sample")
+  ) {
     return null;
   }
 
