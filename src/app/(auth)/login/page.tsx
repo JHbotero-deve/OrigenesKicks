@@ -2,22 +2,27 @@
 
 import React, { useState, Suspense } from "react";
 import Link from "next/link";
-import { ArrowRight, Mail } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowRight, Lock, Mail } from "lucide-react";
 
 function LoginFormContent() {
+  const router = useRouter();
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleLogin(event: React.FormEvent) {
     event.preventDefault();
     setError(null);
-    setSent(false);
 
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail || !/^\S+@\S+\.\S+$/.test(cleanEmail)) {
       setError("Escribe un correo electrónico válido.");
+      return;
+    }
+    if (!password || password.length < 4) {
+      setError("Escribe tu contraseña.");
       return;
     }
 
@@ -26,16 +31,17 @@ function LoginFormContent() {
       const res = await fetch("/api/auth/email-login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: cleanEmail }),
+        body: JSON.stringify({ email: cleanEmail, password }),
       });
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok || !data?.ok) {
-        setError(data?.error || "No se pudo iniciar el acceso.");
+        setError(data?.error || "Credenciales inválidas.");
         return;
       }
 
-      setSent(true);
+      router.push(data.redirectTo || "/dashboard");
+      router.refresh();
     } catch {
       setError("No se pudo conectar con el servidor.");
     } finally {
@@ -47,7 +53,7 @@ function LoginFormContent() {
     <form onSubmit={handleLogin} className="space-y-4">
       <label className="block">
         <span className="ml-1 text-[11px] font-black uppercase tracking-wider text-slate-300">
-          Correo electrónico registrado
+          Correo electrónico
         </span>
         <div className="relative mt-2">
           <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
@@ -58,7 +64,25 @@ function LoginFormContent() {
             autoComplete="email"
             required
             className="w-full rounded-2xl border border-slate-700 bg-[#080d18] p-4 pl-12 text-sm font-bold text-white placeholder:text-slate-500 outline-none transition focus:border-[#b6f23a]"
-            placeholder="dueño o equipo@correo.com"
+            placeholder="usuario@origeneskicks.com"
+          />
+        </div>
+      </label>
+
+      <label className="block">
+        <span className="ml-1 text-[11px] font-black uppercase tracking-wider text-slate-300">
+          Contraseña
+        </span>
+        <div className="relative mt-2">
+          <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+          <input
+            type="password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            autoComplete="current-password"
+            required
+            className="w-full rounded-2xl border border-slate-700 bg-[#080d18] p-4 pl-12 text-sm font-bold text-white placeholder:text-slate-500 outline-none transition focus:border-[#b6f23a]"
+            placeholder="••••••••"
           />
         </div>
       </label>
@@ -69,18 +93,12 @@ function LoginFormContent() {
         </p>
       )}
 
-      {sent && (
-        <p role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-center text-xs font-bold text-emerald-300">
-          Enlace enviado. Revisa tu bandeja de entrada o spam para ingresar.
-        </p>
-      )}
-
       <button
         type="submit"
         disabled={loading}
         className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#b6f23a] to-emerald-400 p-4 text-xs font-black uppercase tracking-wider text-slate-950 shadow-[0_8px_24px_rgba(182,242,58,0.25)] transition hover:brightness-105 disabled:opacity-50"
       >
-        {loading ? "Enviando enlace..." : sent ? "Enviar enlace de nuevo" : "Enviar enlace seguro"} {!loading && <ArrowRight size={16} />}
+        {loading ? "Validando acceso..." : "Ingresar al panel"} {!loading && <ArrowRight size={16} />}
       </button>
     </form>
   );
@@ -95,7 +113,7 @@ export default function LoginPage() {
             Orígenes <span className="text-[#b6f23a]">Kicks</span>
           </h1>
           <p className="mt-2 text-xs font-bold uppercase tracking-widest text-slate-400">
-            Acceso seguro · Equipo y administración
+            Acceso de equipo · Dueño, Admin y Caja
           </p>
         </div>
 

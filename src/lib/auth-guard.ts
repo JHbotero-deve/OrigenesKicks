@@ -1,76 +1,37 @@
 import "server-only";
 
+import { cookies } from "next/headers";
 import prisma from "./db";
-import { createClient } from "./supabase-server";
+import { SESSION_COOKIE_NAME, verifyStaffToken } from "./staff-session";
 import type { Role } from "@prisma/client";
 
 export async function getSessionUser() {
-  let authUser = null;
   try {
-    const supabase = await createClient();
-    const { data, error } = await supabase.auth.getUser();
-    if (error) return { authUser: null, dbUser: null };
-    authUser = data.user ?? null;
-  } catch {
-    return { authUser: null, dbUser: null };
-  }
+    const cookieStore = await cookies();
+    const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+    if (!token) {
+      return { authUser: null, dbUser: null };
+    }
 
-  if (!authUser || !authUser.email) {
-    return { authUser: null, dbUser: null };
-  }
+    const payload = verifyStaffToken(token);
+    if (!payload?.userId) {
+      return { authUser: null, dbUser: null };
+    }
 
-  const email = authUser.email.trim().toLowerCase();
-  const configuredOwnerEmail = process.env.APP_OWNER_EMAIL?.trim().toLowerCase();
-  const isConfiguredOwner = Boolean(
-    (configuredOwnerEmail && email === configuredOwnerEmail) ||
-    email === "jorgebotero190@gmail.com"
-  );
-
-  try {
-    let dbUser = await prisma.user.findUnique({ where: { email } });
+    const dbUser = await prisma.user.findUnique({
+      where: { id: payload.userId },
+    });
 
     if (!dbUser) {
-      dbUser = await prisma.user.create({
-        data: {
-          id: authUser.id,
-          email,
-          name: String(authUser.user_metadata?.name || email.split("@")[0]).slice(0, 100),
-          password: "",
-          role: isConfiguredOwner ? "OWNER" : "CLIENT",
-        },
-      });
+      return { authUser: null, dbUser: null };
     }
 
-    if (isConfiguredOwner && dbUser.role !== "OWNER") {
-      const current = dbUser;
-      dbUser = await prisma.$transaction(async (tx) => {
-        const updated = await tx.user.updateMany({
-          where: { id: current.id, role: { not: "OWNER" } },
-          data: { role: "OWNER" },
-        });
-
-        if (updated.count === 1) {
-          await tx.adminAccessLog.create({
-            data: {
-              userId: current.id,
-              email: current.email,
-              name: current.name,
-              role: current.role,
-              action: `OWNER_BOOTSTRAP ${current.role} -> OWNER`,
-              status: "SUCCESS",
-            },
-          });
-        }
-
-        const owner = await tx.user.findUnique({ where: { id: current.id } });
-        if (!owner) throw new Error("No se encontró el usuario propietario después de asignar el rol.");
-        return owner;
-      });
-    }
-
-    return { authUser, dbUser };
+    return {
+      authUser: { id: dbUser.id, email: dbUser.email },
+      dbUser,
+    };
   } catch (error) {
-    console.error("[getSessionUser] Prisma error:", error);
+    console.error("[getSessionUser] Error leyendo sesión:", error);
     return { authUser: null, dbUser: null };
   }
 }

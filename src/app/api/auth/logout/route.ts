@@ -1,21 +1,9 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase-server";
+import { SESSION_COOKIE_NAME } from "@/lib/staff-session";
 
 export async function POST() {
-  try {
-    const supabase = await createClient();
-    const { error } = await supabase.auth.signOut();
-    if (error) {
-      console.error("[logout] No se pudo cerrar la sesión de Supabase:", error.message);
-      return NextResponse.json({ error: "No se pudo cerrar la sesión." }, { status: 502 });
-    }
-  } catch (error) {
-    console.error("[logout] Error:", error);
-    return NextResponse.json({ error: "No se pudo cerrar la sesión." }, { status: 500 });
-  }
-
   const response = NextResponse.json({ ok: true });
-  response.cookies.set("ok_staff_session", "", {
+  response.cookies.set(SESSION_COOKIE_NAME, "", {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
