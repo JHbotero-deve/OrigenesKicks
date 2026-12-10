@@ -44,9 +44,6 @@ export default async function ProductsPage() {
     catalogLoaded = true;
   } catch (err) {
     console.error("[ProductsPage] Prisma error loading catalog:", err);
-    if (process.env.NODE_ENV === "production") {
-      throw err;
-    }
   }
 
   const storeMap = new Map<string, ProductStore>(
