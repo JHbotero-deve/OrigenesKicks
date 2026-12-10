@@ -97,12 +97,11 @@ export const PromoBanner: React.FC<PromoBannerProps> = ({ featuredProducts = [] 
           )}
         </div>
 
-        {/* Right Column — Large Product Stage & Bottom-Right Thumbnail Selectors */}
-        <div className="space-y-4">
-          <div className="relative h-[320px] w-full overflow-hidden rounded-[2rem] border border-cyan-400/30 bg-[radial-gradient(circle_at_50%_45%,_rgba(34,211,238,0.25),_rgba(16,185,129,0.12)_50%,_rgba(4,9,18,0.85)_90%)] shadow-[0_25px_60px_rgba(0,0,0,0.7)] sm:h-[400px] lg:h-[430px]">
-            {/* Soft floor glow reflection */}
-            <div className="pointer-events-none absolute inset-x-12 bottom-6 h-12 rounded-full bg-cyan-400/20 blur-2xl" />
-            <div className="pointer-events-none absolute inset-x-16 bottom-7 h-2 rounded-full border border-cyan-300/30" />
+        {/* Right Column — Frameless Open Floating Product Stage & Bottom-Right Thumbnail Selectors */}
+        <div className="relative space-y-4">
+          <div className="relative h-[320px] w-full overflow-hidden bg-transparent sm:h-[400px] lg:h-[450px] flex items-center justify-center">
+            {/* Ambient background glow matching AUREXA reference */}
+            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,_rgba(34,211,238,0.22),_rgba(16,185,129,0.08)_50%,_transparent_80%)] blur-3xl" />
 
             <Product3DViewer
               modelUrl={activeModelUrl}
@@ -110,7 +109,7 @@ export const PromoBanner: React.FC<PromoBannerProps> = ({ featuredProducts = [] 
               productName={activeName}
               compact
               seamless
-              className="!h-full !min-h-0"
+              className="!h-full !min-h-0 bg-transparent border-0 shadow-none"
             />
           </div>
 
