@@ -13,22 +13,34 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
   const role = dbUser?.role ?? null;
   const isOwner = role === "OWNER";
   const requestedStoreId = typeof params.storeId === "string" ? params.storeId : undefined;
-  const stores = isOwner
-    ? await prisma.store.findMany({ where: { active: true }, orderBy: { name: "asc" }, select: { id: true, name: true } })
-    : [];
-  const assignedStore = !isOwner && dbUser?.workStoreId
-    ? await prisma.store.findFirst({ where: { id: dbUser.workStoreId, active: true }, select: { id: true, name: true } })
-    : null;
+  let stores: Array<{ id: string; name: string }> = [];
+  let assignedStore: { id: string; name: string } | null = null;
+  try {
+    stores = isOwner
+      ? await prisma.store.findMany({ where: { active: true }, orderBy: { name: "asc" }, select: { id: true, name: true } })
+      : [];
+    assignedStore = !isOwner && dbUser?.workStoreId
+      ? await prisma.store.findFirst({ where: { id: dbUser.workStoreId, active: true }, select: { id: true, name: true } })
+      : null;
+  } catch (err) {
+    console.error("[StorePage] Error cargando tiendas:", err);
+  }
   const selectedStore = isOwner
     ? stores.find((store) => store.id === requestedStoreId) ?? stores.find((store) => store.id === dbUser?.workStoreId) ?? stores[0] ?? null
     : assignedStore;
   const storeId = selectedStore?.id ?? null;
   const queryStoreId = storeId ?? "__NO_STORE__";
 
-  const [orders, totals] = await Promise.all([
-    getTodaysOrders(queryStoreId),
-    calculateDailyTotals(queryStoreId),
-  ]);
+  let orders: Awaited<ReturnType<typeof getTodaysOrders>> = [];
+  let totals: Awaited<ReturnType<typeof calculateDailyTotals>> = { totalSales: 0, totalOrders: 0 };
+  try {
+    [orders, totals] = await Promise.all([
+      getTodaysOrders(queryStoreId),
+      calculateDailyTotals(queryStoreId),
+    ]);
+  } catch (err) {
+    console.error("[StorePage] Error cargando pedidos/totales del dia:", err);
+  }
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 p-4 sm:p-6">

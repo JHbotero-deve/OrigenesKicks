@@ -1,4 +1,4 @@
-﻿import prisma from "@/lib/db";
+import prisma from "@/lib/db";
 import { requireRole, ROLES_OWNER_ONLY } from "@/lib/auth-guard";
 import { redirect } from "next/navigation";
 import { ShieldCheck, UserCheck, AlertTriangle, Clock, Globe } from "lucide-react";
@@ -12,10 +12,16 @@ export default async function AuditLogsPage() {
     return <div className="p-8 text-center text-red-500 font-bold uppercase text-xs">Acceso no autorizado a la auditoría del sistema.</div>;
   }
 
-  const [logs, total] = await Promise.all([
-    prisma.adminAccessLog.findMany({ orderBy: { createdAt: "desc" }, take: 100 }),
-    prisma.adminAccessLog.count(),
-  ]);
+  let logs: Awaited<ReturnType<typeof prisma.adminAccessLog.findMany>> = [];
+  let total = 0;
+  try {
+    [logs, total] = await Promise.all([
+      prisma.adminAccessLog.findMany({ orderBy: { createdAt: "desc" }, take: 100 }),
+      prisma.adminAccessLog.count(),
+    ]);
+  } catch (err) {
+    console.error("[AuditLogsPage] Error cargando registros de auditoria:", err);
+  }
 
   return (
     <div className="p-6 md:p-10 space-y-8 font-sans">

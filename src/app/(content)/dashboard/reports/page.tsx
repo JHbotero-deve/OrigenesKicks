@@ -17,7 +17,15 @@ export default async function ReportsPage() {
 
   const startDate = startOfBogotaMonth();
   const endDate = startOfNextBogotaMonth();
-  const { summary, closings } = await getFinancialReport(startDate, endDate);
+  let summary = { totalRevenue: 0, totalCash: 0, totalTransfers: 0, totalDiff: 0, totalOrders: 0 };
+  let closings: Awaited<ReturnType<typeof getFinancialReport>>["closings"] = [];
+  try {
+    const report = await getFinancialReport(startDate, endDate);
+    summary = report.summary;
+    closings = report.closings;
+  } catch (err) {
+    console.error("[ReportsPage] Error cargando reporte financiero:", err);
+  }
   const differenceClass = summary.totalDiff === 0 ? "text-[#b6f23a]" : "text-rose-400";
 
   return (

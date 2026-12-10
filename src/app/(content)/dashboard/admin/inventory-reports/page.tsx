@@ -1,4 +1,4 @@
-﻿import { redirect } from 'next/navigation';
+import { redirect } from 'next/navigation';
 import { getInventoryLossReport } from '@/lib/actions/finance';
 import { requireRole, ROLES_OWNER_ONLY } from '@/lib/auth-guard';
 import { startOfBogotaMonth, startOfNextBogotaMonth } from '@/lib/date';
@@ -25,7 +25,15 @@ export default async function InventoryReportsPage() {
   const firstDayOfMonth = startOfBogotaMonth(now);
   const lastDayOfMonth = startOfNextBogotaMonth(now);
 
-  const { summary, details } = await getInventoryLossReport(firstDayOfMonth, lastDayOfMonth);
+  let summary = { totalUnitsMoved: 0 };
+  let details: Awaited<ReturnType<typeof getInventoryLossReport>>["details"] = [];
+  try {
+    const report = await getInventoryLossReport(firstDayOfMonth, lastDayOfMonth);
+    summary = report.summary;
+    details = report.details;
+  } catch (err) {
+    console.error("[InventoryReportsPage] Error cargando reporte de perdidas:", err);
+  }
 
   return (
     <div className='p-6 max-w-6xl mx-auto space-y-8'>
