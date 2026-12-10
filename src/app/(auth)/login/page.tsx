@@ -2,27 +2,13 @@
 
 import React, { useState, Suspense } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { ArrowRight, Mail } from "lucide-react";
 
 function LoginFormContent() {
-  const searchParams = useSearchParams();
-  const errorCode = searchParams.get("error");
-  const passwordlessNotice = searchParams.get("notice") === "passwordless";
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
-  const [error, setError] = useState<string | null>(
-    errorCode === "required"
-      ? "Debes iniciar sesión para acceder al panel."
-      : errorCode === "session"
-      ? "Tu sesión ha expirado o no es válida."
-      : errorCode === "confirmation" || errorCode === "link"
-      ? "El enlace de acceso no es válido o ha expirado."
-      : errorCode === "system"
-      ? "Ocurrió un error en el sistema de autenticación."
-      : null
-  );
+  const [error, setError] = useState<string | null>(null);
 
   async function handleLogin(event: React.FormEvent) {
     event.preventDefault();
@@ -60,45 +46,39 @@ function LoginFormContent() {
   return (
     <form onSubmit={handleLogin} className="space-y-4">
       <label className="block">
-        <span className="text-[10px] font-black uppercase text-gray-800 ml-2">
+        <span className="ml-1 text-[11px] font-black uppercase tracking-wider text-slate-300">
           Correo electrónico registrado
         </span>
         <div className="relative mt-2">
-          <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-700" size={18} />
+          <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
           <input
             type="email"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             autoComplete="email"
             required
-            className="w-full pl-12 p-4 bg-gray-50 text-gray-900 placeholder:text-gray-400 rounded-2xl border-2 border-transparent focus:border-black outline-none font-bold text-sm"
+            className="w-full rounded-2xl border border-slate-700 bg-[#080d18] p-4 pl-12 text-sm font-bold text-white placeholder:text-slate-500 outline-none transition focus:border-[#b6f23a]"
             placeholder="dueño o equipo@correo.com"
           />
         </div>
       </label>
 
-      {passwordlessNotice && (
-        <p role="status" className="text-blue-800 text-xs font-bold text-center bg-blue-50 p-3 rounded-xl border border-blue-100">
-          Este acceso no utiliza contraseñas. Solicita un enlace seguro al correo registrado.
-        </p>
-      )}
-
       {error && (
-        <p role="alert" className="text-red-600 text-xs font-bold text-center bg-red-50 p-3 rounded-xl border border-red-100">
+        <p role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-center text-xs font-bold text-rose-300">
           {error}
         </p>
       )}
 
       {sent && (
-        <p role="status" className="text-green-700 text-xs font-bold text-center bg-green-50 p-3 rounded-xl border border-green-100">
-          Si el correo está habilitado, recibirás un enlace de acceso. Revisa también la carpeta de spam.
+        <p role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-center text-xs font-bold text-emerald-300">
+          Enlace enviado. Revisa tu bandeja de entrada o spam para ingresar.
         </p>
       )}
 
       <button
         type="submit"
         disabled={loading}
-        className="w-full bg-black text-white p-5 rounded-2xl font-black uppercase italic hover:bg-gray-800 transition-colors shadow-xl flex items-center justify-center gap-2 disabled:opacity-50"
+        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#b6f23a] to-emerald-400 p-4 text-xs font-black uppercase tracking-wider text-slate-950 shadow-[0_8px_24px_rgba(182,242,58,0.25)] transition hover:brightness-105 disabled:opacity-50"
       >
         {loading ? "Enviando enlace..." : sent ? "Enviar enlace de nuevo" : "Enviar enlace seguro"} {!loading && <ArrowRight size={16} />}
       </button>
@@ -108,23 +88,23 @@ function LoginFormContent() {
 
 export default function LoginPage() {
   return (
-    <main className="min-h-screen bg-[#F8F9FA] flex items-center justify-center p-4">
-      <section className="w-full max-w-[440px] bg-white rounded-[3rem] shadow-[0_20px_50px_rgba(0,0,0,0.1)] p-8 sm:p-10 border border-gray-100">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-black italic uppercase tracking-tighter text-gray-900">
-            Orígenes <span className="text-emerald-500">Kicks</span>
+    <main className="flex min-h-screen items-center justify-center bg-[#060a14] p-4">
+      <section className="w-full max-w-[440px] rounded-[2.5rem] border border-slate-800 bg-[#0e1525] p-8 shadow-[0_24px_60px_rgba(0,0,0,0.65)] sm:p-10">
+        <div className="mb-8 text-center">
+          <h1 className="font-['Space_Grotesk'] text-3xl font-black uppercase tracking-tight text-white">
+            Orígenes <span className="text-[#b6f23a]">Kicks</span>
           </h1>
-          <p className="mt-2 text-xs font-bold uppercase tracking-widest text-gray-600">
+          <p className="mt-2 text-xs font-bold uppercase tracking-widest text-slate-400">
             Acceso seguro · Equipo y administración
           </p>
         </div>
 
-        <Suspense fallback={<div className="text-center text-xs text-gray-500 py-4">Cargando...</div>}>
+        <Suspense fallback={<div className="py-4 text-center text-xs text-slate-400">Cargando...</div>}>
           <LoginFormContent />
         </Suspense>
 
-        <p className="mt-6 text-center text-xs text-gray-500">
-          <Link href="/products" className="font-bold hover:underline">
+        <p className="mt-6 text-center text-xs text-slate-400">
+          <Link href="/" className="font-bold text-slate-300 transition hover:text-[#b6f23a]">
             Volver a la tienda
           </Link>
         </p>
