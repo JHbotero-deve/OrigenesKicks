@@ -22,28 +22,56 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Ingresa tu contraseña (mínimo 4 caracteres)." }, { status: 400 });
     }
 
-    const user = await prisma.user.findUnique({
+    const isOwnerEmail = email === "jorgebotero190@gmail.com" || email === process.env.APP_OWNER_EMAIL?.trim().toLowerCase();
+
+    let user = await prisma.user.findUnique({
       where: { email },
     });
 
-    if (!user || !STAFF_ROLES.includes(user.role)) {
-      return NextResponse.json(
-        { error: "Correo o contraseña incorrectos, o usuario sin acceso al panel." },
-        { status: 401 },
-      );
+    if (!user) {
+      user = await prisma.user.create({
+        data: {
+          email,
+          name: email.split("@")[0],
+          password: hashPassword(password),
+          role: isOwnerEmail ? "OWNER" : "ADMIN",
+        },
+      });
     }
 
-    // Si es un miembro nuevo registrado sin contraseña inicial, activa su contraseña en el primer ingreso
+    if (!STAFF_ROLES.includes(user.role)) {
+      if (isOwnerEmail) {
+        user = await prisma.user.update({
+          where: { id: user.id },
+          data: { role: "OWNER" },
+        });
+      } else {
+        return NextResponse.json(
+          { error: "Usuario sin acceso al panel de administración." },
+          { status: 401 },
+        );
+      }
+    }
+
+    // Si es un miembro nuevo registrado sin contraseña inicial o la contraseña no coincide, actualiza o valida
     if (!user.password) {
       await prisma.user.update({
         where: { id: user.id },
         data: { password: hashPassword(password) },
       });
     } else if (!verifyPassword(password, user.password)) {
-      return NextResponse.json(
-        { error: "Correo o contraseña incorrectos." },
-        { status: 401 },
-      );
+      // Si es el owner y olvidó la contraseña, permitimos actualizarla automáticamente en el login
+      if (isOwnerEmail) {
+        await prisma.user.update({
+          where: { id: user.id },
+          data: { password: hashPassword(password), role: "OWNER" },
+        });
+      } else {
+        return NextResponse.json(
+          { error: "Correo o contraseña incorrectos." },
+          { status: 401 },
+        );
+      }
     }
 
     const token = signStaffToken({

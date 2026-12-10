@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { PublicImage } from "@/components/ui/PublicImage";
+import { TransparentProductImage } from "@/components/ui/TransparentProductImage";
 import type { Product } from "@/types/product";
 
 interface PromoBannerProps {
@@ -82,14 +82,12 @@ export const PromoBanner: React.FC<PromoBannerProps> = ({ featuredProducts = [] 
                     }`}
                   >
                     <div className="relative flex h-16 w-16 shrink-0 items-center justify-center">
-                      <PublicImage
+                      <TransparentProductImage
                         src={item.imageUrl || "/placeholder-shoe.svg"}
                         alt={cleanName(item.name)}
-                        width={96}
-                        height={96}
+                        
                         className="h-full w-full object-contain drop-shadow-[0_10px_14px_rgba(0,0,0,0.55)] transition-transform duration-300 group-hover:scale-110"
-                        sizes="64px"
-                      />
+                        />
                     </div>
 
                     <div className="min-w-0 flex-1">
@@ -120,14 +118,12 @@ export const PromoBanner: React.FC<PromoBannerProps> = ({ featuredProducts = [] 
             <div className="pointer-events-none absolute h-72 w-72 rounded-full bg-cyan-300/20 blur-3xl" />
 
             {activeItem ? (
-              <PublicImage
+              <TransparentProductImage
                 src={activeItem.imageUrl || "/placeholder-shoe.svg"}
                 alt={cleanName(activeItem.name)}
-                width={850}
-                height={850}
+                
                 className="relative z-10 max-h-full max-w-full object-contain drop-shadow-[0_32px_38px_rgba(0,0,0,0.75)] transition-transform duration-500 hover:scale-105"
-                sizes="(max-width: 768px) 90vw, 460px"
-              />
+                />
             ) : null}
           </div>
 
@@ -148,14 +144,12 @@ export const PromoBanner: React.FC<PromoBannerProps> = ({ featuredProducts = [] 
                         : "border-white/10 bg-white/[0.06] opacity-75 hover:opacity-100"
                     }`}
                   >
-                    <PublicImage
+                    <TransparentProductImage
                       src={item.imageUrl || "/placeholder-shoe.svg"}
                       alt={cleanName(item.name)}
-                      width={80}
-                      height={80}
+                      
                       className="h-full w-full object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,0.5)]"
-                      sizes="72px"
-                    />
+                      />
                   </button>
                 );
               })}
