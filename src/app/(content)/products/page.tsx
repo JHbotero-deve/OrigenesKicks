@@ -71,7 +71,7 @@ export default async function ProductsPage() {
     variantsByProduct.set(variant.productId, list);
   }
 
-  const isDemoCatalog = false;
+  const isDemoCatalog = !catalogLoaded || products.length === 0;
   const allProducts: Product[] = isDemoCatalog
     ? getDemoProducts()
     : products.map((product) => ({
