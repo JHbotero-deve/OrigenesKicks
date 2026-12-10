@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
@@ -83,7 +83,7 @@ export const ProductCard: React.FC<Props> = ({
     null;
 
   const model3dUrl = getProductModel3dUrl(product.model3dUrl);
-  const has3D = Boolean(model3dUrl || product.imageUrl);
+  const has3D = Boolean(model3dUrl);
 
   const cardRef = useRef<HTMLElement>(null);
   const slotId = useMemo(
@@ -218,13 +218,13 @@ export const ProductCard: React.FC<Props> = ({
     <article
       ref={cardRef}
       onPointerEnter={activate3D}
-      className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-[1.5rem] border border-cyan-400/20 bg-[#0b1322]/95 text-slate-100 shadow-[0_20px_50px_rgba(0,0,0,0.55)] backdrop-blur-xl transition-colors duration-300 hover:border-[#b6f23a]/60"
+      className="group relative flex min-w-0 flex-col overflow-hidden rounded-[1.5rem] border border-cyan-400/20 bg-[#0b1322]/95 text-slate-100 shadow-[0_20px_50px_rgba(0,0,0,0.55)] backdrop-blur-xl transition-colors duration-300 hover:border-[#b6f23a]/60"
     >
       {/* Edge-to-edge full-bleed 3D model stage (NO inner white box margins) */}
       <div
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
-        className="relative aspect-[4/3] w-full overflow-hidden bg-[radial-gradient(circle_at_50%_45%,_rgba(34,211,238,0.22),_rgba(16,185,129,0.12)_48%,_#070d1a_88%)] sm:aspect-[5/4]"
+        className="relative aspect-square w-full overflow-hidden bg-[#0c1526]"
       >
         {/* Futuristic horizon glow & ring */}
         <div className="pointer-events-none absolute inset-x-6 bottom-3 h-8 rounded-full bg-cyan-400/15 blur-xl" />

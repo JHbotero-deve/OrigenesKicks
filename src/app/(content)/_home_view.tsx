@@ -1,4 +1,4 @@
-﻿import { ProductList } from "@/features/products/ProductList";
+import { ProductList } from "@/features/products/ProductList";
 import { PromoBanner } from "@/features/products/PromoBanner";
 import { SpecialOffersSection } from "@/features/products/SpecialOffersSection";
 import { StoresShowcase } from "@/components/layout/StoresShowcase";
@@ -69,7 +69,7 @@ export default async function HomeContent() {
     variantsByProduct.set(variant.productId, list);
   }
 
-  const isDemoCatalog = !catalogLoaded || products.length === 0;
+  const isDemoCatalog = false;
   const allProducts: Product[] = isDemoCatalog
     ? getDemoProducts()
     : products.map((product) => ({

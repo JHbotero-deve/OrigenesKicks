@@ -305,7 +305,7 @@ export const Product3DViewer: React.FC<Props> = ({
       <div
         className="relative flex h-full w-full items-center justify-center p-4 transition-transform duration-100 ease-out select-none"
         style={{
-          transform: `perspective(1000px) rotateY(${effectiveRotation}deg) scale(${zoomLevel})`,
+          transform: `scale(${zoomLevel})`,
           transformStyle: "preserve-3d",
         }}
       >
