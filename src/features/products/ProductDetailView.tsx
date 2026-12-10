@@ -6,7 +6,7 @@ import { useCartStore } from "@/stores/useCartStore";
 import { Product3DViewer } from "@/components/products/Product3DViewer";
 import { ShoppingBag, ChevronLeft, MessageCircle, X, Rotate3d, Eye, ShieldCheck, Truck } from "lucide-react";
 import Link from "next/link";
-import { PublicImage } from "@/components/ui/PublicImage";
+import { InteractiveShoe360 } from "@/components/products/InteractiveShoe360";
 import { getProductModel3dUrl } from "@/lib/product-media";
 import { getColorHexForUi } from "@/lib/utils";
 
@@ -102,14 +102,7 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
               />
             ) : (
               <div className="relative h-[320px] w-full sm:h-[440px] lg:h-[580px]">
-                <PublicImage
-                  src={product.imageUrl || "/placeholder-shoe.svg"}
-                  alt={product.name}
-                  width={1000}
-                  height={1000}
-                  className="h-full w-full object-cover"
-                  sizes="(max-width: 1024px) 100vw, 55vw"
-                />
+                <InteractiveShoe360 imageUrl={product.imageUrl || "/placeholder-shoe.svg"} productName={product.name} />
               </div>
             )}
 

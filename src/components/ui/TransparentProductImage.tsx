@@ -9,11 +9,10 @@ interface TransparentProductImageProps {
 }
 
 export function TransparentProductImage({ src, alt, className = "" }: TransparentProductImageProps) {
-  const [processedSrc, setProcessedSrc] = useState<string>(src);
+  const [processed, setProcessed] = useState<{ originalSrc: string; dataUrl: string } | null>(null);
 
   useEffect(() => {
     if (!src || src.startsWith("data:image/png") || src.endsWith(".svg")) {
-      setProcessedSrc(src);
       return;
     }
 
@@ -39,7 +38,6 @@ export function TransparentProductImage({ src, alt, className = "" }: Transparen
         const imageData = ctx.getImageData(0, 0, w, h);
         const data = imageData.data;
 
-        // Muestrear las 4 esquinas para detectar el color del fondo solido
         const samplePoints = [
           [2, 2],
           [w - 3, 2],
@@ -53,8 +51,6 @@ export function TransparentProductImage({ src, alt, className = "" }: Transparen
           if (sx >= 0 && sx < w && sy >= 0 && sy < h) {
             const idx = (sy * w + sx) * 4;
             if (data[idx + 3] < 200) {
-              // Ya tiene transparencia real
-              setProcessedSrc(src);
               return;
             }
             rSum += data[idx];
@@ -68,7 +64,6 @@ export function TransparentProductImage({ src, alt, className = "" }: Transparen
         const bgG = gSum / count;
         const bgB = bSum / count;
 
-        // Flood-fill desde los bordes para borrar solo el fondo conectado sin tocar detalles internos del tenis
         const visited = new Uint8Array(w * h);
         const queue = new Int32Array(w * h);
         let head = 0;
@@ -127,15 +122,11 @@ export function TransparentProductImage({ src, alt, className = "" }: Transparen
         ctx.putImageData(imageData, 0, 0);
         const resultUrl = canvas.toDataURL("image/png");
         if (!cancelled) {
-          setProcessedSrc(resultUrl);
+          setProcessed({ originalSrc: src, dataUrl: resultUrl });
         }
       } catch {
-        if (!cancelled) setProcessedSrc(src);
+        // Mantiene la imagen original si el servidor remoto bloquea CORS
       }
-    };
-
-    img.onerror = () => {
-      if (!cancelled) setProcessedSrc(src);
     };
 
     img.src = src;
@@ -144,8 +135,10 @@ export function TransparentProductImage({ src, alt, className = "" }: Transparen
     };
   }, [src]);
 
+  const displaySrc = processed && processed.originalSrc === src ? processed.dataUrl : src;
+
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={processedSrc} alt={alt} className={className} />
+    <img src={displaySrc} alt={alt} className={className} />
   );
 }

@@ -1,10 +1,10 @@
-﻿"use client";
+"use client";
 
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Eye, Flame, Rotate3d, ShoppingBag, Sparkles, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { PublicImage } from "@/components/ui/PublicImage";
+import { TransparentProductImage } from "@/components/ui/TransparentProductImage";
 import { Product3DViewer } from "@/components/products/Product3DViewer";
 import { getProductModel3dUrl } from "@/lib/product-media";
 import { getColorHexForUi } from "@/lib/utils";
@@ -300,14 +300,10 @@ export const ProductCard: React.FC<Props> = ({
               transition: "transform 150ms cubic-bezier(0.25, 1, 0.5, 1)",
             }}
           >
-            <PublicImage
+            <TransparentProductImage
               src={product.imageUrl || "/placeholder-shoe.svg"}
               alt={product.name}
-              width={700}
-              height={560}
-              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-              sizes="(max-width: 640px) 96vw, (max-width: 1024px) 48vw, 380px"
-            />
+              className="h-full w-full object-contain p-4 drop-shadow-[0_22px_26px_rgba(0,0,0,0.85)] transition-transform duration-500 group-hover:scale-105" />
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0b1322] via-[#0b1322]/40 to-transparent" />
           </div>
         )}

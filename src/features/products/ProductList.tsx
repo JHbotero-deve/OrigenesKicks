@@ -5,7 +5,7 @@ import { Product } from "@/types/product";
 import { Search, ShoppingBag, Sparkles, Trash2, X } from "lucide-react";
 import { PublicImage } from "@/components/ui/PublicImage";
 import { ProductCard, type DemoCartLine } from "@/features/products/ProductCard";
-import { ProductQuickView } from "@/features/products/ProductQuickView";
+
 
 interface ProductListProps {
   products: Product[];
@@ -15,7 +15,7 @@ interface ProductListProps {
 export const ProductList: React.FC<ProductListProps> = ({ products, isDemo = false }) => {
   const [demoCart, setDemoCart] = useState<DemoCartLine[]>([]);
   const [isDemoCartOpen, setIsDemoCartOpen] = useState(false);
-  const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
+
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState("Todos");
 
@@ -148,19 +148,9 @@ export const ProductList: React.FC<ProductListProps> = ({ products, isDemo = fal
               product={product}
               isDemo={isDemo}
               onDemoAdd={isDemo ? addDemoItem : undefined}
-              onQuickView={setQuickViewProduct}
             />
           ))}
         </div>
-      )}
-
-      {quickViewProduct && (
-        <ProductQuickView
-          product={quickViewProduct}
-          onClose={() => setQuickViewProduct(null)}
-          isDemo={isDemo}
-          onDemoAdd={isDemo ? addDemoItem : undefined}
-        />
       )}
 
       {isDemoCartOpen && isDemo && (
