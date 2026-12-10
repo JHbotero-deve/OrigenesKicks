@@ -15,23 +15,21 @@ export async function POST(req: NextRequest) {
 
     const configuredOwnerEmail = process.env.APP_OWNER_EMAIL?.trim().toLowerCase();
     const isConfiguredOwner = Boolean(configuredOwnerEmail && email === configuredOwnerEmail);
-    let isStaff = false;
+    let isStaff = isConfiguredOwner;
 
-    try {
-      const user = await prisma.user.findUnique({
-        where: { email },
-        select: { role: true },
-      });
-      isStaff = Boolean(user && STAFF_ROLES.includes(user.role));
-    } catch (error) {
-      console.error("[email-login] No se pudo verificar el personal:", error);
-      return NextResponse.json(
-        { error: "No se pudo validar el acceso en este momento. Intenta de nuevo." },
-        { status: 503 },
-      );
+    if (!isConfiguredOwner) {
+      try {
+        const user = await prisma.user.findUnique({
+          where: { email },
+          select: { role: true },
+        });
+        isStaff = Boolean(user && STAFF_ROLES.includes(user.role));
+      } catch (error) {
+        console.error("[email-login] Error consultando personal en BD:", error);
+      }
     }
 
-    if (!isConfiguredOwner && !isStaff) {
+    if (!isStaff) {
       return NextResponse.json({
         ok: true,
         message: "Si el correo está habilitado, recibirás un enlace de acceso.",
@@ -57,7 +55,7 @@ export async function POST(req: NextRequest) {
 
     const response = NextResponse.json({
       ok: true,
-      message: "Si el correo está habilitado, recibirás un enlace de acceso.",
+      message: "Enlace enviado. Revisa tu bandeja de entrada o spam.",
     });
     response.headers.set("Cache-Control", "private, no-store");
     return response;
