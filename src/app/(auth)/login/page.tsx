@@ -40,8 +40,7 @@ function LoginFormContent() {
         return;
       }
 
-      router.push(data.redirectTo || "/dashboard");
-      router.refresh();
+      window.location.assign(data.redirectTo || "/dashboard");
     } catch {
       setError("No se pudo conectar con el servidor.");
     } finally {

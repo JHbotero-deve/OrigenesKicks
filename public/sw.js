@@ -1,8 +1,7 @@
-const CACHE_NAME = "origenes-kicks-v2";
+const CACHE_NAME = "origenes-kicks-v3";
 const CORE_ASSETS = [
   "/",
-  "/login",
-  "/products",
+    "/products",
   "/manifest.json",
   "/placeholder-shoe.svg"
 ];
@@ -33,7 +32,7 @@ self.addEventListener("fetch", (event) => {
 
   if (request.method !== "GET") return;
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/auth/")) return;
+  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/auth/") || url.pathname.startsWith("/dashboard") || url.pathname === "/login" || url.searchParams.has("_rsc")) return;
 
   const isPublicPage =
     url.pathname === "/" ||
