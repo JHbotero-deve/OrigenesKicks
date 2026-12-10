@@ -218,7 +218,7 @@ export const ProductCard: React.FC<Props> = ({
     <article
       ref={cardRef}
       onPointerEnter={activate3D}
-      className="group relative flex min-w-0 flex-col overflow-hidden rounded-[1.5rem] border border-cyan-400/30 bg-[#0e1525]/95 text-slate-100 shadow-[0_20px_50px_rgba(0,0,0,0.6)] backdrop-blur-xl transition-all duration-300 hover:border-[#b6f23a]"
+      className="group relative flex min-w-0 flex-col overflow-hidden rounded-[1.75rem] border border-slate-800/90 bg-[#0f172a]/90 text-slate-100 shadow-[0_20px_50px_rgba(0,0,0,0.5)] backdrop-blur-xl transition-all duration-300 hover:-translate-y-2 hover:border-slate-700 hover:shadow-[0_30px_70px_rgba(0,0,0,0.7)]"
     >
       {/* Edge-to-edge full-bleed 3D model stage (NO inner white box margins) */}
       <div
@@ -443,7 +443,7 @@ export const ProductCard: React.FC<Props> = ({
               type="button"
               disabled={!previewMode && (!selectedVariant || selectedVariant.stock <= 0 || totalStock <= 0)}
               onClick={handleAdd}
-              className="flex-1 rounded-xl bg-[#b6f23a] py-2.5 text-xs font-black uppercase tracking-wide text-slate-950 transition hover:bg-[#a3db32] disabled:opacity-40 shadow-[0_8px_20px_rgba(182,242,58,0.25)]"
+              className="flex-1 rounded-xl bg-slate-100 py-2.5 text-xs font-black uppercase tracking-wide text-slate-950 transition-all hover:bg-white hover:scale-[1.02] disabled:opacity-40 shadow-[0_4px_20px_rgba(255,255,255,0.15)]"
             >
               <ShoppingBag size={14} className="mr-1.5 shrink-0" />
               {previewMode

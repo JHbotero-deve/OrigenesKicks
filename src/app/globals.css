@@ -5,7 +5,7 @@
 :root {
   color-scheme: dark;
   --foreground: 248 250 252;
-  --background: 6 9 14; /* #06090E - Premium obsidian dark */
+  --background: 11 17 32; /* #0b1120 - Softer elegant midnight slate */
 }
 
 * {

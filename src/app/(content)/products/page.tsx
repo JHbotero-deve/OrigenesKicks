@@ -92,7 +92,7 @@ export default async function ProductsPage() {
   const specialProducts = allProducts.filter((product) => product.isSpecial);
 
   return (
-    <div className="mx-auto max-w-[1600px] space-y-10 pb-14">
+    <div className="w-full px-4 sm:px-8 lg:px-12 space-y-12 pb-16">
       <PromoBanner featuredProducts={allProducts.slice(0, 3)} />
 
       {specialProducts.length > 0 && (
