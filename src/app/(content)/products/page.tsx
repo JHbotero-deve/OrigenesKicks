@@ -1,4 +1,4 @@
-import { ProductList } from "@/features/products/ProductList";
+﻿import { ProductList } from "@/features/products/ProductList";
 import { PromoBanner } from "@/features/products/PromoBanner";
 import { SpecialOffersSection } from "@/features/products/SpecialOffersSection";
 import { StoresShowcase } from "@/components/layout/StoresShowcase";
@@ -71,7 +71,7 @@ export default async function ProductsPage() {
     variantsByProduct.set(variant.productId, list);
   }
 
-  const isDemoCatalog = !catalogLoaded && process.env.NODE_ENV !== "production";
+  const isDemoCatalog = false;
   const allProducts: Product[] = isDemoCatalog
     ? getDemoProducts()
     : products.map((product) => ({
