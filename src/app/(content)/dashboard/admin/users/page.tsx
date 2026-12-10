@@ -1,6 +1,8 @@
-﻿import { requireRole, ROLES_MANAGE_CATALOG } from '@/lib/auth-guard';
+import { requireRole, ROLES_MANAGE_CATALOG } from '@/lib/auth-guard';
 import prisma from '@/lib/db';
 import { RoleManagementTable } from './RoleManagementTable';
+
+export const dynamic = "force-dynamic";
 
 export default async function AdminUsersPage() {
   const auth = await requireRole(ROLES_MANAGE_CATALOG);

@@ -39,7 +39,7 @@ export const AdminSidebar = ({ role, userName }: AdminSidebarProps) => {
     const Icon = item.icon;
     const active = pathname === item.href;
     return (
-      <Link key={item.name} href={item.href} onClick={() => setOpen(false)} className={`flex h-11 items-center gap-3 rounded-[10px] px-3 text-sm transition-colors ${active ? "border border-[#3e5b1f] bg-[#253417] font-bold text-[#f5f7fa]" : "border border-transparent text-[#8c97a8] hover:bg-[#0e121a] hover:text-[#f5f7fa]"}`}>
+      <Link key={item.name} href={item.href} prefetch={false} onClick={() => setOpen(false)} className={`flex h-11 items-center gap-3 rounded-[10px] px-3 text-sm transition-colors ${active ? "border border-[#3e5b1f] bg-[#253417] font-bold text-[#f5f7fa]" : "border border-transparent text-[#8c97a8] hover:bg-[#0e121a] hover:text-[#f5f7fa]"}`}>
         <Icon size={18} strokeWidth={1.8} />
         <span className="flex-1">{item.name}</span>
       </Link>

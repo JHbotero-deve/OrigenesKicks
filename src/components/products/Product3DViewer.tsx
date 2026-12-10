@@ -60,13 +60,9 @@ export const Product3DViewer: React.FC<Props> = ({
     };
   }, [resolvedModelUrl, isVideo360]);
 
-  // Auto-spin animation for 360 photo turntable
+  // Auto-spin desactivado por defecto en 2D para evitar re-renders continuos de CPU; gira al arrastrar
   useEffect(() => {
     if (!autoRotate || resolvedModelUrl) return;
-    const interval = setInterval(() => {
-      setAutoRotateAngle((prev) => (prev + 0.5) % 360);
-    }, 30);
-    return () => clearInterval(interval);
   }, [autoRotate, resolvedModelUrl]);
 
   const stageBaseClass = seamless
