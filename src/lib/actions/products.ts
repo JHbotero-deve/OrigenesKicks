@@ -110,7 +110,6 @@ export async function createProduct(data: unknown) {
     } catch (error) {
       if (!isMissingDatabaseColumn(error, "display_order")) throw error;
 
-      console.warn("La columna products.display_order aún no existe; se crea el producto sin orden manual.");
       product = await prisma.product.create({
         data: productData,
         select: { id: true, name: true },
@@ -169,18 +168,22 @@ export async function reorderProducts(productIds: unknown) {
 
 export async function uploadProductImage(formData: FormData) {
   const auth = await requireRole(ROLES_MANAGE_CATALOG);
-  if (!auth.ok) return { success: false, error: "No tienes permisos para subir imágenes de catálogo." };
+  if (!auth.ok) return { success: false, error: "No tienes permisos para subir archivos de catálogo." };
 
   const file = formData.get("file") as File | null;
   if (!file || file.size === 0) {
-    return { success: false, error: "No se proporcionó ningún archivo de imagen válido." };
+    return { success: false, error: "Selecciona una foto o un video válido." };
+  }
+
+  const maxBytes = 25 * 1024 * 1024;
+  if (file.size > maxBytes) {
+    return { success: false, error: "El archivo supera el límite de 25 MB. Usa un video más corto o una foto." };
   }
 
   try {
     const supabase = createAdminClient();
     const bucketName = "product-images";
 
-    // Intentar verificar o crear el bucket
     const { data: buckets } = await supabase.storage.listBuckets();
     if (!buckets?.some((b) => b.name === bucketName)) {
       await supabase.storage.createBucket(bucketName, { public: true }).catch((err) => {
@@ -188,31 +191,33 @@ export async function uploadProductImage(formData: FormData) {
       });
     }
 
-    const fileExt = file.name.split(".").pop() || "webp";
-    const fileName = `products/${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${fileExt}`;
+    const isVideo = file.type.startsWith("video/");
+    const fallbackExt = isVideo ? "mp4" : "webp";
+    const fileExt = file.name.split(".").pop()?.toLowerCase() || fallbackExt;
+    const folder = isVideo ? "videos" : "products";
+    const fileName = `${folder}/${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${fileExt}`;
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
     const { error: uploadError } = await supabase.storage
       .from(bucketName)
       .upload(fileName, buffer, {
-        contentType: file.type || "image/webp",
+        contentType: file.type || (isVideo ? "video/mp4" : "image/webp"),
         upsert: true,
       });
 
     if (uploadError) {
       console.error("[uploadProductImage] Error en Supabase Storage:", uploadError);
-      return { success: false, error: `Error subiendo a Supabase Storage: ${uploadError.message}` };
+      return { success: false, error: `Error subiendo archivo: ${uploadError.message}` };
     }
 
     const { data: publicUrlData } = supabase.storage.from(bucketName).getPublicUrl(fileName);
-    return { success: true, url: publicUrlData.publicUrl };
+    return { success: true, url: publicUrlData.publicUrl, isVideo };
   } catch (error) {
     console.error("[uploadProductImage] Excepción:", error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Error inesperado al subir la imagen.",
+      error: error instanceof Error ? error.message : "Error inesperado al subir el archivo.",
     };
   }
 }
-

@@ -2,7 +2,18 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Camera, Sparkles, Plus, Trash2, Box, Layers, AlertTriangle, Zap, UploadCloud, CheckCircle2, Loader2 } from "lucide-react";
+import {
+  Camera,
+  Video,
+  Sparkles,
+  Plus,
+  Trash2,
+  Layers,
+  CheckCircle2,
+  Loader2,
+  ChevronDown,
+  ChevronUp,
+} from "lucide-react";
 import { createProduct, uploadProductImage } from "@/lib/actions/products";
 import { compressImageToWebP, type CompressionResult } from "@/lib/image-compression";
 import { Button } from "@/components/ui/Button";
@@ -11,12 +22,61 @@ import type { Product } from "@/types/product";
 
 const SHOE_SIZES = ["35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45"];
 const SHIRT_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "Única"];
-const COMMON_SHOE_RUN = ["37", "38", "39", "40", "41", "42", "43"];
+const DEFAULT_SHOE_RUN = ["38", "39", "40", "41", "42"];
+const FULL_SHOE_RUN = ["37", "38", "39", "40", "41", "42", "43"];
 const COMMON_SHIRT_RUN = ["S", "M", "L", "XL"];
 const CATEGORIES = ["Calzado", "Camisas", "Accesorios"] as const;
 
 type VariantDraft = { size: string; color: string; stock: string };
 type StoreOption = { id: string; name: string };
+
+async function extractVideoPoster(videoFile: File): Promise<Blob | null> {
+  return new Promise((resolve) => {
+    const video = document.createElement("video");
+    const url = URL.createObjectURL(videoFile);
+    video.src = url;
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = "metadata";
+
+    const cleanup = () => URL.revokeObjectURL(url);
+
+    video.onloadeddata = () => {
+      video.currentTime = Math.min(0.4, (video.duration || 1) / 3);
+    };
+
+    video.onseeked = () => {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = video.videoWidth || 720;
+        canvas.height = video.videoHeight || 720;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          cleanup();
+          resolve(null);
+          return;
+        }
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(
+          (blob) => {
+            cleanup();
+            resolve(blob);
+          },
+          "image/webp",
+          0.82,
+        );
+      } catch {
+        cleanup();
+        resolve(null);
+      }
+    };
+
+    video.onerror = () => {
+      cleanup();
+      resolve(null);
+    };
+  });
+}
 
 export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOption[]; canChooseStore: boolean }) => {
   const router = useRouter();
@@ -30,19 +90,19 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
   const [imageUrl, setImageUrl] = useState("");
   const [model3dUrl, setModel3dUrl] = useState("");
   const [storeId, setStoreId] = useState(stores[0]?.id ?? "");
-  const [variants, setVariants] = useState<VariantDraft[]>([{ size: "40", color: "Negro", stock: "5" }]);
+  const [mainColor, setMainColor] = useState("Negro");
+  const [variants, setVariants] = useState<VariantDraft[]>(
+    DEFAULT_SHOE_RUN.map((size) => ({ size, color: "Negro", stock: "3" })),
+  );
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
 
-  const [uploadingImage, setUploadingImage] = useState(false);
-  const [compressionInfo, setCompressionInfo] = useState<{
-    originalSizeKb: number;
-    compressedSizeKb: number;
-    savings: number;
-  } | null>(null);
+  const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [mediaStatus, setMediaStatus] = useState<string | null>(null);
 
-  const availableSizes = category === "Camisas" ? SHIRT_SIZES : category === "Accesorios" ? ["Única", ...SHIRT_SIZES] : SHOE_SIZES;
-  const commonRun = category === "Camisas" ? COMMON_SHIRT_RUN : COMMON_SHOE_RUN;
+  const availableSizes =
+    category === "Camisas" ? SHIRT_SIZES : category === "Accesorios" ? ["Única", ...SHIRT_SIZES] : SHOE_SIZES;
 
   useEffect(() => {
     return () => {
@@ -52,12 +112,19 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
 
   const handleCategoryChange = (nextCategory: string) => {
     setCategory(nextCategory);
-    const defaultSize = nextCategory === "Camisas" ? "M" : nextCategory === "Accesorios" ? "Única" : "40";
-    setVariants((current) =>
-      current.length === 1 && (current[0].size === "40" || current[0].size === "M" || current[0].size === "Única")
-        ? [{ ...current[0], size: defaultSize }]
-        : current,
-    );
+    if (nextCategory === "Camisas") {
+      setVariants(COMMON_SHIRT_RUN.map((size) => ({ size, color: mainColor || "Negro", stock: "3" })));
+    } else if (nextCategory === "Accesorios") {
+      setVariants([{ size: "Única", color: mainColor || "Negro", stock: "5" }]);
+    } else {
+      setVariants(DEFAULT_SHOE_RUN.map((size) => ({ size, color: mainColor || "Negro", stock: "3" })));
+    }
+  };
+
+  const handleMainColorChange = (nextColor: string) => {
+    setMainColor(nextColor);
+    const clean = nextColor.trim() || "Negro";
+    setVariants((current) => current.map((v) => ({ ...v, color: clean })));
   };
 
   const updateVariant = (index: number, field: keyof VariantDraft, value: string) => {
@@ -66,45 +133,12 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
     );
   };
 
-  const addCommonRunForLastColor = () => {
-    const targetColor = (variants[variants.length - 1]?.color || "Negro").trim() || "Negro";
-    const defaultStock = variants[variants.length - 1]?.stock || "5";
-    setVariants((current) => {
-      const existingKeys = new Set(current.map((v) => `${v.size.trim()}|${v.color.trim().toLowerCase()}`));
-      const additions: VariantDraft[] = commonRun.filter(
-        (size) => !existingKeys.has(`${size}|${targetColor.toLowerCase()}`),
-      ).map((size) => ({
-        size,
-        color: targetColor,
-        stock: Number(defaultStock) >= 0 ? defaultStock : "5",
-      }));
-      return additions.length > 0 ? [...current, ...additions] : current;
-    });
-  };
-
-  const applyExpressPreset = () => {
-    const isShirt = category === "Camisas";
-    if (!productName.trim()) setProductName(isShirt ? "Camisa Oversize Orígenes 01" : "Tenis Orígenes Barrio 01");
-    if (!basePrice) setBasePrice(isShirt ? "89900" : "249900");
-    if (!sku) setSku(`OK-${isShirt ? "CAM" : "TEN"}-${Date.now().toString().slice(-4)}`);
-    if (!description.trim()) {
-      setDescription(
-        isShirt
-          ? "Camisa en algodón pesado de alto gramaje, corte urbano y estampado de alta durabilidad."
-          : "Tenis urbanos de alta calidad con suela antideslizante y excelente comodidad para uso diario.",
-      );
-    }
-    const color = variants[0]?.color || "Negro";
-    const runVariants: VariantDraft[] = commonRun.map((size) => ({
-      size,
-      color,
-      stock: "5",
-    }));
-    setVariants(runVariants);
+  const addFullShoeRun = () => {
+    const targetColor = mainColor.trim() || "Negro";
+    setVariants(FULL_SHOE_RUN.map((size) => ({ size, color: targetColor, stock: "3" })));
   };
 
   const resetForm = () => {
-    const defaultSize = category === "Camisas" ? "M" : category === "Accesorios" ? "Única" : "40";
     setProductName("");
     setDescription("");
     setBasePrice("");
@@ -112,96 +146,103 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
     setSku("");
     setImageUrl("");
     setModel3dUrl("");
+    setMainColor("Negro");
     if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
     setLocalObjectUrl("");
-    setCompressionInfo(null);
-    setVariants([{ size: defaultSize, color: "Negro", stock: "5" }]);
+    setMediaStatus(null);
+    setVariants(DEFAULT_SHOE_RUN.map((size) => ({ size, color: "Negro", stock: "3" })));
   };
 
-  const handleImageChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleMediaChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
-    setUploadingImage(true);
+    setUploadingMedia(true);
     setMessage(null);
+    setMediaStatus(null);
 
     try {
-      const result: CompressionResult = await compressImageToWebP(file, 1200, 0.82);
+      const isVideo = file.type.startsWith("video/");
 
-      if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
-      setLocalObjectUrl(result.previewUrl);
-      setCompressionInfo({
-        originalSizeKb: result.originalSizeKb,
-        compressedSizeKb: result.compressedSizeKb,
-        savings: result.savingsPercentage,
-      });
+      if (isVideo) {
+        const previewBlobUrl = URL.createObjectURL(file);
+        if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
+        setLocalObjectUrl(previewBlobUrl);
 
-      const formData = new FormData();
-      formData.append("file", result.compressedFile);
+        // 1. Extraer portada WebP automática del primer segundo del video
+        const posterBlob = await extractVideoPoster(file);
+        if (posterBlob) {
+          const posterForm = new FormData();
+          posterForm.append("file", new File([posterBlob], "poster.webp", { type: "image/webp" }));
+          const posterRes = await uploadProductImage(posterForm);
+          if (posterRes.success && posterRes.url) {
+            setImageUrl(posterRes.url);
+          }
+        }
 
-      const uploadResult = await uploadProductImage(formData);
+        // 2. Subir el video 360° directo a Supabase Storage
+        const videoForm = new FormData();
+        videoForm.append("file", file);
+        const videoRes = await uploadProductImage(videoForm);
 
-      if (uploadResult.success && uploadResult.url) {
-        setImageUrl(uploadResult.url);
-        setMessage({
-          text: `⚡ Foto procesada y subida a la nube correctamente (-${result.savingsPercentage}% de peso).`,
-          ok: true,
-        });
+        if (!videoRes.success || !videoRes.url) {
+          throw new Error(videoRes.error || "No se pudo subir el video.");
+        }
+
+        setModel3dUrl(videoRes.url);
+        setMediaStatus("Video 360° y portada cargados automáticamente en la nube.");
       } else {
-        setMessage({
-          text: uploadResult.error || "La imagen se muestra en vista previa local. (Si no tienes Supabase Storage configurado, puedes usar una URL pública).",
-          ok: false,
-        });
+        const result: CompressionResult = await compressImageToWebP(file, 1200, 0.84);
+        if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
+        setLocalObjectUrl(result.previewUrl);
+
+        const formData = new FormData();
+        const webpBlob = "blob" in result && result.blob instanceof Blob ? result.blob : await (await fetch(result.previewUrl)).blob(); formData.append("file", new File([webpBlob], "product.webp", { type: "image/webp" }));
+        const uploadRes = await uploadProductImage(formData);
+
+        if (!uploadRes.success || !uploadRes.url) {
+          throw new Error(uploadRes.error || "No se pudo subir la foto.");
+        }
+
+        setImageUrl(uploadRes.url);
+        setMediaStatus(
+          `Foto lista y optimizada (${result.originalSizeKb} KB → ${result.compressedSizeKb} KB).`,
+        );
       }
-    } catch (err) {
-      console.error("[handleImageChange] Error:", err);
+    } catch (error) {
       setMessage({
-        text: "Error comprimiendo o procesando la imagen.",
+        text: error instanceof Error ? error.message : "Error procesando la foto o video.",
         ok: false,
       });
     } finally {
-      setUploadingImage(false);
+      setUploadingMedia(false);
     }
   };
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (uploadingMedia) return;
+
+    const validVariants = variants.filter((v) => v.size.trim() && v.color.trim() && Number(v.stock) >= 0);
+    if (validVariants.length === 0) {
+      setMessage({ text: "Agrega al menos una talla con stock.", ok: false });
+      return;
+    }
+
     setLoading(true);
     setMessage(null);
 
     try {
-      const validVariants = variants.filter(
-        (variant) =>
-          variant.size.trim() &&
-          variant.color.trim() &&
-          Number.isInteger(Number(variant.stock)) &&
-          Number(variant.stock) >= 0,
-      );
-
-      if (productName.trim().length < 2) throw new Error("Debes ingresar el nombre del producto.");
-      if (!basePrice || Number(basePrice) <= 0) throw new Error("Debes ingresar un precio base válido.");
-      if (discountPrice && (Number(discountPrice) <= 0 || Number(discountPrice) >= Number(basePrice))) {
-        throw new Error("El precio de descuento debe ser menor al precio base.");
-      }
-      if (!validVariants.length) throw new Error("Debes agregar al menos una variante con talla, color y stock.");
-      if (imageUrl && !/^https?:\/\/.+/i.test(imageUrl.trim())) throw new Error("La URL de imagen no es válida.");
-      if (model3dUrl) {
-        const mediaUrl = new URL(model3dUrl.trim());
-        if (mediaUrl.protocol !== "https:" || !/\.(mp4|webm|glb|gltf)$/i.test(mediaUrl.pathname)) {
-          throw new Error("Usa una URL HTTPS pública que termine en .mp4, .webm, .glb o .gltf.");
-        }
-      }
-
       const result = await createProduct({
-        name: productName.trim(),
+        name: productName,
         category,
-        description: description.trim(),
+        description: description.trim() || undefined,
         basePrice: Number(basePrice),
         discountPrice: discountPrice ? Number(discountPrice) : null,
-        imageUrl: imageUrl.trim(),
-        model3dUrl: model3dUrl.trim(),
+        imageUrl: imageUrl.trim() || "",
+        model3dUrl: model3dUrl.trim() || "",
         storeId,
-        sku: sku.trim(),
+        sku: sku.trim() || undefined,
         variants: validVariants.map((variant) => ({
           size: variant.size.trim(),
           color: variant.color.trim(),
@@ -209,13 +250,13 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
         })),
       });
 
-      if (!result.success) throw new Error(result.error || "No se pudo crear el producto.");
-      setMessage({ text: "🚀 Producto creado y publicado en la vitrina correctamente.", ok: true });
+      if (!result.success) throw new Error(result.error || "No se pudo publicar el producto.");
+      setMessage({ text: "✅ Zapato publicado en la vitrina en tiempo real.", ok: true });
       resetForm();
       router.refresh();
     } catch (error) {
       setMessage({
-        text: error instanceof Error ? error.message : "No se pudo crear el producto.",
+        text: error instanceof Error ? error.message : "No se pudo publicar el producto.",
         ok: false,
       });
     } finally {
@@ -224,8 +265,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
   };
 
   const previewImageUrl = imageUrl.trim() || localObjectUrl || "/placeholder-shoe.svg";
-  const usingLocalPreviewOnly = !imageUrl.trim() && Boolean(localObjectUrl);
-  const parsedBasePrice = Number(basePrice) > 0 ? Number(basePrice) : 289900;
+  const parsedBasePrice = Number(basePrice) > 0 ? Number(basePrice) : 249900;
   const parsedDiscount =
     discountPrice && Number(discountPrice) > 0 && Number(discountPrice) < parsedBasePrice
       ? Number(discountPrice)
@@ -236,8 +276,8 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
   const previewProduct: Product = useMemo(
     () => ({
       id: "preview-card",
-      name: productName.trim() || (category === "Camisas" ? "Camisa Oversize Orígenes" : "Orígenes Urban 01"),
-      description: description.trim() || "Diseño urbano de alta calidad para tu día a día.",
+      name: productName.trim() || "Orígenes Barrio 01",
+      description: description.trim() || "Diseño urbano de alta comodidad para tu día a día.",
       basePrice: parsedBasePrice,
       discountPrice: parsedDiscount,
       isSpecial: Boolean(parsedDiscount),
@@ -264,54 +304,102 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="grid grid-cols-1 gap-6 rounded-[1.75rem] border border-slate-800 bg-[#0e1525] p-4 shadow-2xl sm:rounded-[2rem] sm:p-7 xl:grid-cols-[1.15fr_0.85fr] xl:gap-10">
         <div className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <span className="inline-block rounded-full border border-[#b6f23a]/30 bg-[#b6f23a]/15 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#b6f23a]">
-                Creador Express & Publicación Rápida
-              </span>
-              <h2 className="mt-2 font-['Space_Grotesk'] text-2xl font-black uppercase tracking-tight text-white">
-                Nuevo lanzamiento
-              </h2>
-              <p className="mt-1 text-xs text-slate-400 sm:text-sm">
-                Carga instantánea de productos con compresión WebP automática para subir directo desde el móvil.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={applyExpressPreset}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-xs font-black uppercase tracking-wider text-amber-300 transition hover:bg-amber-400/20"
-            >
-              <Zap size={14} className="fill-amber-400 text-amber-400" /> Plantilla Express
-            </button>
+          <div>
+            <span className="inline-block rounded-full border border-[#b6f23a]/30 bg-[#b6f23a]/15 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#b6f23a]">
+              Publicación Rápida · Sin URLs
+            </span>
+            <h2 className="mt-2 font-['Space_Grotesk'] text-2xl font-black uppercase tracking-tight text-white">
+              Subir nuevo modelo
+            </h2>
+            <p className="mt-1 text-xs text-slate-400 sm:text-sm">
+              1. Toma la foto o sube un video corto · 2. Pon nombre y precio · 3. Publica al instante.
+            </p>
           </div>
 
-          {canChooseStore && (
-            <label className="block">
-              <span className="field-label">Tienda donde se registrará el inventario</span>
-              <select value={storeId} onChange={(event) => setStoreId(event.target.value)} required className="field-input">
-                <option value="">Selecciona una tienda</option>
-                {stores.map((store) => (
-                  <option key={store.id} value={store.id}>
-                    {store.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          {stores.length === 0 && (
-            <p role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm font-bold text-rose-300">
-              No hay tiendas activas disponibles para crear productos.
-            </p>
-          )}
+          {/* PASO 1: FOTO O VIDEO DIRECTO DESDE CÁMARA O GALERÍA */}
+          <div className="space-y-2">
+            <span className="field-label mb-0 flex items-center gap-2 text-[#b6f23a]">
+              1. Foto o video corto del zapato (Cámara o Galería)
+            </span>
+            <div className="relative cursor-pointer rounded-2xl border-2 border-dashed border-[#b6f23a]/50 bg-[#090e1a] p-5 text-center transition hover:border-[#b6f23a] hover:bg-[#0c1324]">
+              <input
+                type="file"
+                className="absolute inset-0 z-10 cursor-pointer opacity-0"
+                accept="image/*,video/mp4,video/webm,video/quicktime"
+                onChange={handleMediaChange}
+                disabled={uploadingMedia}
+              />
+              <div className="flex flex-col items-center justify-center space-y-2.5">
+                {uploadingMedia ? (
+                  <>
+                    <Loader2 className="animate-spin text-[#b6f23a]" size={30} />
+                    <p className="text-xs font-bold text-[#b6f23a]">Subiendo y optimizando archivo...</p>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#b6f23a]/15 text-[#b6f23a]">
+                        <Camera size={22} />
+                      </span>
+                      <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-cyan-400/15 text-cyan-300">
+                        <Video size={22} />
+                      </span>
+                    </div>
+                    <div>
+                      <p className="text-sm font-black uppercase text-white">
+                        Toca aquí para tomar foto o subir video
+                      </p>
+                      <p className="mt-1 text-[11px] text-slate-400">
+                        Sube automático sin pedir enlaces. Si subes video girando el par, activa vista 360° en la tarjeta.
+                      </p>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1.4fr_0.8fr]">
+            {mediaStatus && (
+              <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-2.5 text-xs text-emerald-300">
+                <CheckCircle2 size={16} className="shrink-0 text-emerald-400" />
+                <span>{mediaStatus}</span>
+              </div>
+            )}
+          </div>
+
+          {/* PASO 2: NOMBRE, PRECIO Y COLOR EN 10 SEGUNDOS */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1.4fr_0.9fr]">
             <label className="block">
-              <span className="field-label">Nombre del producto</span>
+              <span className="field-label">2. Nombre del modelo</span>
               <input
                 value={productName}
                 onChange={(e) => setProductName(e.target.value)}
-                placeholder={category === "Camisas" ? "Ej. Camisa Oversize Orígenes 01" : "Ej. Orígenes Barrio 01"}
+                placeholder="Ej. Orígenes Air Blanco"
                 required
+                className="field-input"
+              />
+            </label>
+            <label className="block">
+              <span className="field-label">Precio (COP)</span>
+              <input
+                type="number"
+                min="1"
+                step="1"
+                value={basePrice}
+                onChange={(e) => setBasePrice(e.target.value)}
+                placeholder="249900"
+                required
+                className="field-input"
+              />
+            </label>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className="block">
+              <span className="field-label">Color principal</span>
+              <input
+                value={mainColor}
+                onChange={(e) => handleMainColorChange(e.target.value)}
+                placeholder="Negro / Blanco"
                 className="field-input"
               />
             </label>
@@ -331,248 +419,171 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
             </label>
           </div>
 
-          <label className="block">
-            <span className="field-label">Descripción</span>
-            <textarea
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              rows={3}
-              maxLength={1000}
-              placeholder="Describe materiales, comodidad o estilo..."
-              className="field-input resize-none"
-            />
-          </label>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label className="block">
-              <span className="field-label">Precio base (COP)</span>
-              <input
-                type="number"
-                min="1"
-                step="1"
-                value={basePrice}
-                onChange={(e) => setBasePrice(e.target.value)}
-                placeholder="289900"
-                required
-                className="field-input"
-              />
-            </label>
-            <label className="block">
-              <span className="field-label">Precio en oferta (opcional)</span>
-              <input
-                type="number"
-                min="1"
-                step="1"
-                value={discountPrice}
-                onChange={(e) => setDiscountPrice(e.target.value)}
-                placeholder="239900"
-                className="field-input"
-              />
-            </label>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label className="block">
-              <span className="field-label">SKU base</span>
-              <input
-                value={sku}
-                onChange={(e) => setSku(e.target.value)}
-                maxLength={80}
-                className="field-input uppercase"
-                placeholder="OK-BARRIO-01"
-              />
-            </label>
-            <label className="block">
-              <span className="field-label">URL de la imagen (Auto-llenado)</span>
-              <input
-                type="url"
-                value={imageUrl}
-                onChange={(e) => setImageUrl(e.target.value)}
-                maxLength={1000}
-                className="field-input"
-                placeholder="Se llena al tomar/subir foto..."
-              />
-            </label>
-          </div>
-
-          <div className="space-y-2">
-            <span className="field-label mb-0 flex items-center gap-2">
-              <Camera size={14} className="text-[#b6f23a]" /> Foto del producto (Cámara o Galería)
-            </span>
-            <div className="relative cursor-pointer rounded-2xl border-2 border-dashed border-[#b6f23a]/40 bg-[#090e1a] p-4 text-center transition hover:border-[#b6f23a]">
-              <input
-                type="file"
-                className="absolute inset-0 z-10 cursor-pointer opacity-0"
-                accept="image/*"
-                onChange={handleImageChange}
-                disabled={uploadingImage}
-              />
-              <div className="flex flex-col items-center justify-center space-y-2">
-                {uploadingImage ? (
-                  <>
-                    <Loader2 className="animate-spin text-[#b6f23a]" size={28} />
-                    <p className="text-xs font-bold text-[#b6f23a]">Comprimiendo imagen a WebP y subiendo a la nube...</p>
-                  </>
-                ) : (
-                  <>
-                    <UploadCloud className="text-[#b6f23a]" size={26} />
-                    <div>
-                      <p className="text-xs font-black uppercase text-slate-100">
-                        Tomar foto con el celular o seleccionar archivo
-                      </p>
-                      <p className="mt-0.5 text-[11px] text-slate-400">
-                        Optimizador WebP integrado: reduce imágenes pesadas (5MB+) a ~150KB automáticamente.
-                      </p>
-                    </div>
-                  </>
-                )}
-              </div>
-            </div>
-
-            {compressionInfo && (
-              <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-2.5 text-xs text-emerald-300">
-                <CheckCircle2 size={16} className="shrink-0 text-emerald-400" />
-                <span>
-                  <strong>Foto optimizada:</strong> De {compressionInfo.originalSizeKb} KB a <strong>{compressionInfo.compressedSizeKb} KB</strong> (Ahorro del {compressionInfo.savings}%).
-                </span>
-              </div>
-            )}
-          </div>
-
-          <label className="block">
-            <span className="field-label flex items-center gap-2">
-              <Box size={13} className="text-[#b6f23a]" /> Video 360° (MP4/WebM) o modelo 3D (GLB/GLTF)
-            </span>
-            <input
-              type="url"
-              value={model3dUrl}
-              onChange={(e) => setModel3dUrl(e.target.value)}
-              maxLength={1000}
-              className="field-input"
-              placeholder="https://.../producto-360.mp4"
-            />
-            <span className="mt-1 block text-[11px] leading-relaxed text-slate-400">
-              Pega una URL HTTPS pública (.mp4, .webm, .glb o .gltf) para activar el botón 360° / 3D en la tarjeta.
-            </span>
-          </label>
-
+          {/* PASO 3: TALLAS Y CANTIDADES LISTAS */}
           <div>
-            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-              <span className="field-label mb-0">Variantes (talla, color y stock)</span>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <span className="field-label mb-0">3. Tallas disponibles y unidades</span>
               <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={addCommonRunForLastColor}
-                  className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/40 bg-cyan-500/10 px-2.5 py-1.5 text-[10px] font-black uppercase text-cyan-300 transition hover:bg-cyan-500/20"
-                >
-                  <Layers size={12} /> {category === "Camisas" ? "Curva S–XL" : "Serie 37–43"}
-                </button>
+                {category === "Calzado" && (
+                  <button
+                    type="button"
+                    onClick={addFullShoeRun}
+                    className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/40 bg-cyan-500/10 px-2.5 py-1 text-[10px] font-black uppercase text-cyan-300 transition hover:bg-cyan-500/20"
+                  >
+                    <Layers size={12} /> Serie 37–43
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() =>
                     setVariants((v) => [
                       ...v,
                       {
-                        size: category === "Camisas" ? "M" : category === "Accesorios" ? "Única" : "40",
-                        color: v[v.length - 1]?.color || "Negro",
-                        stock: "5",
+                        size: category === "Camisas" ? "M" : category === "Accesorios" ? "Única" : "43",
+                        color: mainColor.trim() || "Negro",
+                        stock: "3",
                       },
                     ])
                   }
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#b6f23a]/40 bg-[#b6f23a]/15 px-2.5 py-1.5 text-[10px] font-black uppercase text-[#b6f23a] transition hover:bg-[#b6f23a]/25"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#b6f23a]/40 bg-[#b6f23a]/15 px-2.5 py-1 text-[10px] font-black uppercase text-[#b6f23a] transition hover:bg-[#b6f23a]/25"
                 >
-                  <Plus size={12} /> Agregar
+                  <Plus size={12} /> Otra talla
                 </button>
               </div>
             </div>
 
-            {totalDraftStock === 0 && (
-              <div className="mb-3 flex items-center gap-2 rounded-xl border border-amber-400/40 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-200">
-                <AlertTriangle size={15} className="shrink-0" />
-                Todas las variantes están en stock 0; la tarjeta se mostrará como &quot;Agotado&quot; hasta que cargues unidades.
-              </div>
-            )}
-
-            <div className="max-h-[340px] space-y-2.5 overflow-y-auto pr-1">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {variants.map((variant, index) => (
-                <div key={index} className="rounded-2xl border border-slate-800 bg-[#090e1a] p-3">
-                  <div className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[0.8fr_1.3fr_0.8fr_auto]">
-                    <label>
-                      <span className="field-label">Talla</span>
-                      <select
-                        value={variant.size}
-                        onChange={(e) => updateVariant(index, "size", e.target.value)}
-                        className="field-input"
-                      >
-                        {!availableSizes.includes(variant.size) && (
-                          <option value={variant.size}>{variant.size}</option>
-                        )}
-                        {availableSizes.map((size) => (
-                          <option key={size} value={size}>{size}</option>
-                        ))}
-                      </select>
-                    </label>
-                    <label>
-                      <span className="field-label">Color</span>
-                      <input
-                        value={variant.color}
-                        onChange={(e) => updateVariant(index, "color", e.target.value)}
-                        placeholder="Negro"
-                        maxLength={60}
-                        className="field-input"
-                      />
-                    </label>
-                    <label>
-                      <span className="field-label">Stock</span>
-                      <input
-                        type="number"
-                        min="0"
-                        max="100000"
-                        value={variant.stock}
-                        onChange={(e) => updateVariant(index, "stock", e.target.value)}
-                        className="field-input"
-                      />
-                    </label>
-                    <button
-                      type="button"
-                      disabled={variants.length === 1}
-                      onClick={() => setVariants((v) => v.filter((_, i) => i !== index))}
-                      className="flex h-[42px] items-center justify-center rounded-xl border border-slate-800 px-3 text-rose-400 transition hover:border-rose-500/40 hover:bg-rose-500/10 disabled:opacity-30"
-                      aria-label="Eliminar variante"
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
+                <div
+                  key={index}
+                  className="flex items-center gap-1.5 rounded-xl border border-slate-800 bg-[#090e1a] p-2"
+                >
+                  <select
+                    value={variant.size}
+                    onChange={(e) => updateVariant(index, "size", e.target.value)}
+                    aria-label="Talla"
+                    className="w-16 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs font-bold text-white"
+                  >
+                    {!availableSizes.includes(variant.size) && (
+                      <option value={variant.size}>{variant.size}</option>
+                    )}
+                    {availableSizes.map((size) => (
+                      <option key={size} value={size}>
+                        {size}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="number"
+                    min="0"
+                    max="10000"
+                    value={variant.stock}
+                    onChange={(e) => updateVariant(index, "stock", e.target.value)}
+                    aria-label="Unidades"
+                    className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs font-bold text-[#b6f23a]"
+                  />
+                  <button
+                    type="button"
+                    disabled={variants.length === 1}
+                    onClick={() => setVariants((v) => v.filter((_, i) => i !== index))}
+                    className="p-1 text-rose-400 transition hover:text-rose-300 disabled:opacity-30"
+                    aria-label="Quitar talla"
+                  >
+                    <Trash2 size={14} />
+                  </button>
                 </div>
               ))}
             </div>
           </div>
+
+          {/* OPCIONES AVANZADAS PLEGABLES (NO ESTORBAN) */}
+          <div className="rounded-2xl border border-slate-800/80 bg-[#090e1a]/70 p-3">
+            <button
+              type="button"
+              onClick={() => setShowAdvanced((prev) => !prev)}
+              className="flex w-full items-center justify-between text-left text-xs font-bold uppercase tracking-wider text-slate-300"
+            >
+              <span>Opciones avanzadas (oferta, descripción, sede)</span>
+              {showAdvanced ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+            </button>
+
+            {showAdvanced && (
+              <div className="mt-3 space-y-3 border-t border-slate-800 pt-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <label className="block">
+                    <span className="field-label">Precio en oferta (opcional)</span>
+                    <input
+                      type="number"
+                      min="1"
+                      step="1"
+                      value={discountPrice}
+                      onChange={(e) => setDiscountPrice(e.target.value)}
+                      placeholder="219900"
+                      className="field-input"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="field-label">SKU (opcional, se genera solo)</span>
+                    <input
+                      value={sku}
+                      onChange={(e) => setSku(e.target.value)}
+                      maxLength={80}
+                      className="field-input uppercase"
+                      placeholder="Automático"
+                    />
+                  </label>
+                </div>
+
+                {canChooseStore && stores.length > 1 && (
+                  <label className="block">
+                    <span className="field-label">Sede</span>
+                    <select
+                      value={storeId}
+                      onChange={(event) => setStoreId(event.target.value)}
+                      className="field-input"
+                    >
+                      {stores.map((store) => (
+                        <option key={store.id} value={store.id}>
+                          {store.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+
+                <label className="block">
+                  <span className="field-label">Descripción corta (opcional)</span>
+                  <textarea
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    rows={2}
+                    maxLength={1000}
+                    placeholder="Material, suela o detalles del modelo..."
+                    className="field-input resize-none"
+                  />
+                </label>
+              </div>
+            )}
+          </div>
         </div>
 
+        {/* VISTA PREVIA EXACTA DE LA TARJETA EN VITRINA */}
         <div className="flex flex-col justify-between rounded-[1.5rem] border border-slate-800 bg-[#080d18] p-4 sm:p-6">
           <div className="mb-4 flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-widest text-[#b6f23a]">
-              <Sparkles size={14} /> Vista previa real en vitrina
+              <Sparkles size={14} /> Así se verá en la tienda
             </span>
             <span className="rounded-full bg-slate-800 px-2.5 py-1 text-[10px] font-bold text-slate-300">
-              {variants.length} var. · {totalDraftStock} unid.
+              {totalDraftStock} pares
             </span>
           </div>
 
           <div className="mx-auto w-full max-w-sm">
-            <ProductCard
-              product={previewProduct}
-              previewMode
-              localPreviewNote={
-                usingLocalPreviewOnly
-                  ? "Vista previa con foto local comprimida."
-                  : undefined
-              }
-            />
+            <ProductCard product={previewProduct} previewMode />
           </div>
 
           <p className="mt-4 text-center text-[11px] text-slate-400">
-            Así es exactamente como los clientes verán y seleccionarán color y talla en la tienda.
+            Tarjeta idéntica a la vitrina pública de clientes.
           </p>
         </div>
       </div>
@@ -592,10 +603,10 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
 
       <Button
         type="submit"
-        disabled={loading || uploadingImage || !storeId || stores.length === 0}
+        disabled={loading || uploadingMedia || !storeId || stores.length === 0}
         className="w-full rounded-2xl bg-gradient-to-r from-[#b6f23a] to-emerald-400 py-4 text-sm font-black uppercase tracking-wider text-slate-950 shadow-[0_8px_28px_rgba(16,185,129,0.25)] transition hover:brightness-105 disabled:opacity-40"
       >
-        {loading ? "Publicando producto..." : "⚡ Crear y publicar en tiempo real"}
+        {loading ? "Publicando en la tienda..." : "⚡ Publicar modelo ahora"}
       </Button>
     </form>
   );
