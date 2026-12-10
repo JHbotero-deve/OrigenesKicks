@@ -42,11 +42,10 @@ export async function getSessionUser() {
     }
 
     if (isConfiguredOwner && dbUser.role !== "OWNER") {
-      dbUser = await prisma.user.update({
-        where: { id: dbUser.id },
-        data: { role: "OWNER" },
-      });
-    }
+      const current = dbUser;
+      dbUser = await prisma.$transaction(async (tx) => {
+        const updated = await tx.user.updateMany({
+          where: { id: current.id, role: { not: "OWNER" } },
           data: { role: "OWNER" },
         });
 
