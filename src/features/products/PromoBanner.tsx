@@ -19,114 +19,60 @@ export const PromoBanner: React.FC<PromoBannerProps> = ({ featuredProducts = [] 
 
   const activeModelUrl = getProductModel3dUrl(activeItem?.model3dUrl);
   const activeName = activeItem?.name || "Orígenes Urban 360°";
+  const activePrice = Number(activeItem?.basePrice || 0);
 
   return (
-    <section className="relative mb-8 overflow-hidden rounded-[1.75rem] border border-cyan-400/20 bg-[radial-gradient(circle_at_75%_35%,_rgba(34,211,238,0.20),_transparent_48%),radial-gradient(circle_at_15%_20%,_rgba(182,242,58,0.14),_transparent_42%),linear-gradient(135deg,_#051627_0%,_#091426_50%,_#060a14_100%)] p-5 shadow-[0_28px_70px_rgba(0,0,0,0.55)] sm:rounded-[2.25rem] sm:p-8 lg:p-10">
-      <div className="relative z-10 grid items-center gap-6 lg:grid-cols-[1.02fr_0.98fr] lg:gap-10">
-        {/* Left Column — Aurexa editorial hero + compact promo cards */}
-        <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#b6f23a]/35 bg-[#b6f23a]/10 px-3.5 py-1 text-[10px] font-black uppercase tracking-widest text-[#b6f23a]">
-            <Sparkles size={12} />
-            Medellín · Colección 360°
+    <section className="relative mb-10 overflow-hidden rounded-[2rem] border border-white/10 bg-[radial-gradient(circle_at_70%_30%,_rgba(255,255,255,0.07),_transparent_55%),linear-gradient(135deg,_#09090b_0%,_#030305_100%)] p-6 shadow-[0_35px_80px_rgba(0,0,0,0.8)] sm:p-10 lg:p-12">
+      <div className="relative z-10 grid items-center gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:gap-12">
+        {/* Left Column — Nike Luxury Editorial Hero */}
+        <div className="space-y-6">
+          <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-[10px] font-black uppercase tracking-[0.2em] text-white backdrop-blur-md">
+            <Sparkles size={12} className="text-[#b6f23a]" />
+            Orígenes · Colección Exclusiva
           </div>
 
-          <h1 className="mt-4 font-['Space_Grotesk'] text-3xl font-black uppercase leading-[0.95] tracking-tight text-white sm:text-5xl lg:text-6xl">
-            Estilo real{" "}
-            <span className="block bg-gradient-to-r from-[#b6f23a] via-emerald-300 to-cyan-300 bg-clip-text text-transparent">
-              para cada paso
+          <h1 className="font-['Space_Grotesk'] text-4xl font-black uppercase tracking-tighter text-white sm:text-6xl lg:text-7xl leading-[0.9]">
+            JUST <br />
+            <span className="bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">
+              DO IT.
             </span>
           </h1>
 
-          <p className="mt-3 max-w-md text-sm leading-relaxed text-slate-300 sm:text-base">
-            Gira cada par en 360° directamente antes de elegir talla. Pide sin crear cuenta y paga al recibir en el Valle de Aburrá.
+          <p className="max-w-md text-sm sm:text-base leading-relaxed text-slate-400 font-medium">
+            Diseño liviano, tracción superior y confort absoluto. Gira cada modelo en 360° y elige tu estilo.
           </p>
 
-          <div className="mt-5 flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-4 pt-2">
             <a
               href="#catalogo-kicks"
-              className="inline-flex items-center gap-2 rounded-full bg-[#b6f23a] px-6 py-3 text-xs font-black uppercase tracking-wider text-slate-950 shadow-[0_8px_28px_rgba(182,242,58,0.3)] transition hover:brightness-105"
+              className="inline-flex items-center gap-2.5 rounded-full bg-white px-7 py-3.5 text-xs font-black uppercase tracking-wider text-slate-950 shadow-[0_10px_30px_rgba(255,255,255,0.2)] transition-all duration-300 hover:bg-[#b6f23a] hover:scale-105"
             >
-              Ver catálogo <ArrowRight size={15} />
+              Explorar vitrina <ArrowRight size={15} />
             </a>
             <Link
               href="/posventa"
-              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-5 py-3 text-xs font-bold uppercase tracking-wider text-slate-200 backdrop-blur-md transition hover:border-cyan-400/60 hover:text-white"
+              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-6 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-300 backdrop-blur-md transition-all duration-300 hover:border-white/40 hover:text-white"
             >
               Rastrear pedido
             </Link>
           </div>
-
-          {/* 2 Compact Glass Promo Cards (Aurexa style) */}
-          {showcaseItems.length > 0 && (
-            <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {showcaseItems.slice(0, 2).map((item, idx) => {
-                const base = Number(item.basePrice);
-                const disc = item.discountPrice ? Number(item.discountPrice) : null;
-                const finalPrice = disc && disc < base ? disc : base;
-                const pctOff = disc && disc < base && base > 0 ? Math.round(((base - disc) / base) * 100) : 0;
-
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setSelectedIndex(idx)}
-                    className={`flex items-center gap-3 rounded-2xl border p-3 text-left backdrop-blur-md transition ${
-                      selectedIndex === idx
-                        ? "border-[#b6f23a]/70 bg-white/10 shadow-[0_0_24px_rgba(182,242,58,0.15)]"
-                        : "border-white/10 bg-white/5 hover:border-white/25"
-                    }`}
-                  >
-                    <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-gradient-to-br from-cyan-500/20 to-emerald-500/10">
-                      <PublicImage
-                        src={item.imageUrl || "/placeholder-shoe.svg"}
-                        alt={item.name}
-                        width={96}
-                        height={96}
-                        className="h-full w-full object-cover"
-                        sizes="56px"
-                      />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-black uppercase text-white">{item.name}</p>
-                      <p className="mt-0.5 text-xs font-black text-[#b6f23a]">
-                        {pctOff > 0 ? `${pctOff}% OFF · ` : ""}${finalPrice.toLocaleString("es-CO")}
-                      </p>
-                      <span className="mt-1 inline-block rounded-full bg-[#b6f23a] px-2.5 py-0.5 text-[9px] font-black uppercase text-slate-950">
-                        Ver en 3D
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          )}
         </div>
 
-        {/* Right Column — Glimpsey-style Live Interactive 3D Shoe Stage */}
-        <div className="relative">
-          <div className="relative h-[300px] w-full overflow-hidden rounded-[1.75rem] border border-cyan-400/20 bg-[radial-gradient(circle_at_50%_45%,_rgba(34,211,238,0.22),_rgba(16,185,129,0.12)_50%,_rgba(4,9,18,0.65)_90%)] sm:h-[380px] lg:h-[430px]">
-            {/* Floating Glimpsey callout badges */}
-            <div className="pointer-events-none absolute left-3 top-3 z-20 hidden rounded-xl border border-white/15 bg-slate-950/70 px-3 py-2 backdrop-blur-md sm:block">
-              <p className="flex items-center gap-1.5 text-[10px] font-black uppercase text-cyan-300">
-                <Zap size={12} /> Amortiguación Pro
-              </p>
-              <p className="text-[10px] text-slate-300">Comodidad todo el día</p>
-            </div>
+        {/* Right Column — Nike Luxury 360 Showcase Stage */}
+        <div className="relative space-y-4">
+          <div className="relative h-[320px] w-full overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#0d0d12] shadow-[inset_0_0_40px_rgba(0,0,0,0.8)] sm:h-[400px] lg:h-[450px]">
+            {/* Soft floor glow reflection */}
+            <div className="pointer-events-none absolute inset-x-12 bottom-6 h-12 rounded-full bg-white/5 blur-3xl" />
+            <div className="pointer-events-none absolute inset-x-16 bottom-7 h-2 rounded-full border border-white/10" />
 
-            <div className="pointer-events-none absolute right-3 top-3 z-20 rounded-xl border border-white/15 bg-slate-950/70 px-3 py-1.5 backdrop-blur-md">
-              <p className="flex items-center gap-1.5 text-[10px] font-black uppercase text-[#b6f23a]">
-                <Rotate3d size={12} /> Arrastra 360°
-              </p>
-            </div>
-
-            <div className="pointer-events-none absolute bottom-3 left-3 z-20 hidden rounded-xl border border-white/15 bg-slate-950/70 px-3 py-2 backdrop-blur-md sm:block">
-              <p className="flex items-center gap-1.5 text-[10px] font-black uppercase text-emerald-300">
-                <Truck size={12} /> Contra-entrega
-              </p>
-              <p className="flex items-center gap-1 text-[10px] text-slate-300">
-                <ShieldCheck size={11} /> Calidad nacional
-              </p>
-            </div>
+            {/* Active item title & price overlay */}
+            {activeItem && (
+              <div className="absolute right-5 top-5 z-20 rounded-2xl border border-white/10 bg-black/70 px-4 py-3 backdrop-blur-md text-right shadow-xl">
+                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Modelo en vista</p>
+                <p className="mt-0.5 font-['Space_Grotesk'] text-sm font-black uppercase text-white">{activeItem.name}</p>
+                <p className="mt-1 font-['Space_Grotesk'] text-base font-black text-[#b6f23a]">${activePrice.toLocaleString("es-CO")}</p>
+              </div>
+            )}
 
             <Product3DViewer
               modelUrl={activeModelUrl}
@@ -134,32 +80,32 @@ export const PromoBanner: React.FC<PromoBannerProps> = ({ featuredProducts = [] 
               productName={activeName}
               compact
               seamless
-              className="!h-full !min-h-0"
+              className="!h-full !min-h-0 transition-transform duration-700 ease-out"
             />
           </div>
 
-          {/* Aurexa-style mini selector thumbnails */}
+          {/* Nike-style Thumbnail Selector Carousel */}
           {showcaseItems.length > 1 && (
-            <div className="mt-3 flex items-center justify-center gap-2.5 lg:justify-end">
+            <div className="flex items-center justify-center gap-3 lg:justify-end">
               {showcaseItems.map((item, idx) => (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => setSelectedIndex(idx)}
-                  aria-label={`Mostrar ${item.name} en 3D`}
-                  className={`h-14 w-16 overflow-hidden rounded-xl border transition ${
+                  aria-label={`Seleccionar ${item.name}`}
+                  className={`h-16 w-20 overflow-hidden rounded-2xl border transition-all duration-300 ${
                     selectedIndex === idx
-                      ? "border-[#b6f23a] ring-2 ring-[#b6f23a]/30 scale-105"
-                      : "border-white/15 opacity-70 hover:opacity-100"
+                      ? "border-white bg-white/15 scale-105 shadow-[0_0_20px_rgba(255,255,255,0.25)]"
+                      : "border-white/10 bg-white/5 opacity-60 hover:opacity-100 hover:border-white/30"
                   }`}
                 >
                   <PublicImage
                     src={item.imageUrl || "/placeholder-shoe.svg"}
                     alt={item.name}
-                    width={96}
-                    height={84}
+                    width={100}
+                    height={80}
                     className="h-full w-full object-cover"
-                    sizes="64px"
+                    sizes="80px"
                   />
                 </button>
               ))}
