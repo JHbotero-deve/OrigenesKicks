@@ -78,6 +78,65 @@ async function extractVideoPoster(videoFile: File): Promise<Blob | null> {
   });
 }
 
+async function detectDominantShoeColor(blobOrUrl: Blob | string): Promise<string | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    const objectUrl = typeof blobOrUrl === "string" ? blobOrUrl : URL.createObjectURL(blobOrUrl);
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = 64;
+        canvas.height = 64;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          if (typeof blobOrUrl !== "string") URL.revokeObjectURL(objectUrl);
+          resolve(null);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, 64, 64);
+        // Analizar solo la zona central donde está el zapato (ignorando bordes/fondo)
+        const { data } = ctx.getImageData(16, 16, 32, 32);
+        let rSum = 0, gSum = 0, bSum = 0, count = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
+          if (a < 128) continue;
+          // Ignorar blanco puro de fondo si lo hubiera
+          if (r > 240 && g > 240 && b > 240) continue;
+          rSum += r; gSum += g; bSum += b; count++;
+        }
+        if (typeof blobOrUrl !== "string") URL.revokeObjectURL(objectUrl);
+        if (count === 0) return resolve("Blanco");
+        const r = rSum / count, g = gSum / count, b = bSum / count;
+        const brightness = (r + g + b) / 3;
+        const max = Math.max(r, g, b), min = Math.min(r, g, b);
+        const sat = max === 0 ? 0 : (max - min) / max;
+        if (brightness < 65) return resolve("Negro");
+        if (brightness > 205 && sat < 0.18) return resolve("Blanco");
+        if (sat < 0.2) return resolve("Gris");
+        if (b > r && b > g) return resolve("Azul");
+        if (g > r && g > b) return resolve("Verde");
+        if (r > 180 && g > 140 && b < 110) return resolve("Arena");
+        return resolve("Negro / Blanco");
+      } catch {
+        if (typeof blobOrUrl !== "string") URL.revokeObjectURL(objectUrl);
+        resolve(null);
+      }
+    };
+    img.onerror = () => {
+      if (typeof blobOrUrl !== "string") URL.revokeObjectURL(objectUrl);
+      resolve(null);
+    };
+    img.src = objectUrl;
+  });
+}
+
+const QUICK_DESCRIPTIONS = [
+  { label: "Urbano Pro", text: "Silueta urbana con amortiguación superior, suela de alto agarre y acabado impecable para uso diario." },
+  { label: "Running / Ligero", text: "Construcción ultraligera y transpirable con retorno de energía en cada pisada." },
+  { label: "Clásico Street", text: "Diseño atemporal en materiales de alta resistencia y confort anatómico." },
+];
+
 export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOption[]; canChooseStore: boolean }) => {
   const router = useRouter();
   const [localObjectUrl, setLocalObjectUrl] = useState("");
@@ -169,9 +228,13 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
         if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
         setLocalObjectUrl(previewBlobUrl);
 
-        // 1. Extraer portada WebP automática del primer segundo del video
+        // 1. Extraer portada WebP automática del primer segundo del video y detectar color
         const posterBlob = await extractVideoPoster(file);
         if (posterBlob) {
+          const detectedColor = await detectDominantShoeColor(posterBlob);
+          if (detectedColor) {
+            handleMainColorChange(detectedColor);
+          }
           const posterForm = new FormData();
           posterForm.append("file", new File([posterBlob], "poster.webp", { type: "image/webp" }));
           const posterRes = await uploadProductImage(posterForm);
@@ -195,6 +258,10 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
         const result: CompressionResult = await compressImageToWebP(file, 1200, 0.84);
         if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
         setLocalObjectUrl(result.previewUrl);
+        const detectedColor = await detectDominantShoeColor(result.previewUrl);
+        if (detectedColor) {
+          handleMainColorChange(detectedColor);
+        }
 
         const formData = new FormData();
         const webpBlob = "blob" in result && result.blob instanceof Blob ? result.blob : await (await fetch(result.previewUrl)).blob(); formData.append("file", new File([webpBlob], "product.webp", { type: "image/webp" }));
@@ -551,8 +618,32 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
                   </label>
                 )}
 
-                <label className="block">
-                  <span className="field-label">Descripción corta (opcional)</span>
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <span className="field-label mb-0">Asistente de descripción (1 toque)</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {QUICK_DESCRIPTIONS.map((item) => (
+                        <button
+                          key={item.label}
+                          type="button"
+                          onClick={() => setDescription(item.text)}
+                          className="rounded-lg border border-cyan-400/35 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-bold text-cyan-300 transition hover:bg-cyan-400 hover:text-slate-950"
+                        >
+                          + {item.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <textarea
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    rows={2}
+                    maxLength={1000}
+                    placeholder="Material, suela o detalles del modelo..."
+                    className="field-input resize-none"
+                  />
+                </div>
+                <label className="hidden">
                   <textarea
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
