@@ -1,371 +1,166 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { RotateCcw, Play, Pause, Rotate3d, ZoomIn, Sparkles, ShieldCheck, Zap } from "lucide-react";
-import { PublicImage } from "@/components/ui/PublicImage";
+import { RotateCcw, ZoomIn, ZoomOut, MoveHorizontal } from "lucide-react";
+import { TransparentProductImage } from "@/components/ui/TransparentProductImage";
 
-interface Props {
+interface Product3DViewerProps {
   modelUrl?: string | null;
-  posterUrl?: string;
-  productName?: string;
-  className?: string;
-  compact?: boolean;
-  seamless?: boolean;
+  imageUrl?: string | null;
+  productName: string;
+  selectedColor?: string;
 }
 
-export const Product3DViewer: React.FC<Props> = ({
+export const Product3DViewer: React.FC<Product3DViewerProps> = ({
   modelUrl,
-  posterUrl,
+  imageUrl,
   productName,
-  className = "",
-  compact = false,
-  seamless = false,
 }) => {
-  const [failedModelUrl, setFailedModelUrl] = useState<string | null>(null);
-  const [loadedModelUrl, setLoadedModelUrl] = useState<string | null>(null);
-  const [autoRotate, setAutoRotate] = useState(true);
-  const [videoPlaying, setVideoPlaying] = useState(true);
-  const [videoFailed, setVideoFailed] = useState(false);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const modelViewerRef = useRef<HTMLElement>(null);
-  const dragStart = useRef<{ x: number; time: number } | null>(null);
+  const resolvedModelUrl = modelUrl?.trim() || null;
+  const isVideo360 = /\.(mp4|webm|mov|m4v)(?:$|[?#])/i.test(resolvedModelUrl ?? "");
+  const isGlbModel = /\.(glb|gltf)(?:$|[?#])/i.test(resolvedModelUrl ?? "");
+  const hasInteractive360 = isVideo360 || isGlbModel;
 
-  // Interactive 360 Photo Turntable state (when no 3D glb model is provided)
-  const [rotationY, setRotationY] = useState(0);
-  const [isDragging, setIsDragging] = useState(false);
-  const dragTurntableStartX = useRef(0);
-  const [autoRotateAngle, setAutoRotateAngle] = useState(0);
   const [zoomLevel, setZoomLevel] = useState(1);
-  const [hotspotsVisible, setHotspotsVisible] = useState(true);
-
-  const resolvedModelUrl = modelUrl?.trim();
-  const isVideo360 = /\.(mp4|webm)(?:$|[?#])/i.test(resolvedModelUrl ?? "");
-  const isGlb3D = /\.glb|\.gltf/i.test(resolvedModelUrl ?? "");
-  const failed = !!resolvedModelUrl && failedModelUrl === resolvedModelUrl;
-  const modelReady = !!resolvedModelUrl && loadedModelUrl === resolvedModelUrl;
+  const [isDragging, setIsDragging] = useState(false);
+  const startXRef = useRef(0);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
 
   useEffect(() => {
-    const el = modelViewerRef.current;
-    if (!el || !resolvedModelUrl || isVideo360) return;
+    setZoomLevel(1);
+  }, [resolvedModelUrl, imageUrl]);
 
-    const handleLoad = () => setLoadedModelUrl(resolvedModelUrl);
-    const handleError = () => setFailedModelUrl(resolvedModelUrl);
-
-    el.addEventListener("load", handleLoad);
-    el.addEventListener("error", handleError);
-
-    return () => {
-      el.removeEventListener("load", handleLoad);
-      el.removeEventListener("error", handleError);
-    };
-  }, [resolvedModelUrl, isVideo360]);
-
-  // Auto-spin desactivado por defecto en 2D para evitar re-renders continuos de CPU; gira al arrastrar
-  useEffect(() => {
-    if (!autoRotate || resolvedModelUrl) return;
-  }, [autoRotate, resolvedModelUrl]);
-
-  const stageBaseClass = seamless
-    ? "bg-transparent border-0 rounded-none"
-    : "bg-[radial-gradient(circle_at_50%_45%,_rgba(34,211,238,0.22),_rgba(16,185,129,0.14)_50%,_#060a14_90%)] border border-cyan-400/30 rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.6)]";
-
-  const heightClass = compact
-    ? "h-full min-h-[220px]"
-    : "h-[min(68vh,540px)] min-h-[300px]";
-
-  // Turntable pointer handlers for product images (Glimpsey 360 experience)
-  const handleTurntablePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    event.stopPropagation();
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isVideo360) return;
     setIsDragging(true);
-    dragTurntableStartX.current = event.clientX;
-    setAutoRotate(false);
-    try {
-      event.currentTarget.setPointerCapture(event.pointerId);
-    } catch {}
+    startXRef.current = e.clientX;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    if (videoRef.current) videoRef.current.pause();
   };
 
-  const handleTurntablePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isDragging || !isVideo360 || !videoRef.current) return;
+    const video = videoRef.current;
+    if (!Number.isFinite(video.duration) || video.duration <= 0) return;
+    const deltaX = e.clientX - startXRef.current;
+    startXRef.current = e.clientX;
+    const step = (deltaX / 240) * video.duration;
+    let nextTime = (video.currentTime + step) % video.duration;
+    if (nextTime < 0) nextTime += video.duration;
+    video.currentTime = nextTime;
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!isDragging) return;
-    const deltaX = event.clientX - dragTurntableStartX.current;
-    dragTurntableStartX.current = event.clientX;
-    setRotationY((prev) => prev + deltaX * 0.8);
-  };
-
-  const handleTurntablePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
     setIsDragging(false);
-    try {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    } catch {}
-  };
-
-  const handlePointerDownVideo = (event: React.PointerEvent<HTMLDivElement>) => {
-    event.stopPropagation();
-    const video = videoRef.current;
-    if (!video || !video.duration) return;
-    try {
-      event.currentTarget.setPointerCapture(event.pointerId);
-    } catch {}
-    dragStart.current = { x: event.clientX, time: video.currentTime };
-    video.pause();
-    setVideoPlaying(false);
-  };
-
-  const handlePointerMoveVideo = (event: React.PointerEvent<HTMLDivElement>) => {
-    const video = videoRef.current;
-    if (!video || !dragStart.current || !video.duration) return;
-    const width = event.currentTarget.getBoundingClientRect().width || 1;
-    const offset = ((dragStart.current.x - event.clientX) / width) * video.duration;
-    video.currentTime = ((dragStart.current.time + offset) % video.duration + video.duration) % video.duration;
-  };
-
-  const toggleVideo = async (event: React.MouseEvent<HTMLButtonElement>) => {
-    event.stopPropagation();
-    const video = videoRef.current;
-    if (!video) return;
-    if (video.paused) {
-      try {
-        await video.play();
-        setVideoPlaying(true);
-      } catch {
-        setVideoPlaying(false);
-      }
-    } else {
-      video.pause();
-      setVideoPlaying(false);
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    if (videoRef.current) {
+      videoRef.current.play().catch(() => {});
     }
   };
 
-  // 1. Video 360 viewer
-  if (isVideo360 && resolvedModelUrl) {
-    return (
-      <div
-        className={`relative flex w-full items-center justify-center overflow-hidden ${stageBaseClass} ${heightClass} ${className}`}
-        onPointerDown={handlePointerDownVideo}
-        onPointerMove={handlePointerMoveVideo}
-        onPointerUp={() => { dragStart.current = null; }}
-        onPointerCancel={() => { dragStart.current = null; }}
-        style={{ touchAction: "pan-y", cursor: "grab" }}
-      >
-        {videoFailed ? (
-          <div className="relative flex h-full w-full items-center justify-center">
-            {posterUrl && (
-              <PublicImage
-                src={posterUrl}
-                alt={productName || "Producto"}
-                width={800}
-                height={520}
-                className="h-full w-full object-cover"
-                sizes="(max-width: 768px) 100vw, 800px"
-              />
-            )}
-          </div>
-        ) : (
-          <>
-            <video
-              ref={videoRef}
-              src={resolvedModelUrl}
-              poster={posterUrl || undefined}
-              muted
-              loop
-              autoPlay
-              playsInline
-              preload="metadata"
-              draggable={false}
-              onPlay={() => setVideoPlaying(true)}
-              onPause={() => setVideoPlaying(false)}
-              onError={() => setVideoFailed(true)}
-              className="pointer-events-none h-full w-full select-none object-cover"
-            />
-            {!compact && (
-              <div className="pointer-events-none absolute bottom-3 left-3 rounded-full border border-white/15 bg-slate-950/75 px-3 py-1.5 text-[10px] font-semibold text-slate-200 backdrop-blur-md">
-                Arrastra para girar · {videoPlaying ? "Giro automático" : "Pausado"}
-              </div>
-            )}
-            <button
-              type="button"
-              onClick={toggleVideo}
-              className="absolute bottom-2.5 right-2.5 z-10 inline-flex items-center gap-1 rounded-full border border-[#b6f23a]/40 bg-slate-950/85 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#b6f23a] shadow-lg backdrop-blur-md transition hover:bg-[#b6f23a] hover:text-slate-950"
-              aria-label={videoPlaying ? "Pausar giro 360" : "Reproducir giro 360"}
-            >
-              {videoPlaying ? <Pause size={11} /> : <Play size={11} />}
-              {compact ? "360°" : videoPlaying ? "Pausar" : "Girar"}
-            </button>
-          </>
-        )}
-      </div>
-    );
-  }
-
-  // 2. 3D Model Viewer (.glb / .gltf)
-  if (isGlb3D && resolvedModelUrl && !failed) {
-    return (
-      <div
-        className={`relative w-full overflow-hidden ${stageBaseClass} ${heightClass} ${className}`}
-        onPointerDown={(e) => e.stopPropagation()}
-      >
-        <model-viewer
-          ref={modelViewerRef}
-          src={resolvedModelUrl}
-          alt={`Modelo 3D de ${productName || "calzado"}`}
-          auto-rotate={autoRotate ? "" : undefined}
-          rotation-per-second="18deg"
-          camera-controls=""
-          ar=""
-          ar-modes="webxr scene-viewer quick-look"
-          shadow-intensity="1.15"
-          shadow-softness="0.85"
-          exposure="1.15"
-          environment-intensity="0.95"
-          camera-orbit="35deg 75deg 105%"
-          interaction-prompt="none"
-          touch-action="pan-y"
-          style={
-            {
-              width: "100%",
-              height: "100%",
-              background: "transparent",
-              display: "block",
-              "--poster-color": "transparent",
-            } as React.CSSProperties
-          }
-        >
-          <div slot="poster" className="flex h-full w-full items-center justify-center bg-transparent">
-            <div className="inline-flex items-center gap-2 rounded-full border border-cyan-400/35 bg-slate-950/80 px-3.5 py-1.5 text-[10px] font-black uppercase tracking-wider text-cyan-300 backdrop-blur-md">
-              <span className="h-3 w-3 animate-spin rounded-full border-2 border-cyan-300 border-t-transparent" />
-              Cargando 3D...
-            </div>
-          </div>
-        </model-viewer>
-
-        {!compact && (
-          <div className="pointer-events-none absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-cyan-400/30 bg-slate-950/80 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-cyan-300 backdrop-blur-md">
-            <Rotate3d size={12} /> {modelReady ? "360° Interactivo" : "Preparando 3D..."}
-          </div>
-        )}
-
-        <button
-          type="button"
-          onClick={(event) => {
-            event.stopPropagation();
-            setAutoRotate((previous) => !previous);
-          }}
-          className="absolute bottom-2.5 right-2.5 z-10 inline-flex items-center gap-1.5 rounded-full border border-[#b6f23a]/40 bg-slate-950/85 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#b6f23a] shadow-lg backdrop-blur-md transition hover:bg-[#b6f23a] hover:text-slate-950"
-          aria-label={autoRotate ? "Pausar giro automático" : "Activar giro suave"}
-        >
-          <RotateCcw size={11} />
-          {compact ? (autoRotate ? "Auto" : "Girar") : autoRotate ? "Pausar giro" : "Girar suave"}
-        </button>
-      </div>
-    );
-  }
-
-  // 3. Immersive 360° Interactive Turntable & Hotspot Viewer for Product Images (Image 3 Style)
-  const effectiveRotation = rotationY + (autoRotate ? autoRotateAngle : 0);
-
   return (
     <div
-      className={`relative flex w-full items-center justify-center overflow-hidden ${stageBaseClass} ${heightClass} ${className}`}
-      onPointerDown={handleTurntablePointerDown}
-      onPointerMove={handleTurntablePointerMove}
-      onPointerUp={handleTurntablePointerUp}
-      onPointerCancel={handleTurntablePointerUp}
-      style={{ touchAction: "pan-y", cursor: isDragging ? "grabbing" : "grab" }}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerUp}
+      className={`relative flex h-full w-full flex-col items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_50%_42%,_rgba(34,211,238,0.16),_rgba(12,21,38,0.6)_54%,_#070c17_96%)] p-6 select-none ${
+        isVideo360 ? "touch-none cursor-grab active:cursor-grabbing" : "touch-pan-y"
+      }`}
     >
-      {/* Background neon ambient glow ring */}
-      <div className="pointer-events-none absolute inset-x-12 bottom-6 h-10 rounded-full bg-cyan-400/20 blur-2xl" />
-      <div className="pointer-events-none absolute inset-x-16 bottom-7 h-3 rounded-full border border-cyan-300/30" />
+      {/* Línea estética trasera de estudio */}
+      <div className="pointer-events-none absolute inset-x-0 top-[56%] h-px bg-gradient-to-r from-transparent via-cyan-400/50 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-12 top-[56%] h-14 -translate-y-1/2 rounded-full bg-cyan-400/10 blur-2xl" />
+      <div className="pointer-events-none absolute inset-x-14 bottom-12 h-5 rounded-full border border-cyan-300/25 bg-[#b6f23a]/5 blur-[1px]" />
 
-      {/* Top 360 badge */}
-      {!compact && (
-        <div className="pointer-events-none absolute left-3 top-3 z-20 inline-flex items-center gap-1.5 rounded-full border border-cyan-400/40 bg-slate-950/80 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-cyan-300 backdrop-blur-md shadow">
-          <Rotate3d size={12} className="animate-pulse text-[#b6f23a]" /> 360° Interactivo · Arrastra
-        </div>
-      )}
-
-      {/* Glimpsey-style Interactive Hotspot Badges (Image 3) */}
-      {!compact && hotspotsVisible && (
-        <>
-          <div className="pointer-events-none absolute left-6 top-1/4 z-20 hidden rounded-xl border border-cyan-400/30 bg-slate-950/80 px-3 py-1.5 backdrop-blur-md sm:block animate-bounce">
-            <p className="flex items-center gap-1 text-[10px] font-black uppercase text-cyan-300">
-              <Sparkles size={11} /> Amortiguación Pro
-            </p>
-            <p className="text-[9px] text-slate-300">Confort y retorno de energía</p>
-          </div>
-
-          <div className="pointer-events-none absolute right-6 top-1/3 z-20 hidden rounded-xl border border-[#b6f23a]/30 bg-slate-950/80 px-3 py-1.5 backdrop-blur-md sm:block">
-            <p className="flex items-center gap-1 text-[10px] font-black uppercase text-[#b6f23a]">
-              <Zap size={11} /> Material Nacional
-            </p>
-            <p className="text-[9px] text-slate-300">Alta durabilidad urbana</p>
-          </div>
-        </>
-      )}
-
-      {/* Rotating 360 Product Image Stage */}
-      <div
-        className="relative flex h-full w-full items-center justify-center p-4 transition-transform duration-100 ease-out select-none"
-        style={{
-          transform: `scale(${zoomLevel})`,
-          transformStyle: "preserve-3d",
-        }}
-      >
-        <PublicImage
-          src={posterUrl || "/placeholder-shoe.svg"}
-          alt={productName || "Calzado 360°"}
-          width={900}
-          height={700}
-          className="max-h-full max-w-full object-contain filter drop-shadow-[0_25px_30px_rgba(0,0,0,0.7)] select-none pointer-events-none"
-          sizes="(max-width: 768px) 100vw, 800px"
+      {isVideo360 && resolvedModelUrl ? (
+        <video
+          ref={videoRef}
+          src={resolvedModelUrl}
+          poster={imageUrl || undefined}
+          autoPlay
+          loop
+          muted
+          playsInline
+          style={{ transform: `scale(${zoomLevel})` }}
+          className="relative z-10 max-h-[82%] max-w-[88%] rounded-2xl object-contain transition-transform duration-150"
         />
-      </div>
+      ) : isGlbModel && resolvedModelUrl ? (
+        <div className="relative z-10 h-full w-full">
+          {/* @ts-expect-error model-viewer web component */}
+          <model-viewer
+            src={resolvedModelUrl}
+            poster={imageUrl || "/placeholder-shoe.svg"}
+            alt={productName}
+            camera-controls
+            auto-rotate
+            shadow-intensity="1"
+            style={{ width: "100%", height: "100%", backgroundColor: "transparent" }}
+          />
+        </div>
+      ) : (
+        <TransparentProductImage
+          src={imageUrl || "/placeholder-shoe.svg"}
+          alt={productName}
+          style={{ transform: `scale(${zoomLevel})` }}
+          className="relative z-10 max-h-[80%] max-w-[86%] drop-shadow-[0_24px_30px_rgba(0,0,0,0.72)] transition-transform duration-200 ease-out"
+        />
+      )}
 
-      {/* Bottom Control HUD (Glimpsey style: Rotate, Zoom, Hotspots, Pause/Play) */}
-      <div className="absolute bottom-3 right-3 z-20 flex items-center gap-2">
-        {!compact && (
+      {/* Barra inferior limpia */}
+      <div className="absolute bottom-3 left-3 right-3 z-20 flex items-center justify-between gap-2">
+        {hasInteractive360 ? (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/30 bg-[#070d19]/85 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-cyan-200 backdrop-blur-md">
+            <MoveHorizontal size={13} className="text-[#b6f23a]" />
+            Desliza para girar 360°
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-700/80 bg-[#070d19]/80 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-300 backdrop-blur-md">
+            Vista de estudio HD
+          </span>
+        )}
+
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              setHotspotsVisible((prev) => !prev);
+              setZoomLevel((z) => Math.max(0.85, Number((z - 0.15).toFixed(2))));
             }}
-            className="inline-flex items-center gap-1 rounded-full border border-cyan-400/40 bg-slate-950/85 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-cyan-300 shadow-lg backdrop-blur-md transition hover:bg-cyan-400 hover:text-slate-950"
-            title="Alternar puntos clave"
+            aria-label="Alejar"
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-700 bg-[#070d19]/85 text-slate-200 transition hover:border-[#b6f23a] hover:text-[#b6f23a]"
           >
-            <Sparkles size={11} /> {hotspotsVisible ? "Ocultar Puntos" : "Ver Puntos"}
+            <ZoomOut size={14} />
           </button>
-        )}
-
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            setZoomLevel((prev) => (prev === 1 ? 1.25 : 1));
-          }}
-          className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-slate-950/85 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-200 shadow-lg backdrop-blur-md transition hover:border-[#b6f23a] hover:text-[#b6f23a]"
-          title="Zoom"
-        >
-          <ZoomIn size={11} /> {zoomLevel > 1 ? "1x" : "Zoom"}
-        </button>
-
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            setAutoRotate((prev) => !prev);
-          }}
-          className="inline-flex items-center gap-1 rounded-full border border-[#b6f23a]/50 bg-slate-950/85 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#b6f23a] shadow-lg backdrop-blur-md transition hover:bg-[#b6f23a] hover:text-slate-950"
-          aria-label={autoRotate ? "Pausar giro automático" : "Iniciar giro automático"}
-        >
-          {autoRotate ? <Pause size={11} /> : <Play size={11} />}
-          {autoRotate ? "Pausar giro" : "Girar suave"}
-        </button>
-      </div>
-
-      {!compact && (
-        <div className="pointer-events-none absolute bottom-3 left-3 hidden rounded-full border border-white/10 bg-slate-950/75 px-3.5 py-1.5 text-[10px] font-semibold text-slate-200 backdrop-blur-md sm:inline-block">
-          Arrastra para rotar 360° · Rueda o botones para zoom
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setZoomLevel((z) => Math.min(1.6, Number((z + 0.15).toFixed(2))));
+            }}
+            aria-label="Acercar"
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-700 bg-[#070d19]/85 text-slate-200 transition hover:border-[#b6f23a] hover:text-[#b6f23a]"
+          >
+            <ZoomIn size={14} />
+          </button>
+          {zoomLevel !== 1 && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setZoomLevel(1);
+              }}
+              aria-label="Restablecer zoom"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-700 bg-[#070d19]/85 text-[#b6f23a]"
+            >
+              <RotateCcw size={13} />
+            </button>
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 };
