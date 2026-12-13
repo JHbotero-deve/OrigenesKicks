@@ -118,7 +118,7 @@ export default async function HomeContent() {
             </p>
           </div>
         ) : (
-          <ProductList products={allProducts} isDemo={isDemoCatalog} />
+          <ProductList products={allProducts} isDemo={false} />
         )}
       </section>
 

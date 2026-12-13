@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import prisma from "@/lib/db";
 import { ProductDetailView } from "@/features/products/ProductDetailView";
 import { getProductModel3dUrl } from "@/lib/product-media";
+import { getDemoProducts } from "@/lib/demo-products";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,31 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
     },
   });
 
-  if (!product) notFound();
+  if (!product) {
+    const fallback = getDemoProducts().find((item) => item.id === id);
+    if (!fallback) notFound();
+    return (
+      <ProductDetailView
+        product={{
+          id: fallback.id,
+          name: fallback.name,
+          description: fallback.description,
+          basePrice: fallback.basePrice,
+          discountPrice: fallback.discountPrice,
+          imageUrl: fallback.imageUrl,
+          model3dUrl: getProductModel3dUrl(fallback.model3dUrl),
+          variants: (fallback.variants ?? []).map((variant) => ({
+            id: variant.id,
+            storeId: variant.storeId ?? "medellin-principal",
+            size: variant.size,
+            color: variant.color,
+            stock: variant.stock,
+            store: variant.store ?? { name: "Orígenes Kicks", phone: null },
+          })),
+        }}
+      />
+    );
+  }
 
   return (
     <ProductDetailView

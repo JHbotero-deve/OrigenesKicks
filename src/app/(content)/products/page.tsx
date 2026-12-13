@@ -121,7 +121,7 @@ export default async function ProductsPage() {
             </p>
           </div>
         ) : (
-          <ProductList products={allProducts} isDemo={isDemoCatalog} />
+          <ProductList products={allProducts} isDemo={false} />
         )}
       </section>
 
