@@ -4,11 +4,9 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CartDrawer } from "@/features/products/CartDrawer";
-import { useAuth } from "@/contexts/AuthContext";
-import { Package, Sparkles, ShieldCheck, User, Menu, X, Rotate3d } from "lucide-react";
+import { Package, ShieldCheck, User, Menu, X, Rotate3d } from "lucide-react";
 
 export const Navbar: React.FC = () => {
-  const { dbUser } = useAuth();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -18,7 +16,7 @@ export const Navbar: React.FC = () => {
     { name: "Rastrear", href: "/posventa", icon: ShieldCheck },
   ];
 
-  const visibleItems = navItems.filter((item) => !item.authRequired || Boolean(dbUser));
+  const visibleItems = navItems;
 
   return (
     <header className="sticky top-0 z-50 w-full">
