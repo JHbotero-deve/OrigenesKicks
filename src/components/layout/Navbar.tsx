@@ -15,7 +15,6 @@ export const Navbar: React.FC = () => {
   const navItems = [
     { name: "Vitrina", href: "/products", icon: Package },
     { name: "Demo 3D", href: "/products/3d-demo", icon: Rotate3d },
-    { name: "Mis pedidos", href: "/dashboard/orders", icon: Sparkles, authRequired: true },
     { name: "Rastrear", href: "/posventa", icon: ShieldCheck },
   ];
 

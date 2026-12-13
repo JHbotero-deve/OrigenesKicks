@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="opsBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#06090E"/>
+      <stop offset="55%" stop-color="#0B1322"/>
+      <stop offset="100%" stop-color="#071816"/>
+    </linearGradient>
+    <linearGradient id="opsNeon" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#B6F23A"/>
+      <stop offset="55%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#22D3EE"/>
+    </linearGradient>
+    <filter id="opsGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="12" result="blur"/>
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    </filter>
+  </defs>
+
+  <!-- Base redondeada estilo App Icon -->
+  <rect width="512" height="512" rx="116" fill="url(#opsBg)"/>
+  <rect x="14" y="14" width="484" height="484" rx="102" fill="none" stroke="url(#opsNeon)" stroke-width="5" opacity="0.55"/>
+
+  <!-- Halo sutil -->
+  <circle cx="256" cy="215" r="145" fill="url(#opsNeon)" opacity="0.12" filter="url(#opsGlow)"/>
+
+  <!-- Escudo técnico superior -->
+  <path d="M256 64 L368 104 L368 202 C368 274 320 328 256 352 C192 328 144 274 144 202 L144 104 Z" fill="#0D1627" stroke="url(#opsNeon)" stroke-width="6"/>
+
+  <!-- Silueta de calzado dentro del escudo -->
+  <g transform="translate(174, 152) scale(0.82)">
+    <path d="M16 86 C32 66 62 60 92 66 L142 76 C172 82 196 105 196 134 L196 152 C196 162 186 172 176 172 L26 172 C12 172 8 158 12 142 Z" fill="url(#opsNeon)"/>
+    <path d="M12 156 L196 156 L196 174 C196 184 186 192 176 192 L24 192 C14 192 8 184 12 170 Z" fill="#FFFFFF" opacity="0.92"/>
+    <path d="M44 76 L72 48 C82 38 96 38 106 48 L134 76" fill="none" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Insignia OPS -->
+  <rect x="146" y="372" width="220" height="46" rx="23" fill="url(#opsNeon)"/>
+  <text x="256" y="403" font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-size="26" fill="#06090E" letter-spacing="4" text-anchor="middle">OK · ADMIN</text>
+  <text x="256" y="452" font-family="system-ui, -apple-system, sans-serif" font-weight="800" font-size="20" fill="#94A3B8" letter-spacing="5" text-anchor="middle">INVENTARIO &amp; OPS</text>
+</svg>

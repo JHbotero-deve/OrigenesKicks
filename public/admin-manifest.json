@@ -1,0 +1,18 @@
+{
+  "name": "Orígenes Kicks · Panel Operativo",
+  "short_name": "OK Admin",
+  "description": "App interna para administración, inventario, ventas y entregas de Orígenes Kicks",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#06090E",
+  "theme_color": "#06090E",
+  "icons": [
+    {
+      "src": "/admin-logo.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

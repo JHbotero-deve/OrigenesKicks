@@ -6,6 +6,7 @@ import { BarChart3, Boxes, ChevronRight, CircleDot, LayoutDashboard, Menu, Packa
 import type { LucideIcon } from "lucide-react";
 import { useState } from "react";
 import type { Role } from "@prisma/client";
+import { InstallStaffAppButton } from "@/components/dashboard/InstallStaffAppButton";
 
 type AdminSidebarProps = { role: Role; userName: string };
 type NavItem = { name: string; href: string; icon: LucideIcon };
@@ -79,6 +80,7 @@ export const AdminSidebar = ({ role, userName }: AdminSidebarProps) => {
           )}
         </nav>
 
+        <div className="mb-3 pt-2"><InstallStaffAppButton compact /></div>
         <div className="flex items-center gap-3 border-t border-[#202936] px-2 pt-4">
           <div className="flex size-[34px] items-center justify-center rounded-full bg-[#211d3d] text-xs font-extrabold text-[#8d78ff]">{userName.slice(0, 2).toUpperCase()}</div>
           <div className="min-w-0 flex-1">

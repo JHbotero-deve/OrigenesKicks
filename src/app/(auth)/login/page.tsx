@@ -2,6 +2,7 @@
 
 import React, { useState, Suspense } from "react";
 import Link from "next/link";
+import { InstallStaffAppButton } from "@/components/dashboard/InstallStaffAppButton";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Lock, Mail } from "lucide-react";
 
@@ -108,6 +109,7 @@ export default function LoginPage() {
     <main className="flex min-h-screen items-center justify-center bg-[#060a14] p-4">
       <section className="w-full max-w-[440px] rounded-[2.5rem] border border-slate-800 bg-[#0e1525] p-8 shadow-[0_24px_60px_rgba(0,0,0,0.65)] sm:p-10">
         <div className="mb-8 text-center">
+          <img src="/admin-logo.svg" alt="OK Admin" className="mx-auto mb-3 h-16 w-16 rounded-2xl border border-[#b6f23a]/30 shadow-[0_0_24px_rgba(182,242,58,0.2)]" />
           <h1 className="font-['Space_Grotesk'] text-3xl font-black uppercase tracking-tight text-white">
             Orígenes <span className="text-[#b6f23a]">Kicks</span>
           </h1>
@@ -120,7 +122,11 @@ export default function LoginPage() {
           <LoginFormContent />
         </Suspense>
 
-        <p className="mt-6 text-center text-xs text-slate-400">
+        <div className="mt-5 flex justify-center">
+          <InstallStaffAppButton />
+        </div>
+
+        <p className="mt-5 text-center text-xs text-slate-400">
           <Link href="/" className="font-bold text-slate-300 transition hover:text-[#b6f23a]">
             Volver a la tienda
           </Link>
