@@ -14,7 +14,7 @@ import {
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
-import { createProduct, uploadProductImage } from "@/lib/actions/products";
+import { createProduct, uploadProductImage, uploadProductModel } from "@/lib/actions/products";
 import { compressImageToWebP, type CompressionResult } from "@/lib/image-compression";
 import { Button } from "@/components/ui/Button";
 import { ProductCard } from "@/features/products/ProductCard";
@@ -205,6 +205,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
     setSku("");
     setImageUrl("");
     setModel3dUrl("");
+    setMediaStatus(null);
     setMainColor("Negro");
     if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
     setLocalObjectUrl("");
@@ -283,6 +284,30 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
       });
     } finally {
       setUploadingMedia(false);
+    }
+  };
+
+  const handleModelChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    setUploadingMedia(true);
+    setMessage(null);
+    setMediaStatus(null);
+
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const result = await uploadProductModel(formData);
+      if (!result.success || !result.url) throw new Error(result.error || "No se pudo subir el modelo 3D.");
+      setModel3dUrl(result.url);
+      setMediaStatus("Modelo 3D GLB cargado. Se mostrará con rotación automática y controles.");
+    } catch (error) {
+      setMessage({ text: error instanceof Error ? error.message : "Error subiendo el modelo 3D.", ok: false });
+    } finally {
+      setUploadingMedia(false);
+      input.value = "";
     }
   };
 
@@ -431,6 +456,23 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
                 <span>{mediaStatus}</span>
               </div>
             )}
+          </div>
+
+          <div className="rounded-2xl border border-cyan-400/25 bg-[#090e1a] p-4">
+            <label className="field-label mb-2 flex items-center gap-2 text-cyan-300">
+              Modelo 3D real (opcional · archivo .glb)
+            </label>
+            <input
+              type="file"
+              accept=".glb,model/gltf-binary"
+              onChange={handleModelChange}
+              disabled={uploadingMedia}
+              className="block w-full text-xs text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-cyan-400/15 file:px-3 file:py-2 file:font-bold file:text-cyan-300 hover:file:bg-cyan-400/25 disabled:opacity-50"
+            />
+            <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
+              Sube un modelo GLB para que el cliente pueda girar el artículo en 3D. Si no tienes el archivo, publica con foto o video 360°.
+            </p>
+            {model3dUrl && <p className="mt-2 text-xs font-bold text-emerald-300">Modelo 3D listo para la previsualización.</p>}
           </div>
 
           {/* PASO 2: NOMBRE, PRECIO Y COLOR EN 10 SEGUNDOS */}

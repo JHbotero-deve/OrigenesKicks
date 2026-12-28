@@ -42,7 +42,7 @@ export function InteractiveShoe360({ imageUrl, productName }: InteractiveShoe360
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
-      className="relative flex h-[340px] w-full cursor-grab select-none items-center justify-center overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#0e2030] via-[#0a1322] to-[#070b14] active:cursor-grabbing sm:h-[440px]"
+      className="relative flex h-[340px] w-full cursor-grab select-none items-center justify-center overflow-hidden rounded-[2rem] product-media-stage active:cursor-grabbing sm:h-[440px]"
     >
       {/* Halo de iluminacion y piso 3D */}
       <div className="pointer-events-none absolute h-64 w-64 rounded-full bg-cyan-400/15 blur-3xl" />
@@ -66,7 +66,7 @@ export function InteractiveShoe360({ imageUrl, productName }: InteractiveShoe360
       {/* Controles tactiles 360 */}
       <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-slate-950/80 px-3 py-1.5 text-[11px] font-black uppercase tracking-wider text-[#b6f23a] backdrop-blur-md">
-          <Rotate3d size={14} /> Arrastra para mover 360°
+          <Rotate3d size={14} /> Vista interactiva de foto
         </span>
 
         <div className="flex items-center gap-1.5">
