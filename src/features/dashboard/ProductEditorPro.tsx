@@ -173,6 +173,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
   useEffect(() => {
     return () => {
       if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
+      streamRef.current?.getTracks().forEach((track) => track.stop());
     };
   }, [localObjectUrl]);
 
@@ -184,7 +185,10 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
   }, [cameraOpen]);
 
   const closeCamera = () => {
-    if (recorderRef.current?.state === "recording") recorderRef.current.stop();
+    if (recorderRef.current?.state === "recording") {
+      recorderRef.current.onstop = null;
+      recorderRef.current.stop();
+    }
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
     recorderRef.current = null;
