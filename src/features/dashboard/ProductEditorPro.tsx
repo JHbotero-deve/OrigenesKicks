@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Camera,
@@ -159,6 +159,13 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
 
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [mediaStatus, setMediaStatus] = useState<string | null>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [cameraMode, setCameraMode] = useState<"photo" | "video">("photo");
+  const [recording, setRecording] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
 
   const availableSizes =
     category === "Camisas" ? SHIRT_SIZES : category === "Accesorios" ? ["Única", ...SHIRT_SIZES] : SHOE_SIZES;
@@ -166,8 +173,89 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
   useEffect(() => {
     return () => {
       if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
+      streamRef.current?.getTracks().forEach((track) => track.stop());
     };
   }, [localObjectUrl]);
+
+  useEffect(() => {
+    if (cameraOpen && videoRef.current && streamRef.current) {
+      videoRef.current.srcObject = streamRef.current;
+      videoRef.current.play().catch(() => setMessage({ text: "No se pudo iniciar la vista previa de la cámara. Revisa los permisos del navegador.", ok: false }));
+    }
+  }, [cameraOpen]);
+
+  const closeCamera = () => {
+    if (recorderRef.current?.state === "recording") {
+      recorderRef.current.onstop = null;
+      recorderRef.current.stop();
+    }
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+    recorderRef.current = null;
+    setRecording(false);
+    setCameraOpen(false);
+  };
+
+  const openCamera = async (mode: "photo" | "video") => {
+    setCameraMode(mode);
+    setMessage(null);
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setMessage({ text: "Este navegador no permite abrir la cámara desde la página. Usa «Elegir archivo» como alternativa.", ok: false });
+      return;
+    }
+    try {
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      streamRef.current = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+      setCameraOpen(true);
+    } catch {
+      setMessage({ text: "No se pudo abrir la cámara. Permite el acceso en el navegador y verifica que la página use HTTPS; también puedes elegir un archivo.", ok: false });
+    }
+  };
+
+  const capturePhoto = async () => {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext("2d")?.drawImage(video, 0, 0);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));
+    if (blob) {
+      closeCamera();
+      await processMediaFile(new File([blob], "foto-producto.jpg", { type: "image/jpeg" }));
+    }
+  };
+
+  const startRecording = () => {
+    const stream = streamRef.current;
+    if (!stream || typeof MediaRecorder === "undefined") {
+      setMessage({ text: "La grabación desde el navegador no está disponible. Usa «Elegir video» para grabar con la cámara del dispositivo.", ok: false });
+      return;
+    }
+    const mimeType = MediaRecorder.isTypeSupported("video/mp4") ? "video/mp4" : null;
+    if (!mimeType) {
+      setMessage({ text: "Este navegador no puede grabar MP4 directamente. Graba el video con la cámara del celular o computador y luego selecciónalo con «Elegir video».", ok: false });
+      return;
+    }
+    chunksRef.current = [];
+    const recorder = new MediaRecorder(stream, { mimeType });
+    recorderRef.current = recorder;
+    recorder.ondataavailable = (event) => { if (event.data.size) chunksRef.current.push(event.data); };
+    recorder.onstop = async () => {
+      const blob = new Blob(chunksRef.current, { type: mimeType });
+      const extension = "mp4";
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+      recorderRef.current = null;
+      setRecording(false);
+      setCameraOpen(false);
+      if (blob.size) await processMediaFile(new File([blob], `giro-360.${extension}`, { type: mimeType }));
+    };
+    recorder.start();
+    setRecording(true);
+  };
+
+  const stopRecording = () => { if (recorderRef.current?.state === "recording") recorderRef.current.stop(); };
 
   const handleCategoryChange = (nextCategory: string) => {
     setCategory(nextCategory);
@@ -212,9 +300,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
     setVariants(DEFAULT_SHOE_RUN.map((size) => ({ size, color: "Negro", stock: "3" })));
   };
 
-  const handleMediaChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
+  const processMediaFile = async (file: File) => {
 
     setUploadingMedia(true);
     setMessage(null);
@@ -238,7 +324,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
           const posterForm = new FormData();
           posterForm.append("file", new File([posterBlob], "poster.webp", { type: "image/webp" }));
           const posterRes = await uploadProductImage(posterForm);
-          if (posterRes.success && posterRes.url) {
+          if (posterRes.success && posterRes.url && !imageUrl.trim()) {
             setImageUrl(posterRes.url);
           }
         }
@@ -284,6 +370,13 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
     } finally {
       setUploadingMedia(false);
     }
+  };
+
+  const handleMediaChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (file) await processMediaFile(file);
+    input.value = "";
   };
 
   const handleModelChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -412,41 +505,35 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
             <span className="field-label mb-0 flex items-center gap-2 text-[#b6f23a]">
               1. Foto o video corto del zapato (Cámara o Galería)
             </span>
-            <div className="relative cursor-pointer rounded-2xl border-2 border-dashed border-[#b6f23a]/50 bg-[#090e1a] p-5 text-center transition hover:border-[#b6f23a] hover:bg-[#0c1324]">
-              <input
-                type="file"
-                className="absolute inset-0 z-10 cursor-pointer opacity-0"
-                accept="image/*,video/mp4,video/webm,video/quicktime"
-                onChange={handleMediaChange}
-                disabled={uploadingMedia}
-              />
-              <div className="flex flex-col items-center justify-center space-y-2.5">
-                {uploadingMedia ? (
-                  <>
-                    <Loader2 className="animate-spin text-[#b6f23a]" size={30} />
-                    <p className="text-xs font-bold text-[#b6f23a]">Subiendo y optimizando archivo...</p>
-                  </>
-                ) : (
-                  <>
-                    <div className="flex items-center gap-3">
-                      <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#b6f23a]/15 text-[#b6f23a]">
-                        <Camera size={22} />
-                      </span>
-                      <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-cyan-400/15 text-cyan-300">
-                        <Video size={22} />
-                      </span>
-                    </div>
-                    <div>
-                      <p className="text-sm font-black uppercase text-white">
-                        Toca aquí para tomar foto o subir video
-                      </p>
-                      <p className="mt-1 text-[11px] text-slate-400">
-                        Sube automático sin pedir enlaces. Si subes video girando el par, activa vista 360° en la tarjeta.
-                      </p>
-                    </div>
-                  </>
-                )}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-2 rounded-2xl border border-[#b6f23a]/40 bg-[#090e1a] p-3 text-center">
+                <Camera className="mx-auto text-[#b6f23a]" size={28} />
+                <span className="block text-sm font-black uppercase text-white">Foto del par</span>
+                <Button type="button" onClick={() => openCamera("photo")} disabled={uploadingMedia} className="w-full">Abrir cámara</Button>
+                <label className="block cursor-pointer text-xs font-bold text-slate-300 underline">Elegir foto<input type="file" accept="image/*" onChange={handleMediaChange} disabled={uploadingMedia} className="sr-only" /></label>
               </div>
+              <div className="space-y-2 rounded-2xl border border-cyan-400/40 bg-[#090e1a] p-3 text-center">
+                <Video className="mx-auto text-cyan-300" size={28} />
+                <span className="block text-sm font-black uppercase text-white">Video giro 360°</span>
+                <Button type="button" onClick={() => openCamera("video")} disabled={uploadingMedia} className="w-full">Abrir cámara</Button>
+                <label className="block cursor-pointer text-xs font-bold text-slate-300 underline">Elegir video<input type="file" accept="video/*" onChange={handleMediaChange} disabled={uploadingMedia} className="sr-only" /></label>
+              </div>
+            </div>
+            {uploadingMedia && (
+              <div className="flex items-center justify-center gap-2 rounded-xl bg-[#090e1a] p-3 text-xs font-bold text-[#b6f23a]">
+                <Loader2 className="animate-spin" size={18} />
+                Subiendo y optimizando archivo...
+              </div>
+            )}
+            <div className="rounded-xl border border-cyan-400/20 bg-cyan-400/5 p-3 text-[11px] leading-relaxed text-slate-300">
+              <p className="mb-1 font-black uppercase text-cyan-200">Cómo grabar el giro desde el celular</p>
+              <ol className="list-inside list-decimal space-y-1">
+                <li>Usa la cámara trasera y graba un solo zapato; la foto principal puede mostrar el par completo.</li>
+                <li>Deja el celular fijo. Gira el zapato lentamente sobre una base giratoria hasta completar una vuelta.</li>
+                <li>Haz una vuelta continua de 10 a 15 segundos, con luz y fondo constantes. No hagas zoom ni muevas la cámara.</li>
+                <li>Graba en MP4, 720p o 1080p, y mantén el archivo por debajo de 25 MB.</li>
+              </ol>
+              <p className="mt-2 text-slate-400">Al subir el video, la aplicación crea una portada automáticamente. Si tomas una foto aparte, esa foto se conserva como portada del producto.</p>
             </div>
 
             {mediaStatus && (
@@ -719,6 +806,17 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
           </p>
         </div>
       </div>
+
+      {cameraOpen && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4" role="dialog" aria-modal="true" aria-label="Captura de producto">
+          <div className="w-full max-w-xl space-y-3 rounded-2xl border border-slate-700 bg-[#0e1525] p-4">
+            <div className="flex items-center justify-between"><h3 className="font-bold text-white">{cameraMode === "photo" ? "Tomar foto" : "Grabar giro 360°"}</h3><button type="button" onClick={closeCamera} className="text-sm text-slate-300">Cerrar</button></div>
+            <video ref={videoRef} autoPlay muted playsInline className="max-h-[65vh] w-full rounded-xl bg-black object-contain" />
+            {cameraMode === "photo" ? <Button type="button" onClick={capturePhoto} className="w-full">Capturar foto</Button> : <Button type="button" onClick={recording ? stopRecording : startRecording} className="w-full">{recording ? "Detener y usar video" : "Iniciar grabación"}</Button>}
+            {cameraMode === "video" && <p className="text-center text-xs text-slate-400">La grabación directa se habilita cuando el navegador admite MP4. Si no, graba con la cámara del dispositivo y selecciona el MP4.</p>}
+          </div>
+        </div>
+      )}
 
       {message && (
         <p
