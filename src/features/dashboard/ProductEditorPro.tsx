@@ -201,7 +201,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
     }
     try {
       streamRef.current?.getTracks().forEach((track) => track.stop());
-      streamRef.current = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: mode === "video" });
+      streamRef.current = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
       setCameraOpen(true);
     } catch {
       setMessage({ text: "No se pudo abrir la cámara. Permite el acceso en el navegador y verifica que la página use HTTPS; también puedes elegir un archivo.", ok: false });
@@ -228,9 +228,9 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
       setMessage({ text: "La grabación desde el navegador no está disponible. Usa «Elegir video» para grabar con la cámara del dispositivo.", ok: false });
       return;
     }
-    const mimeType = ["video/mp4", "video/webm;codecs=vp9", "video/webm"].find((type) => MediaRecorder.isTypeSupported(type));
+    const mimeType = MediaRecorder.isTypeSupported("video/mp4") ? "video/mp4" : null;
     if (!mimeType) {
-      setMessage({ text: "Este navegador no ofrece un formato compatible. Usa «Elegir video» para grabar desde la cámara del dispositivo.", ok: false });
+      setMessage({ text: "Este navegador no puede grabar MP4 directamente. Graba el video con la cámara del celular o computador y luego selecciónalo con «Elegir video».", ok: false });
       return;
     }
     chunksRef.current = [];
@@ -239,7 +239,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
     recorder.ondataavailable = (event) => { if (event.data.size) chunksRef.current.push(event.data); };
     recorder.onstop = async () => {
       const blob = new Blob(chunksRef.current, { type: mimeType });
-      const extension = mimeType.includes("mp4") ? "mp4" : "webm";
+      const extension = "mp4";
       streamRef.current?.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
       recorderRef.current = null;
@@ -809,7 +809,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
             <div className="flex items-center justify-between"><h3 className="font-bold text-white">{cameraMode === "photo" ? "Tomar foto" : "Grabar giro 360°"}</h3><button type="button" onClick={closeCamera} className="text-sm text-slate-300">Cerrar</button></div>
             <video ref={videoRef} autoPlay muted playsInline className="max-h-[65vh] w-full rounded-xl bg-black object-contain" />
             {cameraMode === "photo" ? <Button type="button" onClick={capturePhoto} className="w-full">Capturar foto</Button> : <Button type="button" onClick={recording ? stopRecording : startRecording} className="w-full">{recording ? "Detener y usar video" : "Iniciar grabación"}</Button>}
-            {cameraMode === "video" && <p className="text-center text-xs text-slate-400">Se guarda en MP4 si el navegador lo admite; si no, en WebM. También puedes elegir un MP4 desde los archivos.</p>}
+            {cameraMode === "video" && <p className="text-center text-xs text-slate-400">La grabación directa se habilita cuando el navegador admite MP4. Si no, graba con la cámara del dispositivo y selecciona el MP4.</p>}
           </div>
         </div>
       )}
