@@ -84,7 +84,7 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.15fr_0.85fr] lg:gap-12">
         <div className="relative">
-          <div className="relative w-full overflow-hidden rounded-[2rem] border border-cyan-400/25 bg-[radial-gradient(circle_at_50%_45%,_rgba(34,211,238,0.22),_rgba(16,185,129,0.12)_48%,_#070d1a_88%)] shadow-[0_24px_60px_rgba(0,0,0,0.6)]">
+          <div className="relative w-full overflow-hidden rounded-[2rem] border border-cyan-400/25 product-media-stage shadow-[0_24px_60px_rgba(0,0,0,0.6)]">
             <div className="pointer-events-none absolute inset-x-10 bottom-5 h-10 rounded-full bg-cyan-400/15 blur-2xl" />
             {hasValidDiscount && discountPercent > 0 && (
               <span className="absolute left-4 top-4 z-20 rounded-full bg-[#b6f23a] px-3 py-1 text-xs font-black uppercase text-slate-950 shadow">
@@ -94,6 +94,7 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
 
             {view3d && model3dUrl ? (
               <Product3DViewer
+                key={`${product.id}-${model3dUrl}`}
                 modelUrl={model3dUrl}
                 posterUrl={product.imageUrl ?? undefined}
                 productName={product.name}

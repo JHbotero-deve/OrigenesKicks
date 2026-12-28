@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import { RotateCcw, ZoomIn, ZoomOut, MoveHorizontal } from "lucide-react";
 import { TransparentProductImage } from "@/components/ui/TransparentProductImage";
 
@@ -34,10 +34,6 @@ export const Product3DViewer: React.FC<Product3DViewerProps> = ({
   const [isDragging, setIsDragging] = useState(false);
   const startXRef = useRef(0);
   const videoRef = useRef<HTMLVideoElement | null>(null);
-
-  useEffect(() => {
-    setZoomLevel(1);
-  }, [resolvedModelUrl, resolvedImage]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!isVideo360) return;
@@ -79,7 +75,7 @@ export const Product3DViewer: React.FC<Product3DViewerProps> = ({
       className={`relative flex h-full w-full flex-col items-center justify-center overflow-hidden select-none ${
         seamless
           ? "bg-transparent"
-          : "bg-[radial-gradient(circle_at_50%_42%,_rgba(34,211,238,0.16),_rgba(12,21,38,0.6)_54%,_#070c17_96%)]"
+          : "product-media-stage"
       } ${compact ? "p-3" : "p-6"} ${
         isVideo360 ? "touch-none cursor-grab active:cursor-grabbing" : "touch-pan-y"
       } ${className}`}

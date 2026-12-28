@@ -221,3 +221,40 @@ export async function uploadProductImage(formData: FormData) {
     };
   }
 }
+export async function uploadProductModel(formData: FormData) {
+  const auth = await requireRole(ROLES_MANAGE_CATALOG);
+  if (!auth.ok) return { success: false, error: "No tienes permisos para subir modelos 3D." };
+
+  const file = formData.get("file") as File | null;
+  if (!file || file.size === 0) return { success: false, error: "Selecciona un archivo GLB válido." };
+  if (!file.name.toLowerCase().endsWith(".glb")) return { success: false, error: "El modelo debe estar en formato .glb." };
+  if (file.size > 25 * 1024 * 1024) return { success: false, error: "El modelo GLB supera el límite de 25 MB." };
+
+  try {
+    const supabase = createAdminClient();
+    const bucketName = "product-images";
+    const { data: buckets } = await supabase.storage.listBuckets();
+    if (!buckets?.some((bucket) => bucket.name === bucketName)) {
+      await supabase.storage.createBucket(bucketName, { public: true }).catch((error) => {
+        console.warn("Advertencia creando bucket Supabase:", error);
+      });
+    }
+
+    const fileName = `models/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.glb`;
+    const buffer = Buffer.from(await file.arrayBuffer());
+    if (buffer.subarray(0, 4).toString("utf8") !== "glTF") return { success: false, error: "El archivo no tiene una cabecera GLB válida." };
+
+    const { error: uploadError } = await supabase.storage.from(bucketName).upload(fileName, buffer, {
+      contentType: "model/gltf-binary",
+      cacheControl: "3600",
+      upsert: true,
+    });
+    if (uploadError) return { success: false, error: `Error subiendo modelo 3D: ${uploadError.message}` };
+
+    const { data } = supabase.storage.from(bucketName).getPublicUrl(fileName);
+    return { success: true, url: data.publicUrl };
+  } catch (error) {
+    console.error("[uploadProductModel] Excepción:", error);
+    return { success: false, error: error instanceof Error ? error.message : "Error inesperado al subir el modelo 3D." };
+  }
+}

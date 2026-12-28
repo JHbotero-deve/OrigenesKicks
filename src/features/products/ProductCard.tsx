@@ -224,7 +224,7 @@ export const ProductCard: React.FC<Props> = ({
       <div
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
-        className="relative aspect-square w-full overflow-hidden bg-[#0c1526]"
+        className="product-media-stage relative aspect-square w-full overflow-hidden"
       >
         {/* Futuristic horizon glow & ring */}
         <div className="pointer-events-none absolute inset-x-6 bottom-3 h-8 rounded-full bg-cyan-400/15 blur-xl" />
@@ -285,6 +285,7 @@ export const ProductCard: React.FC<Props> = ({
 
         {showLive3D ? (
           <Product3DViewer
+            key={`${product.id}-${model3dUrl}`}
             modelUrl={model3dUrl}
             posterUrl={product.imageUrl ?? undefined}
             productName={product.name}
