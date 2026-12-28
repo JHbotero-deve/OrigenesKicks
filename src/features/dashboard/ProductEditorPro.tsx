@@ -205,7 +205,6 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
     setSku("");
     setImageUrl("");
     setModel3dUrl("");
-    setMediaStatus(null);
     setMainColor("Negro");
     if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
     setLocalObjectUrl("");
