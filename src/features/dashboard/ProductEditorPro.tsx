@@ -213,7 +213,8 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
   };
 
   const handleMediaChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+    const input = event.currentTarget;
+    const file = input.files?.[0];
     if (!file) return;
 
     setUploadingMedia(true);
@@ -238,7 +239,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
           const posterForm = new FormData();
           posterForm.append("file", new File([posterBlob], "poster.webp", { type: "image/webp" }));
           const posterRes = await uploadProductImage(posterForm);
-          if (posterRes.success && posterRes.url) {
+          if (posterRes.success && posterRes.url && !imageUrl.trim()) {
             setImageUrl(posterRes.url);
           }
         }
@@ -283,6 +284,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
       });
     } finally {
       setUploadingMedia(false);
+      input.value = "";
     }
   };
 
@@ -412,41 +414,49 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
             <span className="field-label mb-0 flex items-center gap-2 text-[#b6f23a]">
               1. Foto o video corto del zapato (Cámara o Galería)
             </span>
-            <div className="relative cursor-pointer rounded-2xl border-2 border-dashed border-[#b6f23a]/50 bg-[#090e1a] p-5 text-center transition hover:border-[#b6f23a] hover:bg-[#0c1324]">
-              <input
-                type="file"
-                className="absolute inset-0 z-10 cursor-pointer opacity-0"
-                accept="image/*,video/mp4,video/webm,video/quicktime"
-                onChange={handleMediaChange}
-                disabled={uploadingMedia}
-              />
-              <div className="flex flex-col items-center justify-center space-y-2.5">
-                {uploadingMedia ? (
-                  <>
-                    <Loader2 className="animate-spin text-[#b6f23a]" size={30} />
-                    <p className="text-xs font-bold text-[#b6f23a]">Subiendo y optimizando archivo...</p>
-                  </>
-                ) : (
-                  <>
-                    <div className="flex items-center gap-3">
-                      <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#b6f23a]/15 text-[#b6f23a]">
-                        <Camera size={22} />
-                      </span>
-                      <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-cyan-400/15 text-cyan-300">
-                        <Video size={22} />
-                      </span>
-                    </div>
-                    <div>
-                      <p className="text-sm font-black uppercase text-white">
-                        Toca aquí para tomar foto o subir video
-                      </p>
-                      <p className="mt-1 text-[11px] text-slate-400">
-                        Sube automático sin pedir enlaces. Si subes video girando el par, activa vista 360° en la tarjeta.
-                      </p>
-                    </div>
-                  </>
-                )}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#b6f23a]/50 bg-[#090e1a] p-4 text-center transition hover:border-[#b6f23a] hover:bg-[#0c1324] has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50">
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  onChange={handleMediaChange}
+                  disabled={uploadingMedia}
+                  className="sr-only"
+                />
+                <Camera className="text-[#b6f23a]" size={28} />
+                <span className="text-sm font-black uppercase text-white">Tomar foto del par</span>
+                <span className="text-[11px] text-slate-400">Cámara trasera o galería</span>
+              </label>
+              <label className="flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-cyan-400/50 bg-[#090e1a] p-4 text-center transition hover:border-cyan-300 hover:bg-[#0c1324] has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50">
+                <input
+                  type="file"
+                  accept="video/mp4,video/webm,video/quicktime"
+                  capture="environment"
+                  onChange={handleMediaChange}
+                  disabled={uploadingMedia}
+                  className="sr-only"
+                />
+                <Video className="text-cyan-300" size={28} />
+                <span className="text-sm font-black uppercase text-white">Grabar giro 360°</span>
+                <span className="text-[11px] text-slate-400">Cámara trasera o galería</span>
+              </label>
+            </div>
+            {uploadingMedia && (
+              <div className="flex items-center justify-center gap-2 rounded-xl bg-[#090e1a] p-3 text-xs font-bold text-[#b6f23a]">
+                <Loader2 className="animate-spin" size={18} />
+                Subiendo y optimizando archivo...
               </div>
+            )}
+            <div className="rounded-xl border border-cyan-400/20 bg-cyan-400/5 p-3 text-[11px] leading-relaxed text-slate-300">
+              <p className="mb-1 font-black uppercase text-cyan-200">Cómo grabar el giro desde el celular</p>
+              <ol className="list-inside list-decimal space-y-1">
+                <li>Usa la cámara trasera y graba un solo zapato; la foto principal puede mostrar el par completo.</li>
+                <li>Deja el celular fijo. Gira el zapato lentamente sobre una base giratoria hasta completar una vuelta.</li>
+                <li>Haz una vuelta continua de 10 a 15 segundos, con luz y fondo constantes. No hagas zoom ni muevas la cámara.</li>
+                <li>Graba en MP4, 720p o 1080p, y mantén el archivo por debajo de 25 MB.</li>
+              </ol>
+              <p className="mt-2 text-slate-400">Al subir el video, la aplicación crea una portada automáticamente. Si tomas una foto aparte, esa foto se conserva como portada del producto.</p>
             </div>
 
             {mediaStatus && (
