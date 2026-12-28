@@ -35,7 +35,6 @@ export const Product3DViewer: React.FC<Product3DViewerProps> = ({
   const startXRef = useRef(0);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
-
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!isVideo360) return;
     setIsDragging(true);
