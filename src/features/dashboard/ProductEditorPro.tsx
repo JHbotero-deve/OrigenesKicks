@@ -31,7 +31,7 @@ const CATEGORIES = ["Calzado", "Camisas", "Accesorios"] as const;
 type VariantDraft = { size: string; color: string; stock: string };
 type StoreOption = { id: string; name: string };
 
-async function extractVideoPoster(videoFile: File): Promise<Blob | null> {
+async function extractVideoPoster(videoFile: File, frameTime = 0.4): Promise<Blob | null> {
   return new Promise((resolve) => {
     const video = document.createElement("video");
     const url = URL.createObjectURL(videoFile);
@@ -43,7 +43,7 @@ async function extractVideoPoster(videoFile: File): Promise<Blob | null> {
     const cleanup = () => URL.revokeObjectURL(url);
 
     video.onloadeddata = () => {
-      video.currentTime = Math.min(0.4, (video.duration || 1) / 3);
+      video.currentTime = Math.min(Math.max(0, frameTime), Math.max(0, (video.duration || 1) - 0.05));
     };
 
     video.onseeked = () => {
@@ -141,6 +141,13 @@ const QUICK_DESCRIPTIONS = [
 export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOption[]; canChooseStore: boolean }) => {
   const router = useRouter();
   const [localObjectUrl, setLocalObjectUrl] = useState("");
+  const [videoPreviewUrl, setVideoPreviewUrl] = useState("");
+  const videoPreviewRef = useRef<HTMLVideoElement>(null);
+  const [sourceVideoUrl, setSourceVideoUrl] = useState("");
+  const [processedVideoUrl, setProcessedVideoUrl] = useState("");
+  const [backgroundImageUrl, setBackgroundImageUrl] = useState("");
+  const [processingVideo, setProcessingVideo] = useState(false);
+  const [processingMessage, setProcessingMessage] = useState("");
   const [productName, setProductName] = useState("");
   const [category, setCategory] = useState<string>("Calzado");
   const [description, setDescription] = useState("");
@@ -177,6 +184,8 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
       streamRef.current?.getTracks().forEach((track) => track.stop());
     };
   }, [localObjectUrl]);
+
+  useEffect(() => () => { if (videoPreviewUrl) URL.revokeObjectURL(videoPreviewUrl); }, [videoPreviewUrl]);
 
   useEffect(() => {
     if (cameraOpen && videoRef.current && streamRef.current) {
@@ -294,6 +303,12 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
     setSku("");
     setImageUrl("");
     setModel3dUrl("");
+    setSourceVideoUrl("");
+    setProcessedVideoUrl("");
+    setBackgroundImageUrl("");
+    setProcessingMessage("");
+    if (videoPreviewUrl) URL.revokeObjectURL(videoPreviewUrl);
+    setVideoPreviewUrl("");
     setMainColor("Negro");
     if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
     setLocalObjectUrl("");
@@ -309,16 +324,17 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
 
     try {
       const isVideo = isProductVideoFile(file);
+      if (isVideo && file.size > 25 * 1024 * 1024) throw new Error("El video supera el límite actual de 25 MB. Reduce su duración o resolución y vuelve a seleccionarlo.");
       if (!isVideo && !isProductImageFile(file)) {
         throw new Error("Formato no compatible. Selecciona una imagen o un video MP4, WebM o MOV.");
       }
 
       if (isVideo) {
+        if (videoPreviewUrl) URL.revokeObjectURL(videoPreviewUrl);
+        setVideoPreviewUrl(URL.createObjectURL(file));
         let posterReady = Boolean(imageUrl.trim());
         const posterBlob = await extractVideoPoster(file);
         if (posterBlob) {
-          const detectedColor = await detectDominantShoeColor(posterBlob);
-          if (detectedColor) handleMainColorChange(detectedColor);
           if (!imageUrl.trim()) {
             const posterForm = new FormData();
             posterForm.append("file", new File([posterBlob], "poster.webp", { type: "image/webp" }));
@@ -338,10 +354,17 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
         }
 
         setModel3dUrl(videoRes.url);
+        setSourceVideoUrl(videoRes.url);
+        setProcessedVideoUrl("");
         setMediaStatus(posterReady
           ? "Video cargado como MP4/WebM y portada guardada por separado."
           : "Video cargado correctamente. No se pudo crear la portada; puedes elegir una foto aparte.");
       } else {
+        if (model3dUrl === sourceVideoUrl || model3dUrl === processedVideoUrl) setModel3dUrl("");
+        setSourceVideoUrl("");
+        setProcessedVideoUrl("");
+        if (videoPreviewUrl) URL.revokeObjectURL(videoPreviewUrl);
+        setVideoPreviewUrl("");
         const result: CompressionResult = await compressImageToWebP(file, 1200, 0.84);
         if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
         setLocalObjectUrl(result.previewUrl);
@@ -373,6 +396,108 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
     }
   };
 
+  const saveCurrentVideoFrame = async () => {
+    const video = videoPreviewRef.current;
+    if (!video || !video.videoWidth) {
+      setMessage({ text: "Espera a que el video cargue antes de seleccionar la portada.", ok: false });
+      return;
+    }
+    setUploadingMedia(true);
+    setMessage(null);
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("No se pudo preparar el fotograma seleccionado.");
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.84));
+      if (!blob) throw new Error("No se pudo generar la portada desde este fotograma.");
+      const formData = new FormData();
+      formData.append("file", new File([blob], "poster.webp", { type: "image/webp" }));
+      const result = await uploadProductImage(formData);
+      if (!result.success || !result.url || result.isVideo) throw new Error(result.error || "No se pudo guardar la portada.");
+      setImageUrl(result.url);
+      setMediaStatus("Portada actualizada con el fotograma que seleccionaste.");
+    } catch (error) {
+      setMessage({ text: error instanceof Error ? error.message : "No se pudo actualizar la portada.", ok: false });
+    } finally {
+      setUploadingMedia(false);
+    }
+  };
+
+  const handleBackgroundChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    setUploadingMedia(true);
+    setMessage(null);
+    try {
+      if (!isProductImageFile(file)) throw new Error("Selecciona una imagen JPG, PNG o WebP para el fondo.");
+      const formData = new FormData();
+      formData.append("file", file);
+      const result = await uploadProductImage(formData);
+      if (!result.success || !result.url || result.isVideo) throw new Error(result.error || "No se pudo subir el fondo.");
+      setBackgroundImageUrl(result.url);
+      setMediaStatus("Fondo personalizado cargado y listo para el reemplazo IA.");
+    } catch (error) {
+      setMessage({ text: error instanceof Error ? error.message : "No se pudo cargar el fondo.", ok: false });
+    } finally {
+      setUploadingMedia(false);
+      input.value = "";
+    }
+  };
+
+  const processVideoWithBria = async (mode: "remove" | "replace") => {
+    if (!sourceVideoUrl) {
+      setMessage({ text: "Primero carga el video del zapato.", ok: false });
+      return;
+    }
+    if (mode === "replace" && !backgroundImageUrl) {
+      setMessage({ text: "Carga primero una imagen para usarla como nuevo fondo.", ok: false });
+      return;
+    }
+    const duration = videoPreviewRef.current?.duration;
+    if (duration && duration > 60) {
+      setMessage({ text: "Bria admite videos de hasta 60 segundos. Recorta la grabación y vuelve a cargarla.", ok: false });
+      return;
+    }
+    setProcessingVideo(true);
+    setProcessingMessage("Enviando video al motor IA...");
+    setMessage(null);
+    setProcessedVideoUrl("");
+    try {
+      const submitResponse = await fetch("/api/studio/bria", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ videoUrl: sourceVideoUrl, mode, backgroundUrl: mode === "replace" ? backgroundImageUrl : undefined }),
+      });
+      const submitted = await submitResponse.json().catch(() => null);
+      if (!submitResponse.ok || !submitted?.requestId) throw new Error(submitted?.error || "No se pudo iniciar el procesamiento IA.");
+      for (let attempt = 0; attempt < 120; attempt++) {
+        setProcessingMessage(`Procesando video con IA... (${Math.min(attempt + 1, 120) * 5}s)`);
+        await new Promise((resolve) => setTimeout(resolve, 5000));
+        const statusResponse = await fetch(`/api/studio/bria/${encodeURIComponent(submitted.requestId)}?mode=${mode}`, { cache: "no-store" });
+        const status = await statusResponse.json().catch(() => null);
+        if (!statusResponse.ok) throw new Error(status?.error || "No se pudo consultar el procesamiento IA.");
+        if (status?.status === "failed") throw new Error(status.error || "Bria no pudo procesar este video.");
+        if (status?.status === "completed" && status.videoUrl) {
+          setProcessedVideoUrl(status.videoUrl);
+          setProcessingMessage("");
+          setMediaStatus(mode === "remove" ? "Fondo eliminado. Revisa el WebM transparente antes de usarlo." : "Fondo reemplazado. Revisa el video antes de usarlo.");
+          if (status.warning) setMessage({ text: `Bria informa: ${status.warning}`, ok: false });
+          return;
+        }
+      }
+      throw new Error("El procesamiento tardó más de 10 minutos. Puedes volver a intentarlo sin perder el video original.");
+    } catch (error) {
+      setMessage({ text: error instanceof Error ? error.message : "Error procesando el video con IA.", ok: false });
+      setProcessingMessage("");
+    } finally {
+      setProcessingVideo(false);
+    }
+  };
+
   const handleMediaChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const input = event.currentTarget;
     const file = input.files?.[0];
@@ -395,6 +520,8 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
       const result = await uploadProductModel(formData);
       if (!result.success || !result.url) throw new Error(result.error || "No se pudo subir el modelo 3D.");
       setModel3dUrl(result.url);
+      setSourceVideoUrl("");
+      setProcessedVideoUrl("");
       setMediaStatus("Modelo 3D GLB cargado. Se mostrará con rotación automática y controles.");
     } catch (error) {
       setMessage({ text: error instanceof Error ? error.message : "Error subiendo el modelo 3D.", ok: false });
@@ -537,6 +664,33 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
               <p className="mt-2 text-slate-400">Al subir el video, la aplicación crea una portada automáticamente. Si tomas una foto aparte, esa foto se conserva como portada del producto.</p>
             </div>
 
+            {videoPreviewUrl && (
+              <div className="space-y-2 rounded-2xl border border-cyan-400/25 bg-[#090e1a] p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-black uppercase tracking-wide text-cyan-200">Revisar video y elegir portada</span>
+                  <span className="text-[10px] text-slate-400">Fotograma manual</span>
+                </div>
+                <video ref={videoPreviewRef} src={videoPreviewUrl} controls playsInline preload="metadata" className="max-h-64 w-full rounded-xl bg-black object-contain" />
+                <Button type="button" onClick={saveCurrentVideoFrame} disabled={uploadingMedia} className="w-full">Usar fotograma actual como portada</Button>
+                <p className="text-[11px] leading-relaxed text-slate-400">Reproduce el video, pausa cuando el zapato se vea mejor y guarda ese fotograma. La portada se conserva separada del video.</p>
+              </div>
+            )}
+            {sourceVideoUrl && (
+              <div className="space-y-3 rounded-2xl border border-violet-400/30 bg-violet-400/5 p-3">
+                <div>
+                  <p className="text-xs font-black uppercase tracking-wide text-violet-200">Studio AI · Fondo del producto</p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-slate-300">Elimina el fondo y conserva transparencia en WebM, o sube una imagen para componer un escenario comercial. El video original se mantiene intacto.</p>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <Button type="button" onClick={() => processVideoWithBria("remove")} disabled={processingVideo || uploadingMedia} className="w-full">Eliminar fondo</Button>
+                  <label className="flex cursor-pointer items-center justify-center rounded-xl border border-violet-300/30 bg-violet-300/10 px-3 py-2 text-center text-xs font-bold text-violet-100 hover:bg-violet-300/20">{backgroundImageUrl ? "Cambiar fondo" : "Subir fondo comercial"}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleBackgroundChange} disabled={processingVideo || uploadingMedia} className="sr-only" /></label>
+                </div>
+                {backgroundImageUrl && <div className="flex items-center gap-3 rounded-xl bg-black/20 p-2"><img src={backgroundImageUrl} alt="Fondo comercial seleccionado" className="h-14 w-20 rounded-lg object-cover" /><div className="min-w-0 flex-1 text-xs text-slate-300">Fondo listo para aplicar al video.</div><Button type="button" onClick={() => processVideoWithBria("replace")} disabled={processingVideo || uploadingMedia} className="shrink-0">Aplicar fondo</Button></div>}
+                {processingVideo && <div className="flex items-center gap-2 rounded-xl bg-black/30 p-3 text-xs text-violet-100"><Loader2 className="animate-spin" size={16}/>{processingMessage}</div>}
+                {processedVideoUrl && <div className="space-y-2 rounded-xl border border-emerald-400/25 bg-black/20 p-3"><p className="text-xs font-bold text-emerald-200">Resultado IA listo para revisar</p><video src={processedVideoUrl} controls playsInline className="max-h-64 w-full rounded-lg bg-[#111] object-contain"/><div className="grid grid-cols-2 gap-2"><Button type="button" onClick={() => { setModel3dUrl(processedVideoUrl); setMediaStatus("Video procesado seleccionado para la ficha del producto."); }} className="w-full">Usar resultado</Button><Button type="button" variant="outline" onClick={() => { setModel3dUrl(sourceVideoUrl); setMediaStatus("Video original restaurado en la ficha."); }} className="w-full">Usar original</Button></div></div>}
+                <p className="text-[10px] text-slate-400">Límite del proveedor: 60 segundos por video. El procesamiento requiere BRIA_API_TOKEN en el servidor.</p>
+              </div>
+            )}
             {mediaStatus && (
               <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-2.5 text-xs text-emerald-300">
                 <CheckCircle2 size={16} className="shrink-0 text-emerald-400" />
@@ -812,9 +966,9 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4" role="dialog" aria-modal="true" aria-label="Captura de producto">
           <div className="w-full max-w-xl space-y-3 rounded-2xl border border-slate-700 bg-[#0e1525] p-4">
             <div className="flex items-center justify-between"><h3 className="font-bold text-white">{cameraMode === "photo" ? "Tomar foto" : "Grabar giro 360°"}</h3><button type="button" onClick={closeCamera} className="text-sm text-slate-300">Cerrar</button></div>
-            <video ref={videoRef} autoPlay muted playsInline className="max-h-[65vh] w-full rounded-xl bg-black object-contain" />
+            <div className="relative overflow-hidden rounded-xl bg-black"><video ref={videoRef} autoPlay muted playsInline className="max-h-[65vh] w-full object-contain" /><div className="pointer-events-none absolute inset-[12%] rounded-2xl border border-dashed border-lime-300/80"><span className="absolute left-1/2 top-2 -translate-x-1/2 rounded-full bg-black/65 px-3 py-1 text-[10px] font-bold text-lime-200">Mantén el zapato dentro del marco</span><span className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-black/65 px-3 py-1 text-[10px] text-white">Gira el zapato; no muevas el celular</span></div></div>
             {cameraMode === "photo" ? <Button type="button" onClick={capturePhoto} className="w-full">Capturar foto</Button> : <Button type="button" onClick={recording ? stopRecording : startRecording} className="w-full">{recording ? "Detener y usar video" : "Iniciar grabación"}</Button>}
-            {cameraMode === "video" && <p className="text-center text-xs text-slate-400">La grabación directa se habilita cuando el navegador admite MP4. Si no, graba con la cámara del dispositivo y selecciona el MP4.</p>}
+            {cameraMode === "video" && <p className="text-center text-xs text-slate-400">La grabación directa usa MP4 o WebM según lo que admita el navegador. También puedes seleccionar un video desde la galería.</p>}
           </div>
         </div>
       )}
