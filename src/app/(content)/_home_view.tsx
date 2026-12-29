@@ -1,10 +1,12 @@
 ﻿import { ProductList } from "@/features/products/ProductList";
 import { PromoBanner } from "@/features/products/PromoBanner";
 import { SpecialOffersSection } from "@/features/products/SpecialOffersSection";
+import { ShoeShowcase3D } from "@/features/products/ShoeShowcase3D";
 import { StoresShowcase } from "@/components/layout/StoresShowcase";
 import { PublicityStand } from "@/components/layout/PublicityStand";
 import prisma from "@/lib/db";
 import { releaseExpiredReservationsSafe } from "@/lib/reservations";
+import { isProductGlbUrl } from "@/lib/product-media";
 import type { Product, ProductStore, Variant } from "@/types/product";
 import { getDemoProducts } from "@/lib/demo-products";
 
@@ -86,10 +88,25 @@ export default async function HomeContent() {
         variants: variantsByProduct.get(product.id) ?? [],
       }));
 
+  const showcaseProducts = !isDemoCatalog
+    ? allProducts
+        .filter((product) => isProductGlbUrl(product.model3dUrl))
+        .filter((product) => (product.variants ?? []).some((variant) => variant.stock > 0))
+        .sort((a, b) => b.salesCount - a.salesCount)
+        .slice(0, 6)
+        .map((product) => ({
+          id: product.id,
+          name: product.name,
+          model3dUrl: product.model3dUrl!,
+          imageUrl: product.imageUrl,
+        }))
+    : [];
+
   const specialProducts = allProducts.filter((product) => product.isSpecial);
 
   return (
     <div className="w-full px-2 sm:px-4 lg:px-6 space-y-10 pb-16">
+      <ShoeShowcase3D products={showcaseProducts} />
       <PromoBanner featuredProducts={allProducts.slice(0, 3)} />
 
       {specialProducts.length > 0 && (
