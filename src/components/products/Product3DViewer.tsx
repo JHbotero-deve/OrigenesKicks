@@ -3,6 +3,7 @@
 import React, { useRef, useState } from "react";
 import { RotateCcw, ZoomIn, ZoomOut, MoveHorizontal } from "lucide-react";
 import { TransparentProductImage } from "@/components/ui/TransparentProductImage";
+import { isProductGlbUrl, isProductVideoUrl } from "@/lib/product-media";
 
 interface Product3DViewerProps {
   modelUrl?: string | null;
@@ -26,8 +27,8 @@ export const Product3DViewer: React.FC<Product3DViewerProps> = ({
 }) => {
   const resolvedModelUrl = modelUrl?.trim() || null;
   const resolvedImage = (posterUrl || imageUrl)?.trim() || "/placeholder-shoe.svg";
-  const isVideo360 = /\.(mp4|webm|mov|m4v)(?:$|[?#])/i.test(resolvedModelUrl ?? "");
-  const isGlbModel = /\.(glb|gltf)(?:$|[?#])/i.test(resolvedModelUrl ?? "");
+  const isVideo360 = isProductVideoUrl(resolvedModelUrl);
+  const isGlbModel = isProductGlbUrl(resolvedModelUrl);
   const hasInteractive360 = isVideo360 || isGlbModel;
 
   const [zoomLevel, setZoomLevel] = useState(1);
