@@ -6,7 +6,7 @@ import { Eye, Flame, Rotate3d, ShoppingBag, Sparkles, ArrowUpRight } from "lucid
 import { Button } from "@/components/ui/Button";
 import { TransparentProductImage } from "@/components/ui/TransparentProductImage";
 import { Product3DViewer } from "@/components/products/Product3DViewer";
-import { getProductModel3dUrl } from "@/lib/product-media";
+import { getProductModel3dUrl, isProductGlbUrl, isProductVideoUrl } from "@/lib/product-media";
 import { getColorHexForUi } from "@/lib/utils";
 import { useCartStore } from "@/stores/useCartStore";
 import {
@@ -83,6 +83,8 @@ export const ProductCard: React.FC<Props> = ({
     null;
 
   const model3dUrl = getProductModel3dUrl(product.model3dUrl);
+  const isVideo360 = isProductVideoUrl(model3dUrl);
+  const isGlb3d = isProductGlbUrl(model3dUrl);
   const has3D = Boolean(model3dUrl);
 
   const cardRef = useRef<HTMLElement>(null);
@@ -92,7 +94,7 @@ export const ProductCard: React.FC<Props> = ({
   );
   const slotActive = useSyncExternalStore(
     subscribeWebGLSlots,
-    () => (has3D ? isCard3DActive(slotId) : false),
+    () => (isGlb3d ? isCard3DActive(slotId) : false),
     () => false,
   );
   const [forcePhoto, setForcePhoto] = useState(false);
@@ -120,7 +122,7 @@ export const ProductCard: React.FC<Props> = ({
   const [cartError, setCartError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!has3D) return;
+    if (!isGlb3d) return;
     if (previewMode) {
       prioritizeCard(slotId);
     }
@@ -144,7 +146,7 @@ export const ProductCard: React.FC<Props> = ({
       observer?.disconnect();
       setCardVisible(slotId, false);
     };
-  }, [has3D, previewMode, slotId]);
+  }, [isGlb3d, previewMode, slotId]);
 
   const basePrice = Number(product.basePrice);
   const discountNum = product.discountPrice == null ? null : Number(product.discountPrice);
@@ -207,12 +209,12 @@ export const ProductCard: React.FC<Props> = ({
   };
 
   const activate3D = () => {
-    if (!has3D) return;
+    if (!isGlb3d) return;
     setForcePhoto(false);
     prioritizeCard(slotId);
   };
 
-  const showLive3D = has3D && !forcePhoto && slotActive;
+  const showLive3D = !forcePhoto && (isVideo360 || (isGlb3d && slotActive));
 
   return (
     <article
