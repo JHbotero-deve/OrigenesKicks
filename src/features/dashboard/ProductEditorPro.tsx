@@ -349,6 +349,8 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
           ? "Video cargado como MP4/WebM y portada guardada por separado."
           : "Video cargado correctamente. No se pudo crear la portada; puedes elegir una foto aparte.");
       } else {
+        if (videoPreviewUrl) URL.revokeObjectURL(videoPreviewUrl);
+        setVideoPreviewUrl("");
         const result: CompressionResult = await compressImageToWebP(file, 1200, 0.84);
         if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
         setLocalObjectUrl(result.previewUrl);
