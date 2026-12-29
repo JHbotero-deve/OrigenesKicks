@@ -143,6 +143,11 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
   const [localObjectUrl, setLocalObjectUrl] = useState("");
   const [videoPreviewUrl, setVideoPreviewUrl] = useState("");
   const videoPreviewRef = useRef<HTMLVideoElement>(null);
+  const [sourceVideoUrl, setSourceVideoUrl] = useState("");
+  const [processedVideoUrl, setProcessedVideoUrl] = useState("");
+  const [backgroundImageUrl, setBackgroundImageUrl] = useState("");
+  const [processingVideo, setProcessingVideo] = useState(false);
+  const [processingMessage, setProcessingMessage] = useState("");
   const [productName, setProductName] = useState("");
   const [category, setCategory] = useState<string>("Calzado");
   const [description, setDescription] = useState("");
@@ -298,6 +303,10 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
     setSku("");
     setImageUrl("");
     setModel3dUrl("");
+    setSourceVideoUrl("");
+    setProcessedVideoUrl("");
+    setBackgroundImageUrl("");
+    setProcessingMessage("");
     if (videoPreviewUrl) URL.revokeObjectURL(videoPreviewUrl);
     setVideoPreviewUrl("");
     setMainColor("Negro");
@@ -345,10 +354,15 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
         }
 
         setModel3dUrl(videoRes.url);
+        setSourceVideoUrl(videoRes.url);
+        setProcessedVideoUrl("");
         setMediaStatus(posterReady
           ? "Video cargado como MP4/WebM y portada guardada por separado."
           : "Video cargado correctamente. No se pudo crear la portada; puedes elegir una foto aparte.");
       } else {
+        if (model3dUrl === sourceVideoUrl || model3dUrl === processedVideoUrl) setModel3dUrl("");
+        setSourceVideoUrl("");
+        setProcessedVideoUrl("");
         if (videoPreviewUrl) URL.revokeObjectURL(videoPreviewUrl);
         setVideoPreviewUrl("");
         const result: CompressionResult = await compressImageToWebP(file, 1200, 0.84);
@@ -412,6 +426,78 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
     }
   };
 
+  const handleBackgroundChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    setUploadingMedia(true);
+    setMessage(null);
+    try {
+      if (!isProductImageFile(file)) throw new Error("Selecciona una imagen JPG, PNG o WebP para el fondo.");
+      const formData = new FormData();
+      formData.append("file", file);
+      const result = await uploadProductImage(formData);
+      if (!result.success || !result.url || result.isVideo) throw new Error(result.error || "No se pudo subir el fondo.");
+      setBackgroundImageUrl(result.url);
+      setMediaStatus("Fondo personalizado cargado y listo para el reemplazo IA.");
+    } catch (error) {
+      setMessage({ text: error instanceof Error ? error.message : "No se pudo cargar el fondo.", ok: false });
+    } finally {
+      setUploadingMedia(false);
+      input.value = "";
+    }
+  };
+
+  const processVideoWithBria = async (mode: "remove" | "replace") => {
+    if (!sourceVideoUrl) {
+      setMessage({ text: "Primero carga el video del zapato.", ok: false });
+      return;
+    }
+    if (mode === "replace" && !backgroundImageUrl) {
+      setMessage({ text: "Carga primero una imagen para usarla como nuevo fondo.", ok: false });
+      return;
+    }
+    const duration = videoPreviewRef.current?.duration;
+    if (duration && duration > 60) {
+      setMessage({ text: "Bria admite videos de hasta 60 segundos. Recorta la grabación y vuelve a cargarla.", ok: false });
+      return;
+    }
+    setProcessingVideo(true);
+    setProcessingMessage("Enviando video al motor IA...");
+    setMessage(null);
+    setProcessedVideoUrl("");
+    try {
+      const submitResponse = await fetch("/api/studio/bria", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ videoUrl: sourceVideoUrl, mode, backgroundUrl: mode === "replace" ? backgroundImageUrl : undefined }),
+      });
+      const submitted = await submitResponse.json().catch(() => null);
+      if (!submitResponse.ok || !submitted?.requestId) throw new Error(submitted?.error || "No se pudo iniciar el procesamiento IA.");
+      for (let attempt = 0; attempt < 120; attempt++) {
+        setProcessingMessage(`Procesando video con IA... (${Math.min(attempt + 1, 120) * 5}s)`);
+        await new Promise((resolve) => setTimeout(resolve, 5000));
+        const statusResponse = await fetch(`/api/studio/bria/${encodeURIComponent(submitted.requestId)}?mode=${mode}`, { cache: "no-store" });
+        const status = await statusResponse.json().catch(() => null);
+        if (!statusResponse.ok) throw new Error(status?.error || "No se pudo consultar el procesamiento IA.");
+        if (status?.status === "failed") throw new Error(status.error || "Bria no pudo procesar este video.");
+        if (status?.status === "completed" && status.videoUrl) {
+          setProcessedVideoUrl(status.videoUrl);
+          setProcessingMessage("");
+          setMediaStatus(mode === "remove" ? "Fondo eliminado. Revisa el WebM transparente antes de usarlo." : "Fondo reemplazado. Revisa el video antes de usarlo.");
+          if (status.warning) setMessage({ text: `Bria informa: ${status.warning}`, ok: false });
+          return;
+        }
+      }
+      throw new Error("El procesamiento tardó más de 10 minutos. Puedes volver a intentarlo sin perder el video original.");
+    } catch (error) {
+      setMessage({ text: error instanceof Error ? error.message : "Error procesando el video con IA.", ok: false });
+      setProcessingMessage("");
+    } finally {
+      setProcessingVideo(false);
+    }
+  };
+
   const handleMediaChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const input = event.currentTarget;
     const file = input.files?.[0];
@@ -434,6 +520,8 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
       const result = await uploadProductModel(formData);
       if (!result.success || !result.url) throw new Error(result.error || "No se pudo subir el modelo 3D.");
       setModel3dUrl(result.url);
+      setSourceVideoUrl("");
+      setProcessedVideoUrl("");
       setMediaStatus("Modelo 3D GLB cargado. Se mostrará con rotación automática y controles.");
     } catch (error) {
       setMessage({ text: error instanceof Error ? error.message : "Error subiendo el modelo 3D.", ok: false });
@@ -585,6 +673,22 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
                 <video ref={videoPreviewRef} src={videoPreviewUrl} controls playsInline preload="metadata" className="max-h-64 w-full rounded-xl bg-black object-contain" />
                 <Button type="button" onClick={saveCurrentVideoFrame} disabled={uploadingMedia} className="w-full">Usar fotograma actual como portada</Button>
                 <p className="text-[11px] leading-relaxed text-slate-400">Reproduce el video, pausa cuando el zapato se vea mejor y guarda ese fotograma. La portada se conserva separada del video.</p>
+              </div>
+            )}
+            {sourceVideoUrl && (
+              <div className="space-y-3 rounded-2xl border border-violet-400/30 bg-violet-400/5 p-3">
+                <div>
+                  <p className="text-xs font-black uppercase tracking-wide text-violet-200">Studio AI · Fondo del producto</p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-slate-300">Elimina el fondo y conserva transparencia en WebM, o sube una imagen para componer un escenario comercial. El video original se mantiene intacto.</p>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <Button type="button" onClick={() => processVideoWithBria("remove")} disabled={processingVideo || uploadingMedia} className="w-full">Eliminar fondo</Button>
+                  <label className="flex cursor-pointer items-center justify-center rounded-xl border border-violet-300/30 bg-violet-300/10 px-3 py-2 text-center text-xs font-bold text-violet-100 hover:bg-violet-300/20">{backgroundImageUrl ? "Cambiar fondo" : "Subir fondo comercial"}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleBackgroundChange} disabled={processingVideo || uploadingMedia} className="sr-only" /></label>
+                </div>
+                {backgroundImageUrl && <div className="flex items-center gap-3 rounded-xl bg-black/20 p-2"><img src={backgroundImageUrl} alt="Fondo comercial seleccionado" className="h-14 w-20 rounded-lg object-cover" /><div className="min-w-0 flex-1 text-xs text-slate-300">Fondo listo para aplicar al video.</div><Button type="button" onClick={() => processVideoWithBria("replace")} disabled={processingVideo || uploadingMedia} className="shrink-0">Aplicar fondo</Button></div>}
+                {processingVideo && <div className="flex items-center gap-2 rounded-xl bg-black/30 p-3 text-xs text-violet-100"><Loader2 className="animate-spin" size={16}/>{processingMessage}</div>}
+                {processedVideoUrl && <div className="space-y-2 rounded-xl border border-emerald-400/25 bg-black/20 p-3"><p className="text-xs font-bold text-emerald-200">Resultado IA listo para revisar</p><video src={processedVideoUrl} controls playsInline className="max-h-64 w-full rounded-lg bg-[#111] object-contain"/><div className="grid grid-cols-2 gap-2"><Button type="button" onClick={() => { setModel3dUrl(processedVideoUrl); setMediaStatus("Video procesado seleccionado para la ficha del producto."); }} className="w-full">Usar resultado</Button><Button type="button" variant="secondary" onClick={() => { setModel3dUrl(sourceVideoUrl); setMediaStatus("Video original restaurado en la ficha."); }} className="w-full">Usar original</Button></div></div>}
+                <p className="text-[10px] text-slate-400">Límite del proveedor: 60 segundos por video. El procesamiento requiere BRIA_API_TOKEN en el servidor.</p>
               </div>
             )}
             {mediaStatus && (
