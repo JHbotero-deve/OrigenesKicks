@@ -194,6 +194,7 @@ export async function uploadProductImage(formData: FormData) {
   if (isVideo && !allowedVideoExtensions.includes(fileExt)) {
     return { success: false, error: "Formato de video no compatible. Usa MP4, WebM o MOV." };
   }
+  if (!fileExt) return { success: false, error: "No se pudo identificar un formato de imagen compatible." };
   if (!isVideo && !(mime.startsWith("image/") || allowedImageExtensions.includes(fileExt))) {
     return { success: false, error: "Formato no compatible. Selecciona una imagen o un video." };
   }
