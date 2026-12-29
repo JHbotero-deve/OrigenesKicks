@@ -27,6 +27,7 @@ Variables opcionales según las funciones que utilices:
 - `WOMPI_PUBLIC_KEY`, `WOMPI_INTEGRITY_SECRET` y `WOMPI_EVENTS_SECRET` para pagos con Wompi.
 - `RESEND_API_KEY` y `MAIL_FROM` para correos transaccionales de la aplicación. No reemplazan el SMTP de Supabase para el login.
 - `APP_LICENSE_KEY` y `APP_MASTER_PIN` solo si se usa el módulo de licencias.
+- `BRIA_API_TOKEN` para Kicks Studio AI. Se obtiene en la consola de Bria y debe configurarse como variable **solo de servidor** en Vercel (Production y Preview si se desea probar en previews). Nunca uses el prefijo `NEXT_PUBLIC_` ni guardes el token en Git.
 
 No copies los valores de ejemplo como si fueran credenciales reales.
 
