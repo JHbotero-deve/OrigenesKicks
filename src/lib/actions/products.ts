@@ -189,7 +189,8 @@ export async function uploadProductImage(formData: FormData) {
   const allowedVideoExtensions = ["mp4", "webm", "mov", "m4v"];
   const allowedImageExtensions = ["avif", "gif", "jpg", "jpeg", "png", "webp"];
   const isVideo = mime.startsWith("video/") || allowedVideoExtensions.includes(extension);
-  const fileExt = extension || mimeExtensions[mime] || "";
+  const supportedExtensions = isVideo ? allowedVideoExtensions : allowedImageExtensions;
+  const fileExt = supportedExtensions.includes(extension) ? extension : mimeExtensions[mime] || "";
   if (isVideo && !allowedVideoExtensions.includes(fileExt)) {
     return { success: false, error: "Formato de video no compatible. Usa MP4, WebM o MOV." };
   }
