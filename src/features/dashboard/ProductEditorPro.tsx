@@ -31,7 +31,7 @@ const CATEGORIES = ["Calzado", "Camisas", "Accesorios"] as const;
 type VariantDraft = { size: string; color: string; stock: string };
 type StoreOption = { id: string; name: string };
 
-async function extractVideoPoster(videoFile: File): Promise<Blob | null> {
+async function extractVideoPoster(videoFile: File, frameTime = 0.4): Promise<Blob | null> {
   return new Promise((resolve) => {
     const video = document.createElement("video");
     const url = URL.createObjectURL(videoFile);
@@ -43,7 +43,7 @@ async function extractVideoPoster(videoFile: File): Promise<Blob | null> {
     const cleanup = () => URL.revokeObjectURL(url);
 
     video.onloadeddata = () => {
-      video.currentTime = Math.min(0.4, (video.duration || 1) / 3);
+      video.currentTime = Math.min(Math.max(0, frameTime), Math.max(0, (video.duration || 1) - 0.05));
     };
 
     video.onseeked = () => {
@@ -141,6 +141,8 @@ const QUICK_DESCRIPTIONS = [
 export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOption[]; canChooseStore: boolean }) => {
   const router = useRouter();
   const [localObjectUrl, setLocalObjectUrl] = useState("");
+  const [videoPreviewUrl, setVideoPreviewUrl] = useState("");
+  const videoPreviewRef = useRef<HTMLVideoElement>(null);
   const [productName, setProductName] = useState("");
   const [category, setCategory] = useState<string>("Calzado");
   const [description, setDescription] = useState("");
@@ -177,6 +179,8 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
       streamRef.current?.getTracks().forEach((track) => track.stop());
     };
   }, [localObjectUrl]);
+
+  useEffect(() => () => { if (videoPreviewUrl) URL.revokeObjectURL(videoPreviewUrl); }, [videoPreviewUrl]);
 
   useEffect(() => {
     if (cameraOpen && videoRef.current && streamRef.current) {
@@ -294,6 +298,8 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
     setSku("");
     setImageUrl("");
     setModel3dUrl("");
+    if (videoPreviewUrl) URL.revokeObjectURL(videoPreviewUrl);
+    setVideoPreviewUrl("");
     setMainColor("Negro");
     if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
     setLocalObjectUrl("");
@@ -309,16 +315,17 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
 
     try {
       const isVideo = isProductVideoFile(file);
+      if (isVideo && file.size > 25 * 1024 * 1024) throw new Error("El video supera el límite actual de 25 MB. Reduce su duración o resolución y vuelve a seleccionarlo.");
       if (!isVideo && !isProductImageFile(file)) {
         throw new Error("Formato no compatible. Selecciona una imagen o un video MP4, WebM o MOV.");
       }
 
       if (isVideo) {
+        if (videoPreviewUrl) URL.revokeObjectURL(videoPreviewUrl);
+        setVideoPreviewUrl(URL.createObjectURL(file));
         let posterReady = Boolean(imageUrl.trim());
         const posterBlob = await extractVideoPoster(file);
         if (posterBlob) {
-          const detectedColor = await detectDominantShoeColor(posterBlob);
-          if (detectedColor) handleMainColorChange(detectedColor);
           if (!imageUrl.trim()) {
             const posterForm = new FormData();
             posterForm.append("file", new File([posterBlob], "poster.webp", { type: "image/webp" }));
@@ -368,6 +375,36 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
         text: error instanceof Error ? error.message : "Error procesando la foto o video.",
         ok: false,
       });
+    } finally {
+      setUploadingMedia(false);
+    }
+  };
+
+  const saveCurrentVideoFrame = async () => {
+    const video = videoPreviewRef.current;
+    if (!video || !video.videoWidth) {
+      setMessage({ text: "Espera a que el video cargue antes de seleccionar la portada.", ok: false });
+      return;
+    }
+    setUploadingMedia(true);
+    setMessage(null);
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("No se pudo preparar el fotograma seleccionado.");
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.84));
+      if (!blob) throw new Error("No se pudo generar la portada desde este fotograma.");
+      const formData = new FormData();
+      formData.append("file", new File([blob], "poster.webp", { type: "image/webp" }));
+      const result = await uploadProductImage(formData);
+      if (!result.success || !result.url || result.isVideo) throw new Error(result.error || "No se pudo guardar la portada.");
+      setImageUrl(result.url);
+      setMediaStatus("Portada actualizada con el fotograma que seleccionaste.");
+    } catch (error) {
+      setMessage({ text: error instanceof Error ? error.message : "No se pudo actualizar la portada.", ok: false });
     } finally {
       setUploadingMedia(false);
     }
@@ -537,6 +574,17 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
               <p className="mt-2 text-slate-400">Al subir el video, la aplicación crea una portada automáticamente. Si tomas una foto aparte, esa foto se conserva como portada del producto.</p>
             </div>
 
+            {videoPreviewUrl && (
+              <div className="space-y-2 rounded-2xl border border-cyan-400/25 bg-[#090e1a] p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-black uppercase tracking-wide text-cyan-200">Revisar video y elegir portada</span>
+                  <span className="text-[10px] text-slate-400">Fotograma manual</span>
+                </div>
+                <video ref={videoPreviewRef} src={videoPreviewUrl} controls playsInline preload="metadata" className="max-h-64 w-full rounded-xl bg-black object-contain" />
+                <Button type="button" onClick={saveCurrentVideoFrame} disabled={uploadingMedia} className="w-full">Usar fotograma actual como portada</Button>
+                <p className="text-[11px] leading-relaxed text-slate-400">Reproduce el video, pausa cuando el zapato se vea mejor y guarda ese fotograma. La portada se conserva separada del video.</p>
+              </div>
+            )}
             {mediaStatus && (
               <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-2.5 text-xs text-emerald-300">
                 <CheckCircle2 size={16} className="shrink-0 text-emerald-400" />
@@ -812,9 +860,9 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4" role="dialog" aria-modal="true" aria-label="Captura de producto">
           <div className="w-full max-w-xl space-y-3 rounded-2xl border border-slate-700 bg-[#0e1525] p-4">
             <div className="flex items-center justify-between"><h3 className="font-bold text-white">{cameraMode === "photo" ? "Tomar foto" : "Grabar giro 360°"}</h3><button type="button" onClick={closeCamera} className="text-sm text-slate-300">Cerrar</button></div>
-            <video ref={videoRef} autoPlay muted playsInline className="max-h-[65vh] w-full rounded-xl bg-black object-contain" />
+            <div className="relative overflow-hidden rounded-xl bg-black"><video ref={videoRef} autoPlay muted playsInline className="max-h-[65vh] w-full object-contain" /><div className="pointer-events-none absolute inset-[12%] rounded-2xl border border-dashed border-lime-300/80"><span className="absolute left-1/2 top-2 -translate-x-1/2 rounded-full bg-black/65 px-3 py-1 text-[10px] font-bold text-lime-200">Mantén el zapato dentro del marco</span><span className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-black/65 px-3 py-1 text-[10px] text-white">Gira el zapato; no muevas el celular</span></div></div>
             {cameraMode === "photo" ? <Button type="button" onClick={capturePhoto} className="w-full">Capturar foto</Button> : <Button type="button" onClick={recording ? stopRecording : startRecording} className="w-full">{recording ? "Detener y usar video" : "Iniciar grabación"}</Button>}
-            {cameraMode === "video" && <p className="text-center text-xs text-slate-400">La grabación directa se habilita cuando el navegador admite MP4. Si no, graba con la cámara del dispositivo y selecciona el MP4.</p>}
+            {cameraMode === "video" && <p className="text-center text-xs text-slate-400">La grabación directa usa MP4 o WebM según lo que admita el navegador. También puedes seleccionar un video desde la galería.</p>}
           </div>
         </div>
       )}
