@@ -449,7 +449,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
     }
   };
 
-  const previewImageUrl = imageUrl.trim() || "/placeholder-shoe.svg";
+  const previewImageUrl = imageUrl.trim() || localObjectUrl || "/placeholder-shoe.svg";
   const parsedBasePrice = Number(basePrice) > 0 ? Number(basePrice) : 249900;
   const parsedDiscount =
     discountPrice && Number(discountPrice) > 0 && Number(discountPrice) < parsedBasePrice
