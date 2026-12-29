@@ -4,19 +4,32 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CartDrawer } from "@/features/products/CartDrawer";
-import { Package, ShieldCheck, User, Menu, X, Rotate3d } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { Package, ShieldCheck, Menu, X, Rotate3d, Store, LayoutDashboard } from "lucide-react";
 
 export const Navbar: React.FC = () => {
   const pathname = usePathname();
+  const { dbUser } = useAuth();
   const [open, setOpen] = useState(false);
+  const isDashboard = pathname.startsWith("/dashboard");
+  const canAccessDashboard = ["OWNER", "ADMIN", "SELLER", "DELIVERY"].includes(dbUser?.role ?? "");
+
+  if (isDashboard) {
+    return (
+      <header className="sticky top-0 z-50 flex h-12 w-full items-center justify-end border-b border-[#202936] bg-[#090c12] px-3 sm:px-5">
+        <Link href="/products" className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#3e5b1f] bg-[#172311] px-3 text-xs font-bold text-[#b6f23a] transition hover:bg-[#253417]">
+          <Store size={15} />
+          Ir a tienda
+        </Link>
+      </header>
+    );
+  }
 
   const navItems = [
     { name: "Vitrina", href: "/products", icon: Package },
     { name: "Demo 3D", href: "/products/3d-demo", icon: Rotate3d },
     { name: "Rastrear", href: "/posventa", icon: ShieldCheck },
   ];
-
-  const visibleItems = navItems;
 
   return (
     <header className="sticky top-0 z-50 w-full">
@@ -54,7 +67,7 @@ export const Navbar: React.FC = () => {
           </Link>
 
           <div className="hidden items-center gap-1 rounded-full border border-slate-700/80 bg-[#0e1525] p-1 lg:flex">
-            {visibleItems.map((item) => {
+            {navItems.map((item) => {
               const Icon = item.icon;
               const active = pathname === item.href;
               return (
@@ -76,6 +89,12 @@ export const Navbar: React.FC = () => {
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            {canAccessDashboard && (
+              <Link href="/dashboard" className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#3e5b1f] bg-[#172311] px-2.5 text-[11px] font-bold text-[#b6f23a] transition hover:bg-[#253417] sm:px-3 sm:text-xs">
+                <LayoutDashboard size={15} />
+                Administración
+              </Link>
+            )}
             <CartDrawer />
             <button
               type="button"
@@ -92,7 +111,13 @@ export const Navbar: React.FC = () => {
         {open && (
           <div className="border-t border-slate-800 bg-[#0a101d] p-3 shadow-2xl lg:hidden">
             <div className="grid gap-2">
-              {visibleItems.map((item) => {
+              {canAccessDashboard && (
+                <Link href="/dashboard" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-2xl border border-[#3e5b1f] bg-[#172311] px-4 py-3 text-xs font-extrabold uppercase tracking-wide text-[#b6f23a]">
+                  <LayoutDashboard size={17} />
+                  Administración
+                </Link>
+              )}
+              {navItems.map((item) => {
                 const Icon = item.icon;
                 const active = pathname === item.href;
                 return (
