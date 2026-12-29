@@ -171,56 +171,88 @@ export async function uploadProductImage(formData: FormData) {
   if (!auth.ok) return { success: false, error: "No tienes permisos para subir archivos de catálogo." };
 
   const file = formData.get("file") as File | null;
-  if (!file || file.size === 0) {
-    return { success: false, error: "Selecciona una foto o un video válido." };
+  if (!file || file.size === 0) return { success: false, error: "Selecciona una foto o un video válido." };
+  if (file.size > 25 * 1024 * 1024) return { success: false, error: "El archivo supera el límite de 25 MB." };
+
+  const extension = file.name.match(/\.([a-z0-9]+)$/i)?.[1]?.toLowerCase() ?? "";
+  const mime = file.type.toLowerCase();
+  const mimeExtensions: Record<string, string> = {
+    "video/mp4": "mp4",
+    "video/webm": "webm",
+    "video/quicktime": "mov",
+    "image/avif": "avif",
+    "image/gif": "gif",
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp",
+  };
+  const allowedVideoExtensions = ["mp4", "webm", "mov", "m4v"];
+  const allowedImageExtensions = ["avif", "gif", "jpg", "jpeg", "png", "webp"];
+  const isVideo = mime.startsWith("video/") || allowedVideoExtensions.includes(extension);
+  const supportedExtensions = isVideo ? allowedVideoExtensions : allowedImageExtensions;
+  const fileExt = supportedExtensions.includes(extension) ? extension : mimeExtensions[mime] || "";
+  if (isVideo && !allowedVideoExtensions.includes(fileExt)) {
+    return { success: false, error: "Formato de video no compatible. Usa MP4, WebM o MOV." };
+  }
+  if (!fileExt) return { success: false, error: "No se pudo identificar un formato de imagen compatible." };
+  if (!isVideo && !(mime.startsWith("image/") || allowedImageExtensions.includes(fileExt))) {
+    return { success: false, error: "Formato no compatible. Selecciona una imagen o un video." };
   }
 
-  const maxBytes = 25 * 1024 * 1024;
-  if (file.size > maxBytes) {
-    return { success: false, error: "El archivo supera el límite de 25 MB. Usa un video más corto o una foto." };
-  }
+  const contentTypes: Record<string, string> = {
+    mp4: "video/mp4",
+    webm: "video/webm",
+    mov: "video/quicktime",
+    m4v: "video/mp4",
+    avif: "image/avif",
+    gif: "image/gif",
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg",
+    png: "image/png",
+    webp: "image/webp",
+  };
+  const contentType = contentTypes[fileExt] || mime;
+  if (!contentType) return { success: false, error: "No se pudo identificar el formato del archivo." };
 
   try {
+    const buffer = Buffer.from(await file.arrayBuffer());
+    if (isVideo) {
+      const isIsoBmff = buffer.length >= 12 && buffer.toString("ascii", 4, 8) === "ftyp";
+      const isWebm = buffer.length >= 4 && buffer.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]));
+      if (!isIsoBmff && !isWebm) {
+        return { success: false, error: "El archivo no contiene un video MP4, MOV o WebM válido." };
+      }
+    }
+
     const supabase = createAdminClient();
     const bucketName = "product-images";
-
     const { data: buckets } = await supabase.storage.listBuckets();
-    if (!buckets?.some((b) => b.name === bucketName)) {
-      await supabase.storage.createBucket(bucketName, { public: true }).catch((err) => {
-        console.warn("Advertencia creando bucket Supabase:", err);
+    if (!buckets?.some((bucket) => bucket.name === bucketName)) {
+      await supabase.storage.createBucket(bucketName, { public: true }).catch((error) => {
+        console.warn("Advertencia creando bucket Supabase:", error);
       });
     }
 
-    const isVideo = file.type.startsWith("video/");
-    const fallbackExt = isVideo ? "mp4" : "webp";
-    const fileExt = file.name.split(".").pop()?.toLowerCase() || fallbackExt;
     const folder = isVideo ? "videos" : "products";
-    const fileName = `${folder}/${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${fileExt}`;
-    const arrayBuffer = await file.arrayBuffer();
-    const buffer = Buffer.from(arrayBuffer);
-
-    const { error: uploadError } = await supabase.storage
-      .from(bucketName)
-      .upload(fileName, buffer, {
-        contentType: file.type || (isVideo ? "video/mp4" : "image/webp"),
-        upsert: true,
-      });
-
+    const fileName = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${fileExt}`;
+    const { error: uploadError } = await supabase.storage.from(bucketName).upload(fileName, buffer, {
+      contentType,
+      cacheControl: "3600",
+      upsert: true,
+    });
     if (uploadError) {
       console.error("[uploadProductImage] Error en Supabase Storage:", uploadError);
       return { success: false, error: `Error subiendo archivo: ${uploadError.message}` };
     }
 
-    const { data: publicUrlData } = supabase.storage.from(bucketName).getPublicUrl(fileName);
-    return { success: true, url: publicUrlData.publicUrl, isVideo };
+    const { data } = supabase.storage.from(bucketName).getPublicUrl(fileName);
+    return { success: true, url: data.publicUrl, isVideo, contentType };
   } catch (error) {
     console.error("[uploadProductImage] Excepción:", error);
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Error inesperado al subir el archivo.",
-    };
+    return { success: false, error: error instanceof Error ? error.message : "Error inesperado al subir el archivo." };
   }
 }
+
 export async function uploadProductModel(formData: FormData) {
   const auth = await requireRole(ROLES_MANAGE_CATALOG);
   if (!auth.ok) return { success: false, error: "No tienes permisos para subir modelos 3D." };

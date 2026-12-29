@@ -19,6 +19,7 @@ import { compressImageToWebP, type CompressionResult } from "@/lib/image-compres
 import { Button } from "@/components/ui/Button";
 import { ProductCard } from "@/features/products/ProductCard";
 import type { Product } from "@/types/product";
+import { isProductImageFile, isProductVideoFile } from "@/lib/product-media";
 
 const SHOE_SIZES = ["35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45"];
 const SHIRT_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "Única"];
@@ -232,9 +233,9 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
       setMessage({ text: "La grabación desde el navegador no está disponible. Usa «Elegir video» para grabar con la cámara del dispositivo.", ok: false });
       return;
     }
-    const mimeType = MediaRecorder.isTypeSupported("video/mp4") ? "video/mp4" : null;
+    const mimeType = ["video/mp4", "video/webm"].find((type) => MediaRecorder.isTypeSupported(type));
     if (!mimeType) {
-      setMessage({ text: "Este navegador no puede grabar MP4 directamente. Graba el video con la cámara del celular o computador y luego selecciónalo con «Elegir video».", ok: false });
+      setMessage({ text: "Este navegador no permite grabar MP4 o WebM. Usa «Elegir video» para seleccionar una grabación del dispositivo.", ok: false });
       return;
     }
     chunksRef.current = [];
@@ -243,7 +244,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
     recorder.ondataavailable = (event) => { if (event.data.size) chunksRef.current.push(event.data); };
     recorder.onstop = async () => {
       const blob = new Blob(chunksRef.current, { type: mimeType });
-      const extension = "mp4";
+      const extension = mimeType === "video/mp4" ? "mp4" : "webm";
       streamRef.current?.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
       recorderRef.current = null;
@@ -307,39 +308,39 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
     setMediaStatus(null);
 
     try {
-      const isVideo = file.type.startsWith("video/");
+      const isVideo = isProductVideoFile(file);
+      if (!isVideo && !isProductImageFile(file)) {
+        throw new Error("Formato no compatible. Selecciona una imagen o un video MP4, WebM o MOV.");
+      }
 
       if (isVideo) {
-        const previewBlobUrl = URL.createObjectURL(file);
-        if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
-        setLocalObjectUrl(previewBlobUrl);
-
-        // 1. Extraer portada WebP automática del primer segundo del video y detectar color
+        let posterReady = Boolean(imageUrl.trim());
         const posterBlob = await extractVideoPoster(file);
         if (posterBlob) {
           const detectedColor = await detectDominantShoeColor(posterBlob);
-          if (detectedColor) {
-            handleMainColorChange(detectedColor);
-          }
-          const posterForm = new FormData();
-          posterForm.append("file", new File([posterBlob], "poster.webp", { type: "image/webp" }));
-          const posterRes = await uploadProductImage(posterForm);
-          if (posterRes.success && posterRes.url && !imageUrl.trim()) {
-            setImageUrl(posterRes.url);
+          if (detectedColor) handleMainColorChange(detectedColor);
+          if (!imageUrl.trim()) {
+            const posterForm = new FormData();
+            posterForm.append("file", new File([posterBlob], "poster.webp", { type: "image/webp" }));
+            const posterRes = await uploadProductImage(posterForm);
+            if (posterRes.success && posterRes.url && !posterRes.isVideo) {
+              setImageUrl(posterRes.url);
+              posterReady = true;
+            }
           }
         }
 
-        // 2. Subir el video 360° directo a Supabase Storage
         const videoForm = new FormData();
         videoForm.append("file", file);
         const videoRes = await uploadProductImage(videoForm);
-
-        if (!videoRes.success || !videoRes.url) {
-          throw new Error(videoRes.error || "No se pudo subir el video.");
+        if (!videoRes.success || !videoRes.url || !videoRes.isVideo) {
+          throw new Error(videoRes.error || "El servidor no identificó el archivo como video.");
         }
 
         setModel3dUrl(videoRes.url);
-        setMediaStatus("Video 360° y portada cargados automáticamente en la nube.");
+        setMediaStatus(posterReady
+          ? "Video cargado como MP4/WebM y portada guardada por separado."
+          : "Video cargado correctamente. No se pudo crear la portada; puedes elegir una foto aparte.");
       } else {
         const result: CompressionResult = await compressImageToWebP(file, 1200, 0.84);
         if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);

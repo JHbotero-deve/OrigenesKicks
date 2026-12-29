@@ -149,7 +149,7 @@ export function ProductQuickView({
 
         <div className="clear-both grid gap-5 p-4 pt-1 sm:p-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-8 lg:p-8">
           <div className="min-w-0">
-            <div className="relative h-[270px] overflow-hidden rounded-2xl border border-cyan-400/25 bg-[radial-gradient(circle_at_50%_45%,_rgba(34,211,238,0.22),_rgba(16,185,129,0.12)_48%,_#070d1a_88%)] sm:h-[380px] lg:h-[460px]">
+            <div className="product-media-stage relative h-[270px] overflow-hidden rounded-2xl border border-cyan-400/25 sm:h-[380px] lg:h-[460px]">
               {show3d && model3dUrl ? (
                 <Product3DViewer
                   modelUrl={model3dUrl}
@@ -165,7 +165,7 @@ export function ProductQuickView({
                   alt={product.name}
                   width={1000}
                   height={1000}
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-contain p-4"
                   sizes="(max-width: 1024px) 100vw, 50vw"
                 />
               )}
