@@ -98,6 +98,25 @@ export const ProductCard: React.FC<Props> = ({
     () => false,
   );
   const [forcePhoto, setForcePhoto] = useState(false);
+  const [videoVisible, setVideoVisible] = useState(previewMode);
+
+  useEffect(() => {
+    if (!isVideo360) {
+      setVideoVisible(false);
+      return;
+    }
+    const node = cardRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") {
+      setVideoVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => setVideoVisible(entries.some((entry) => entry.isIntersecting)),
+      { rootMargin: "80px 0px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [isVideo360, slotId]);
 
   // Smooth professional mouse-move tilt effect
   const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
@@ -214,7 +233,7 @@ export const ProductCard: React.FC<Props> = ({
     prioritizeCard(slotId);
   };
 
-  const showLive3D = !forcePhoto && (isVideo360 || (isGlb3d && slotActive));
+  const showLive3D = !forcePhoto && ((isVideo360 && videoVisible) || (isGlb3d && slotActive));
 
   return (
     <article
