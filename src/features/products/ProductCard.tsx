@@ -101,15 +101,9 @@ export const ProductCard: React.FC<Props> = ({
   const [videoVisible, setVideoVisible] = useState(previewMode);
 
   useEffect(() => {
-    if (!isVideo360) {
-      setVideoVisible(false);
-      return;
-    }
+    if (!isVideo360) return;
     const node = cardRef.current;
-    if (!node || typeof IntersectionObserver === "undefined") {
-      setVideoVisible(true);
-      return;
-    }
+    if (!node || typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver(
       (entries) => setVideoVisible(entries.some((entry) => entry.isIntersecting)),
       { rootMargin: "80px 0px" },
@@ -233,7 +227,7 @@ export const ProductCard: React.FC<Props> = ({
     prioritizeCard(slotId);
   };
 
-  const showLive3D = !forcePhoto && ((isVideo360 && videoVisible) || (isGlb3d && slotActive));
+  const showLive3D = !forcePhoto && ((isVideo360 && (videoVisible || previewMode || typeof IntersectionObserver === "undefined")) || (isGlb3d && slotActive));
 
   return (
     <article
