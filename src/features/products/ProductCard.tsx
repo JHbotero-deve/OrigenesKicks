@@ -209,7 +209,6 @@ export const ProductCard: React.FC<Props> = ({
   return (
     <article
       ref={cardRef}
-      onPointerEnter={activate3D}
       className="group relative flex min-w-0 flex-col overflow-hidden rounded-[1.5rem] border border-white/10 bg-[#10151d] text-slate-100 shadow-[0_16px_42px_rgba(0,0,0,0.28)] transition duration-300 hover:-translate-y-1 hover:border-white/20 hover:shadow-[0_24px_55px_rgba(0,0,0,0.4)]"
     >
       {/* Clean product photography stage */}
@@ -253,7 +252,7 @@ export const ProductCard: React.FC<Props> = ({
               className="flex h-7 px-2 items-center justify-center gap-1 rounded-full border border-cyan-400/40 bg-slate-950/85 text-[10px] font-black text-cyan-300 backdrop-blur-md transition hover:bg-cyan-400 hover:text-slate-950 shadow"
               title={showInteractive ? "Ver fotografía" : isGlb3d ? "Ver modelo 3D real" : "Reproducir video 360°"}
             >
-              <Rotate3d size={12} /> {forcePhoto ? "Foto" : isVideo360 ? "360°" : "3D"}
+              <Rotate3d size={12} /> {showInteractive ? "Foto" : isGlb3d ? "3D" : "360°"}
             </button>
           )}
           {!previewMode && onQuickView && (
@@ -280,14 +279,7 @@ export const ProductCard: React.FC<Props> = ({
             className="!h-full !min-h-0"
           />
         ) : (
-          <div
-            onPointerDown={handleCardPointerDown}
-            onPointerMove={handleCardPointerMove}
-            onPointerUp={handleCardPointerUp}
-            onPointerCancel={handleCardPointerUp}
-            className="relative flex h-full w-full items-center justify-center overflow-hidden cursor-grab active:cursor-grabbing touch-pan-y select-none"
-            style={{ touchAction: cardZoom > 1 ? "none" : "pan-y" }}
-          >
+          <div className="relative flex h-full w-full items-center justify-center overflow-hidden">
             <TransparentProductImage
               src={product.imageUrl || "/placeholder-shoe.svg"}
               alt={product.name}
