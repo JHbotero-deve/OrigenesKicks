@@ -142,7 +142,7 @@ export default async function OrdersPage() {
                     <ApproveOrderButton
                       pedidoId={order.id}
                       disabled={isWompiPending}
-                      label={isWompiPending ? "Esperando aprobación Wompi" : "Validar pago y facturar"}
+                      label={isWompiPending ? "Esperando aprobación Wompi" : order.paymentMethod === "CONTRA_ENTREGA_NACIONAL" ? "Confirmar pedido y preparar despacho" : "Validar pago y facturar"}
                     />
                   )}
 
