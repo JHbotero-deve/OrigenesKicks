@@ -665,8 +665,9 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
       for (const file of files.slice(0, remaining)) {
         if (!isProductImageFile(file)) throw new Error("Todas las vistas adicionales deben ser imágenes JPG, PNG o WebP.");
         const compressed = await compressImageToWebP(file, 1400, 0.86);
+        const uploadFile = compressed.compressedFile || file;
         const formData = new FormData();
-        formData.append("file", compressed.compressedFile || file, "vista-producto.webp");
+        formData.append("file", uploadFile, uploadFile.name || "vista-producto.webp");
         const result = await uploadProductImage(formData);
         if (!result.success || !result.url || result.isVideo) throw new Error(result.error || "No se pudo subir una de las fotografías.");
         uploaded.push(result.url);
