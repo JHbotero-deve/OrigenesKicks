@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import NextImage from "next/image";
 import { Button } from "@/components/ui/Button";
 import { useCartStore } from "@/stores/useCartStore";
 import { Product3DViewer } from "@/components/products/Product3DViewer";
@@ -26,6 +27,7 @@ interface ProductDetail {
   basePrice: number | string;
   discountPrice?: number | string | null;
   imageUrl?: string | null;
+  galleryUrls?: string[];
   model3dUrl?: string | null;
   gender?: string | null;
   category?: string | null;
@@ -56,6 +58,8 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
   const initialVariant = variants.find((variant) => variant.stock > 0) ?? variants[0] ?? null;
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(initialVariant);
   const model3dUrl = getProductModel3dUrl(product.model3dUrl);
+  const galleryImages = Array.from(new Set([product.imageUrl, ...(product.galleryUrls ?? [])].filter((url): url is string => Boolean(url))));
+  const [selectedImageUrl, setSelectedImageUrl] = useState(galleryImages[0] || "/placeholder-shoe.svg");
   const [view3d, setView3d] = useState(() => Boolean(model3dUrl));
   const [showSizeGuide, setShowSizeGuide] = useState(false);
   const availableColors = Array.from(new Set(variants.map((variant) => variant.color).filter(Boolean)));
@@ -103,7 +107,7 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
               />
             ) : (
               <div className="relative h-[320px] w-full sm:h-[440px] lg:h-[580px]">
-                <InteractiveShoe360 imageUrl={product.imageUrl || "/placeholder-shoe.svg"} productName={product.name} />
+                <InteractiveShoe360 imageUrl={selectedImageUrl} productName={product.name} />
               </div>
             )}
 
@@ -119,6 +123,7 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
               </button>
             )}
           </div>
+          {!view3d && galleryImages.length > 1 && <div className="mt-3 grid grid-cols-5 gap-2" aria-label="Fotografías del producto">{galleryImages.map((url,index)=><button key={url} type="button" onClick={()=>setSelectedImageUrl(url)} aria-label={`Ver fotografía ${index+1}`} aria-pressed={selectedImageUrl===url} className={`overflow-hidden rounded-xl border-2 bg-[#0e1525] p-1 transition ${selectedImageUrl===url ? "border-[#b6f23a]" : "border-slate-700 hover:border-slate-500"}`}><NextImage src={url} alt={`${product.name}, vista ${index+1}`} width={120} height={120} unoptimized className="aspect-square w-full object-contain"/></button>)}</div>}
         </div>
 
         <div className="flex flex-col rounded-[2rem] border border-slate-800 bg-[#0e1525]/95 p-5 shadow-2xl sm:p-8">
