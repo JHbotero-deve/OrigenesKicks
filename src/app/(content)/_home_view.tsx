@@ -126,7 +126,7 @@ export default async function HomeContent() {
             </h2>
           </div>
           <p className="max-w-md text-xs font-medium text-slate-300 sm:text-sm">
-            Selecciona color y talla directamente en cada tarjeta o abre la vista rápida en 360°.
+            Consulta las fotografías, selecciona color y talla y abre el modelo 3D cuando esté disponible.
           </p>
         </div>
 
