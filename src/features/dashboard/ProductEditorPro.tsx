@@ -232,6 +232,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
   const [discountPrice, setDiscountPrice] = useState("");
   const [sku, setSku] = useState("");
   const [imageUrl, setImageUrl] = useState("");
+  const [galleryUrls, setGalleryUrls] = useState<string[]>([]);
   const [model3dUrl, setModel3dUrl] = useState("");
   const [storeId, setStoreId] = useState(stores[0]?.id ?? "");
   const [mainColor, setMainColor] = useState("Negro");
@@ -435,6 +436,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
     setDiscountPrice("");
     setSku("");
     setImageUrl("");
+    setGalleryUrls([]);
     setCatalogImageUrl("");
     setCatalogApproved(false);
     setCatalogRequired(false);
@@ -480,6 +482,43 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
     }
   };
 
+  const handleGalleryChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const files = Array.from(input.files ?? []);
+    if (!files.length) return;
+    const remaining = 6 - galleryUrls.length;
+    if (remaining <= 0) {
+      setMessage({ text: "El catálogo admite hasta seis fotografías adicionales a la portada procesada.", ok: false });
+      input.value = "";
+      return;
+    }
+    setUploadingMedia(true);
+    setMessage(null);
+    const uploaded: string[] = [];
+    try {
+      for (const file of files.slice(0, remaining)) {
+        if (!isProductImageFile(file)) throw new Error("Las vistas adicionales deben ser imágenes compatibles.");
+        const compressed = await compressImageToWebP(file, 1400, 0.86);
+        const uploadFile = compressed.compressedFile || file;
+        const formData = new FormData();
+        formData.append("file", uploadFile, uploadFile.name || "vista-producto.webp");
+        const result = await uploadProductImage(formData);
+        if (!result.success || !result.url || result.isVideo) throw new Error(result.error || "No se pudo subir una de las fotografías.");
+        uploaded.push(result.url);
+      }
+      setGalleryUrls((current) => Array.from(new Set([...current, ...uploaded])).slice(0, 6));
+      setMediaStatus(`${uploaded.length} vista(s) real(es) agregada(s) a la galería.`);
+    } catch (error) {
+      if (uploaded.length) setGalleryUrls((current) => Array.from(new Set([...current, ...uploaded])).slice(0, 6));
+      setMessage({ text: error instanceof Error ? error.message : "No se pudieron subir las vistas adicionales.", ok: false });
+    } finally {
+      setUploadingMedia(false);
+      input.value = "";
+    }
+  };
+
+  const removeGalleryImage = (url: string) => setGalleryUrls((current) => current.filter((item) => item !== url));
+
   const processMediaFile = async (file: File) => {
 
     setUploadingMedia(true);
@@ -505,6 +544,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
             const posterRes = await uploadProductImage(posterForm);
             if (posterRes.success && posterRes.url && !posterRes.isVideo) {
               setImageUrl(posterRes.url);
+              setGalleryUrls([posterRes.url]);
               posterReady = true;
             }
           }
@@ -520,6 +560,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
         setCatalogRequired(false);
         setCatalogApproved(false);
         setCatalogImageUrl("");
+        setGalleryUrls((current) => current.slice(0, 5));
         setModel3dUrl(videoRes.url);
         setSourceVideoUrl(videoRes.url);
         setProcessedVideoUrl("");
@@ -527,6 +568,11 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
           ? "Video cargado como MP4/WebM y portada guardada por separado."
           : "Video cargado correctamente. No se pudo crear la portada; puedes elegir una foto aparte.");
       } else {
+        setCatalogRequired(true);
+        setCatalogApproved(false);
+        setCatalogImageUrl("");
+        setImageUrl("");
+        setGalleryUrls([]);
         if (model3dUrl === sourceVideoUrl || model3dUrl === processedVideoUrl) setModel3dUrl("");
         setSourceVideoUrl("");
         setProcessedVideoUrl("");
@@ -553,6 +599,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
         }
 
         setImageUrl(uploadRes.url);
+        setGalleryUrls([uploadRes.url]);
         setCatalogRequired(true);
         setCatalogApproved(false);
         await generateCatalogImage(uploadRes.url);
@@ -736,6 +783,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
         basePrice: Number(basePrice),
         discountPrice: discountPrice ? Number(discountPrice) : null,
         imageUrl: (catalogRequired ? catalogImageUrl : imageUrl).trim() || "",
+        galleryUrls,
         model3dUrl: model3dUrl.trim() || "",
         storeId,
         sku: sku.trim() || undefined,
@@ -781,6 +829,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
       category,
       active: true,
       imageUrl: previewImageUrl,
+      galleryUrls,
       model3dUrl: model3dUrl.trim() || null,
       variants: variants
         .filter((v) => v.size.trim() && v.color.trim())
@@ -793,7 +842,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
           stock: Math.max(0, Number(v.stock) || 0),
         })),
     }),
-    [productName, category, description, parsedBasePrice, parsedDiscount, previewImageUrl, model3dUrl, variants, storeId],
+    [productName, category, description, parsedBasePrice, parsedDiscount, previewImageUrl, galleryUrls, model3dUrl, variants, storeId],
   );
 
   return (
@@ -1012,6 +1061,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
             {processingCatalog && <div className="flex items-center gap-2 rounded-xl border border-violet-400/30 bg-violet-400/10 p-3 text-xs font-bold text-violet-200"><Loader2 className="animate-spin" size={16} /> Generando fotografía comercial con IA. No cierres esta pantalla.</div>}
             {catalogRequired && imageUrl && !catalogImageUrl && !processingCatalog && <Button type="button" onClick={() => generateCatalogImage(imageUrl)} className="w-full">Reintentar generación de imagen comercial</Button>}
             {catalogImageUrl && <div className="space-y-2 rounded-xl border border-lime-400/30 bg-lime-400/5 p-3"><p className="text-xs font-black uppercase text-lime-200">Resultado de catálogo · 2000 × 2000</p><div className="grid grid-cols-2 gap-2"><div className="space-y-1"><p className="text-[10px] font-bold uppercase text-slate-400">Original</p><NextImage src={imageUrl} alt="Fotografía original del producto" width={500} height={500} unoptimized className="h-40 w-full rounded-lg bg-white object-contain" /></div><div className="space-y-1"><p className="text-[10px] font-bold uppercase text-lime-200">Catálogo IA</p><NextImage src={catalogImageUrl} alt="Fotografía comercial generada para el producto" width={500} height={500} unoptimized className="h-40 w-full rounded-lg bg-white object-contain" /></div></div><p className="text-[11px] text-slate-300">Compara el resultado con la foto original. La tarjeta de la derecha utiliza esta imagen.</p><Button type="button" disabled={catalogApproved || processingCatalog} onClick={() => { setCatalogApproved(true); setMediaStatus("Imagen de catálogo aprobada. Ya puedes publicar la tarjeta."); }} className="w-full">{catalogApproved ? "Imagen de catálogo aprobada" : "Aprobar imagen y usar en la tarjeta"}</Button></div>}
+            {imageUrl && <div className="space-y-3 rounded-xl border border-cyan-400/25 bg-[#090e1a] p-3"><div className="flex items-center justify-between gap-2"><div><p className="text-xs font-black uppercase text-cyan-200">Galería de fotografías reales</p><p className="mt-1 text-[11px] text-slate-400">Agrega hasta cinco vistas adicionales: lateral, suela, parte trasera y detalles. No se inventan ángulos.</p></div><label className="shrink-0 cursor-pointer rounded-lg border border-cyan-400/40 px-3 py-2 text-xs font-bold text-cyan-200 hover:bg-cyan-400/10">Agregar vistas<input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={handleGalleryChange} disabled={uploadingMedia || processingCatalog || galleryUrls.length >= 6} className="sr-only" /></label></div>{galleryUrls.length > 0 && <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">{galleryUrls.map((url,index)=><div key={url} className="relative"><NextImage src={url} alt={`Vista real ${index+1}`} width={120} height={120} unoptimized className="aspect-square w-full rounded-lg bg-white object-contain"/><button type="button" onClick={()=>removeGalleryImage(url)} aria-label={`Eliminar vista ${index+1}`} className="absolute right-1 top-1 rounded-full bg-black/80 p-1 text-rose-300"><Trash2 size={12}/></button></div>)}</div>}</div>}
             {mediaStatus && (
               <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-2.5 text-xs text-emerald-300">
                 <CheckCircle2 size={16} className="shrink-0 text-emerald-400" />
