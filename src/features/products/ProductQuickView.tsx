@@ -178,16 +178,17 @@ export function ProductQuickView({
 
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
               <p className="text-[11px] font-semibold text-slate-400">
-                {model3dUrl ? "Vista rápida · Giro 360° disponible" : "Vista rápida del producto"}
+                {model3dUrl ? isProductGlbUrl(model3dUrl) ? "Vista rápida · Modelo 3D real" : isProductVideoUrl(model3dUrl) ? "Vista rápida · Video 360°" : "Vista rápida del producto" : "Vista rápida del producto"}
               </p>
               {model3dUrl && (
                 <button
                   type="button"
+                  aria-label={show3d ? "Ver fotografías del producto" : isProductGlbUrl(model3dUrl) ? "Activar modelo 3D real" : isProductVideoUrl(model3dUrl) ? "Reproducir video 360" : "Ver producto"}
                   onClick={() => setShow3d((current) => !current)}
                   className="inline-flex items-center gap-2 rounded-full border border-[#b6f23a]/50 bg-[#b6f23a]/15 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wide text-[#b6f23a] transition hover:bg-[#b6f23a] hover:text-slate-950"
                 >
                   {show3d ? <Eye size={14} /> : <Rotate3d size={14} />}
-                  {show3d ? "Ver foto" : "Ver 360° / 3D"}
+                  {show3d ? "Ver fotos" : isProductGlbUrl(model3dUrl) ? "Modelo 3D real" : isProductVideoUrl(model3dUrl) ? "Video 360°" : "Ver producto"}
                 </button>
               )}
             </div>
