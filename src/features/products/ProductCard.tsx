@@ -427,7 +427,7 @@ export const ProductCard: React.FC<Props> = ({
               </h3>
             ) : (
               <Link href={`/products/${product.id}`} className="group/link block">
-                <h3 className="mt-0.5 line-clamp-1 font-['Space_Grotesk'] text-base font-black uppercase tracking-tight text-white transition group-hover/link:text-[#b6f23a]">
+                <h3 className="mt-0.5 line-clamp-1 font-['Space_Grotesk'] text-sm font-black uppercase tracking-tight text-white transition group-hover/link:text-[#b6f23a] sm:text-base">
                   {product.name}
                 </h3>
               </Link>
@@ -440,7 +440,7 @@ export const ProductCard: React.FC<Props> = ({
                 ${basePrice.toLocaleString("es-CO")}
               </p>
             )}
-            <p className="font-['Space_Grotesk'] text-base font-black leading-none text-[#b6f23a] sm:text-lg">
+            <p className="font-['Space_Grotesk'] text-sm font-black leading-none text-[#b6f23a] sm:text-lg">
               ${(Number.isFinite(price) ? price : 0).toLocaleString("es-CO")}
             </p>
           </div>
@@ -538,7 +538,7 @@ export const ProductCard: React.FC<Props> = ({
               type="button"
               disabled={!previewMode && (!selectedVariant || selectedVariant.stock <= 0 || totalStock <= 0)}
               onClick={handleAdd}
-              className="flex-1 rounded-xl bg-slate-100 py-2.5 text-xs font-black uppercase tracking-wide text-slate-950 transition-all hover:bg-white hover:scale-[1.02] disabled:opacity-40 shadow-[0_4px_20px_rgba(255,255,255,0.15)]"
+              className="flex-1 rounded-xl bg-slate-100 px-2 py-2.5 text-[10px] font-black uppercase text-slate-950 transition-all hover:bg-white hover:scale-[1.02] disabled:opacity-40 shadow-[0_4px_20px_rgba(255,255,255,0.15)] sm:px-4 sm:text-xs sm:tracking-wide"
             >
               <ShoppingBag size={14} className="mr-1.5 shrink-0" />
               {previewMode
