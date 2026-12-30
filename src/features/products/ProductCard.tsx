@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { Eye, Flame, Rotate3d, ShoppingBag, Sparkles, ArrowUpRight, ZoomIn, ZoomOut } from "lucide-react";
+import { Eye, Flame, Rotate3d, ShoppingBag, Sparkles, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { TransparentProductImage } from "@/components/ui/TransparentProductImage";
 import { Product3DViewer } from "@/components/products/Product3DViewer";
@@ -155,35 +155,6 @@ export const ProductCard: React.FC<Props> = ({
 
   const totalStock = variants.reduce((sum, v) => sum + Number(v.stock || 0), 0);
 
-  // Interactive in-card pan and zoom for photos ("en su caja, sin salir de la página")
-  const [cardZoom, setCardZoom] = useState(1);
-  const [cardPan, setCardPan] = useState({ x: 0, y: 0 });
-  const [isCardDragging, setIsCardDragging] = useState(false);
-  const cardDragStart = useRef({ x: 0, y: 0 });
-
-  const handleCardPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (showLive3D || cardZoom <= 1) return;
-    setIsCardDragging(true);
-    cardDragStart.current = { x: e.clientX - cardPan.x, y: e.clientY - cardPan.y };
-    e.currentTarget.setPointerCapture(e.pointerId);
-  };
-
-  const handleCardPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isCardDragging || showLive3D) return;
-    setCardPan({
-      x: Math.max(-120, Math.min(120, e.clientX - cardDragStart.current.x)),
-      y: Math.max(-120, Math.min(120, e.clientY - cardDragStart.current.y)),
-    });
-  };
-
-  const handleCardPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isCardDragging) return;
-    setIsCardDragging(false);
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-      e.currentTarget.releasePointerCapture(e.pointerId);
-    }
-  };
-
   const handleSelectColor = (color: string) => {
     setSelectedColor(color);
     const nextColorVariants = variants.filter((v) => v.color === color);
@@ -238,18 +209,11 @@ export const ProductCard: React.FC<Props> = ({
   return (
     <article
       ref={cardRef}
-      className="group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-800/90 bg-[#0f172a]/90 text-slate-100 shadow-[0_12px_32px_rgba(0,0,0,0.35)] backdrop-blur-xl transition-colors duration-200 sm:rounded-[1.75rem] sm:shadow-[0_20px_50px_rgba(0,0,0,0.5)] sm:transition-all sm:duration-300 sm:hover:-translate-y-2 sm:hover:border-slate-700 sm:hover:shadow-[0_30px_70px_rgba(0,0,0,0.7)]"
+      className="group relative flex min-w-0 flex-col overflow-hidden rounded-[1.5rem] border border-white/10 bg-[#10151d] text-slate-100 shadow-[0_16px_42px_rgba(0,0,0,0.28)] transition duration-300 hover:-translate-y-1 hover:border-white/20 hover:shadow-[0_24px_55px_rgba(0,0,0,0.4)]"
     >
-      {/* Edge-to-edge full-bleed 3D model stage with Professional Studio Lighting */}
-      <div
-        className="product-media-stage relative aspect-square w-full overflow-hidden bg-gradient-to-b from-[#152038] via-[#0b1322] to-[#070b14]"
-      >
-        {/* Professional Studio Rim Lighting & Power Glow */}
-        <div className="pointer-events-none absolute inset-x-4 bottom-2 h-10 rounded-full bg-cyan-400/20 blur-2xl" />
-        <div className="pointer-events-none absolute inset-x-8 bottom-3 h-4 rounded-full border border-cyan-300/35 bg-cyan-500/10 shadow-[0_0_30px_rgba(6,182,212,0.35)]" />
-        <div className="pointer-events-none absolute top-0 inset-x-0 h-16 bg-gradient-to-b from-white/[0.05] via-transparent to-transparent" />
-
-        {/* Top Left Badges */}
+      {/* Clean product photography stage */}
+      <div className="relative aspect-square w-full overflow-hidden bg-[#f1f0ec]">
+        {/* Product badges */}
         <div className="pointer-events-none absolute left-3 top-3 z-20 flex flex-wrap gap-1.5">
           {isDemo && (
             <span className="rounded-full border border-amber-300/40 bg-amber-400/90 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wide text-slate-950 shadow">
@@ -288,7 +252,7 @@ export const ProductCard: React.FC<Props> = ({
               className="flex h-7 px-2 items-center justify-center gap-1 rounded-full border border-cyan-400/40 bg-slate-950/85 text-[10px] font-black text-cyan-300 backdrop-blur-md transition hover:bg-cyan-400 hover:text-slate-950 shadow"
               title={showInteractive ? "Ver fotografía" : isGlb3d ? "Ver modelo 3D real" : "Reproducir video 360°"}
             >
-              <Rotate3d size={12} /> {showInteractive ? "Foto" : isGlb3d ? "3D real" : "Video 360°"}
+              <Rotate3d size={12} /> {showInteractive ? "Foto" : isGlb3d ? "3D" : "360°"}
             </button>
           )}
           {!previewMode && onQuickView && (
@@ -315,69 +279,15 @@ export const ProductCard: React.FC<Props> = ({
             className="!h-full !min-h-0"
           />
         ) : (
-          <div
-            onPointerDown={handleCardPointerDown}
-            onPointerMove={handleCardPointerMove}
-            onPointerUp={handleCardPointerUp}
-            onPointerCancel={handleCardPointerUp}
-            className="relative flex h-full w-full items-center justify-center overflow-hidden cursor-grab active:cursor-grabbing touch-pan-y select-none"
-            style={{ touchAction: cardZoom > 1 ? "none" : "pan-y" }}
-          >
+          <div className="relative flex h-full w-full items-center justify-center overflow-hidden">
             <TransparentProductImage
               src={product.imageUrl || "/placeholder-shoe.svg"}
               alt={product.name}
-              style={{
-                transform: `scale(${cardZoom}) translate(${cardPan.x / cardZoom}px, ${cardPan.y / cardZoom}px)`,
-                transition: isCardDragging ? "none" : "transform 150ms ease-out",
-              }}
-              className="h-full w-full object-contain p-3.5 drop-shadow-[0_24px_30px_rgba(0,0,0,0.9)] pointer-events-none"
+              className="h-full w-full object-contain p-7 drop-shadow-[0_18px_22px_rgba(0,0,0,0.12)] pointer-events-none"
             />
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0b1322] via-[#0b1322]/50 to-transparent" />
           </div>
         )}
 
-        {/* Interactive In-Card Zoom & Move Controls */}
-        {!showLive3D && (
-          <div className="absolute bottom-2.5 left-2.5 z-20 flex items-center gap-1 rounded-full border border-cyan-400/30 bg-slate-950/85 p-1 backdrop-blur-md shadow">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setCardZoom((z) => Math.max(1, Number((z - 0.25).toFixed(2))));
-                if (cardZoom <= 1.25) setCardPan({ x: 0, y: 0 });
-              }}
-              className="flex h-6 w-6 items-center justify-center rounded-full text-cyan-300 transition hover:bg-cyan-400 hover:text-slate-950"
-              title="Alejar"
-            >
-              <ZoomOut size={12} />
-            </button>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setCardZoom((z) => Math.min(2.5, Number((z + 0.25).toFixed(2))));
-              }}
-              className="flex h-6 w-6 items-center justify-center rounded-full text-cyan-300 transition hover:bg-cyan-400 hover:text-slate-950"
-              title="Acercar"
-            >
-              <ZoomIn size={12} />
-            </button>
-            {(cardZoom > 1 || cardPan.x !== 0 || cardPan.y !== 0) && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setCardZoom(1);
-                  setCardPan({ x: 0, y: 0 });
-                }}
-                className="flex h-6 px-1.5 items-center justify-center rounded-full text-[9px] font-bold text-[#b6f23a] transition hover:bg-[#b6f23a] hover:text-slate-950"
-                title="Restablecer"
-              >
-                Reset
-              </button>
-            )}
-          </div>
-        )}
       </div>
 
       {/* Card Body with tight, clean spacing */}
@@ -390,7 +300,7 @@ export const ProductCard: React.FC<Props> = ({
 
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
-            <span className="text-[10px] font-extrabold uppercase tracking-widest text-cyan-300">
+            <span className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#b6f23a]">
               {product.category || "Streetwear"}
             </span>
             {previewMode || isDemo ? (
@@ -510,7 +420,7 @@ export const ProductCard: React.FC<Props> = ({
               type="button"
               disabled={!previewMode && (!selectedVariant || selectedVariant.stock <= 0 || totalStock <= 0)}
               onClick={handleAdd}
-              className="flex-1 rounded-xl bg-slate-100 px-2 py-2.5 text-[10px] font-black uppercase text-slate-950 transition-all hover:bg-white hover:scale-[1.02] disabled:opacity-40 shadow-[0_4px_20px_rgba(255,255,255,0.15)] sm:px-4 sm:text-xs sm:tracking-wide"
+              className="flex-1 rounded-xl bg-[#b6f23a] px-2 py-2.5 text-[10px] font-black uppercase text-[#10140b] transition hover:bg-[#c8ff50] disabled:opacity-40 sm:px-4 sm:text-xs sm:tracking-wide"
             >
               <ShoppingBag size={14} className="mr-1.5 shrink-0" />
               {previewMode

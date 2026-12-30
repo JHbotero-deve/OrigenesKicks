@@ -126,7 +126,7 @@ export default async function HomeContent() {
             </h2>
           </div>
           <p className="max-w-md text-xs font-medium text-slate-300 sm:text-sm">
-            Consulta las fotografías, selecciona color y talla y abre el modelo 3D cuando esté disponible.
+            Explora las fotografías de cada modelo, elige tu talla y consulta el visor 3D cuando esté disponible.
           </p>
         </div>
 
