@@ -14,12 +14,16 @@ export type PosItemInput = {
   color: string;
 };
 
+export type PosSaleResponse =
+  | { success: false; error: string }
+  | { success: true; pedidoId: string; trackingCode: string; totalAmount: number };
+
 export async function createPosSale(input: {
   storeId: string;
   customerName?: string;
   paymentMethod: string;
   items: PosItemInput[];
-}) {
+}): Promise<PosSaleResponse> {
   const auth = await requireRole(ROLES_MANAGE_CATALOG);
   if (!auth.ok) return { success: false, error: "No tienes permisos para cobrar en caja" };
 

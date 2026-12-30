@@ -144,12 +144,12 @@ export default function CashierRegisterClient({
       color: i.color,
     }));
 
-    const res = await createPosSale({
+    const res = (await createPosSale({
       storeId: selectedStoreId,
       customerName: customerName.trim() || undefined,
       paymentMethod,
       items: itemsInput,
-    });
+    })) as { success: true; trackingCode: string; totalAmount: number } | { success: false; error?: string };
 
     setLoading(false);
 
@@ -159,8 +159,8 @@ export default function CashierRegisterClient({
     }
 
     setSuccessReceipt({
-      trackingCode: res.trackingCode!,
-      totalAmount: res.totalAmount!,
+      trackingCode: res.trackingCode,
+      totalAmount: res.totalAmount,
     });
   };
 

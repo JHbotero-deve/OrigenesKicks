@@ -91,14 +91,14 @@ export default async function HomeContent() {
 
   const showcaseProducts = !isDemoCatalog
     ? allProducts
-        .filter((product) => isProductGlbUrl(product.model3dUrl))
+        .filter((product) => product.imageUrl || isProductGlbUrl(product.model3dUrl))
         .filter((product) => (product.variants ?? []).some((variant) => variant.stock > 0))
         .sort((a, b) => b.salesCount - a.salesCount)
         .slice(0, 6)
         .map((product) => ({
           id: product.id,
           name: product.name,
-          model3dUrl: product.model3dUrl!,
+          model3dUrl: product.model3dUrl || "",
           imageUrl: product.imageUrl,
         }))
     : [];
@@ -107,7 +107,7 @@ export default async function HomeContent() {
 
   return (
     <div className="w-full px-2 sm:px-4 lg:px-6 space-y-10 pb-16">
-      {allProducts.length > 0 && <CyberShoeShowcase products={allProducts} />}
+      {showcaseProducts.length > 0 && <ShoeShowcase3D products={showcaseProducts} />}
       <PromoBanner featuredProducts={allProducts.slice(0, 3)} />
 
       {specialProducts.length > 0 && (
