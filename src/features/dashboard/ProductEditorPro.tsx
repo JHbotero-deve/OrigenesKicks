@@ -535,18 +535,18 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
       if (isVideo) {
         if (videoPreviewUrl) URL.revokeObjectURL(videoPreviewUrl);
         setVideoPreviewUrl(URL.createObjectURL(file));
-        let posterReady = Boolean(imageUrl.trim());
+        let posterUrl = imageUrl.trim();
+        let posterReady = Boolean(posterUrl);
         const posterBlob = await extractVideoPoster(file);
-        if (posterBlob) {
-          if (!imageUrl.trim()) {
-            const posterForm = new FormData();
-            posterForm.append("file", new File([posterBlob], "poster.webp", { type: "image/webp" }));
-            const posterRes = await uploadProductImage(posterForm);
-            if (posterRes.success && posterRes.url && !posterRes.isVideo) {
-              setImageUrl(posterRes.url);
-              setGalleryUrls([posterRes.url]);
-              posterReady = true;
-            }
+        if (posterBlob && !posterUrl) {
+          const posterForm = new FormData();
+          posterForm.append("file", new File([posterBlob], "poster.webp", { type: "image/webp" }));
+          const posterRes = await uploadProductImage(posterForm);
+          if (posterRes.success && posterRes.url && !posterRes.isVideo) {
+            posterUrl = posterRes.url;
+            setImageUrl(posterUrl);
+            setGalleryUrls([posterUrl]);
+            posterReady = true;
           }
         }
 
@@ -557,9 +557,18 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
           throw new Error(videoRes.error || "El servidor no identificó el archivo como video.");
         }
 
-        setCatalogRequired(false);
-        setCatalogApproved(false);
-        setCatalogImageUrl("");
+        if (posterUrl) {
+          setImageUrl(posterUrl);
+          setCatalogRequired(true);
+          if (!catalogImageUrl) {
+            setCatalogApproved(false);
+            await generateCatalogImage(posterUrl);
+          }
+        } else {
+          setCatalogRequired(false);
+          setCatalogApproved(false);
+          setCatalogImageUrl("");
+        }
         setModel3dUrl(videoRes.url);
         setSourceVideoUrl(videoRes.url);
         setProcessedVideoUrl("");
@@ -647,7 +656,12 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
       const result = await uploadProductImage(formData);
       if (!result.success || !result.url || result.isVideo) throw new Error(result.error || "No se pudo guardar la portada.");
       setImageUrl(result.url);
-      setMediaStatus("Portada actualizada con el fotograma que seleccionaste.");
+      setGalleryUrls((current) => Array.from(new Set([result.url, ...current, imageUrl].filter(Boolean))).slice(0, 6));
+      setCatalogRequired(true);
+      setCatalogApproved(false);
+      setCatalogImageUrl("");
+      await generateCatalogImage(result.url);
+      setMediaStatus("Fotograma guardado. Revisa y aprueba la imagen comercial antes de publicar.");
     } catch (error) {
       setMessage({ text: error instanceof Error ? error.message : "No se pudo actualizar la portada.", ok: false });
     } finally {
