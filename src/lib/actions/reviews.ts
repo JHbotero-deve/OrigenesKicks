@@ -12,12 +12,14 @@ export async function submitVerifiedOrderReviews(input: {
   deliveryRating: number;
   deliveryComment?: string;
 }) {
-  const trackingCode = input.trackingCode?.trim().toUpperCase();
-  const phone = normalizePhone(input.phone || "");
+  if (!input || typeof input.trackingCode !== "string" || typeof input.phone !== "string") return { success: false, error: "Verifica el código del pedido y el teléfono." };
+  const trackingCode = input.trackingCode.trim().toUpperCase();
+  const phone = normalizePhone(input.phone);
   if (!/^OK-[A-F0-9]{10}$/.test(trackingCode) || phone.length < 7 || phone.length > 15) return { success: false, error: "Verifica el código del pedido y el teléfono." };
   if (!Number.isInteger(input.deliveryRating) || input.deliveryRating < 1 || input.deliveryRating > 5) return { success: false, error: "Califica la experiencia de entrega." };
   if (!Array.isArray(input.productReviews) || input.productReviews.length < 1 || input.productReviews.length > 20) return { success: false, error: "No se encontraron productos para calificar." };
-  if (input.deliveryComment && input.deliveryComment.length > 1000) return { success: false, error: "El comentario de entrega es demasiado largo." };
+  if (input.deliveryComment !== undefined && (typeof input.deliveryComment !== "string" || input.deliveryComment.length > 1000)) return { success: false, error: "El comentario de entrega es demasiado largo." };
+  if (input.productReviews.some((item) => !item || typeof item.productId !== "string" || typeof item.quality !== "string" || (item.comment !== undefined && typeof item.comment !== "string"))) return { success: false, error: "Revisa las calificaciones y comentarios de los productos." };
   const ids = input.productReviews.map((item) => item.productId);
   if (new Set(ids).size !== ids.length) return { success: false, error: "Hay productos repetidos en la evaluación." };
   if (input.productReviews.some((item) => !item.productId || !Number.isInteger(item.rating) || item.rating < 1 || item.rating > 5 || !["GOOD", "REGULAR", "BAD"].includes(item.quality) || (item.comment?.length || 0) > 1000)) return { success: false, error: "Revisa las calificaciones y comentarios de los productos." };
