@@ -8,7 +8,7 @@ import { Product3DViewer } from "@/components/products/Product3DViewer";
 import { PublicImage } from "@/components/ui/PublicImage";
 import { useCartStore } from "@/stores/useCartStore";
 import { getColorHexForUi } from "@/lib/utils";
-import { getProductModel3dUrl } from "@/lib/product-media";
+import { getProductModel3dUrl, isProductGlbUrl, isProductVideoUrl } from "@/lib/product-media";
 import type { Product, Variant } from "@/types/product";
 
 export function ProductQuickView({
@@ -173,7 +173,7 @@ export function ProductQuickView({
 
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
               <p className="text-[11px] font-semibold text-slate-400">
-                {model3dUrl ? "Vista rápida · Giro 360° disponible" : "Vista rápida del producto"}
+                {model3dUrl ? isProductGlbUrl(model3dUrl) ? "Modelo 3D real · Vista interactiva" : isProductVideoUrl(model3dUrl) ? "Video del producto · Giro 360°" : "Vista del producto" : "Galería fotográfica del producto"}
               </p>
               {model3dUrl && (
                 <button
@@ -182,7 +182,7 @@ export function ProductQuickView({
                   className="inline-flex items-center gap-2 rounded-full border border-[#b6f23a]/50 bg-[#b6f23a]/15 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wide text-[#b6f23a] transition hover:bg-[#b6f23a] hover:text-slate-950"
                 >
                   {show3d ? <Eye size={14} /> : <Rotate3d size={14} />}
-                  {show3d ? "Ver foto" : "Ver 360° / 3D"}
+                  {show3d ? "Ver foto" : isProductGlbUrl(model3dUrl) ? "Ver modelo 3D" : "Reproducir video 360°"}
                 </button>
               )}
             </div>
