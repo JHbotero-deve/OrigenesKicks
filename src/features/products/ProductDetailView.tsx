@@ -59,7 +59,7 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
   const model3dUrl = getProductModel3dUrl(product.model3dUrl);
   const galleryImages = Array.from(new Set([product.imageUrl, ...(product.galleryUrls ?? [])].filter((url): url is string => Boolean(url))));
   const [selectedImageUrl, setSelectedImageUrl] = useState(galleryImages[0] || "/placeholder-shoe.svg");
-  const [view3d, setView3d] = useState(() => Boolean(model3dUrl));
+  const [view3d, setView3d] = useState(false);
   const [showSizeGuide, setShowSizeGuide] = useState(false);
   const availableColors = Array.from(new Set(variants.map((variant) => variant.color).filter(Boolean)));
   const selectedColorVariants = variants.filter((variant) => variant.color === selectedVariant?.color);
@@ -106,7 +106,7 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
               />
             ) : (
               <div className="relative flex h-[320px] w-full items-center justify-center p-5 sm:h-[440px] lg:h-[580px]">
-                <TransparentProductImage src={selectedImageUrl} alt={product.name} className="max-h-full max-w-full" />
+                <TransparentProductImage src={selectedImageUrl} alt={product.name} loading="eager" className="max-h-full max-w-full" />
               </div>
             )}
 
