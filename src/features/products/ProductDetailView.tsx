@@ -6,8 +6,8 @@ import { useCartStore } from "@/stores/useCartStore";
 import { Product3DViewer } from "@/components/products/Product3DViewer";
 import { ShoppingBag, ChevronLeft, MessageCircle, X, Rotate3d, Eye, ShieldCheck, Truck } from "lucide-react";
 import Link from "next/link";
-import { InteractiveShoe360 } from "@/components/products/InteractiveShoe360";
-import { getProductModel3dUrl } from "@/lib/product-media";
+import { TransparentProductImage } from "@/components/ui/TransparentProductImage";
+import { getProductModel3dUrl, isProductGlbUrl, isProductVideoUrl } from "@/lib/product-media";
 import { getColorHexForUi } from "@/lib/utils";
 
 interface ProductVariant {
@@ -26,6 +26,7 @@ interface ProductDetail {
   basePrice: number | string;
   discountPrice?: number | string | null;
   imageUrl?: string | null;
+  galleryUrls?: string[];
   model3dUrl?: string | null;
   gender?: string | null;
   category?: string | null;
@@ -56,6 +57,8 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
   const initialVariant = variants.find((variant) => variant.stock > 0) ?? variants[0] ?? null;
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(initialVariant);
   const model3dUrl = getProductModel3dUrl(product.model3dUrl);
+  const galleryImages = Array.from(new Set([product.imageUrl, ...(product.galleryUrls ?? [])].filter((url): url is string => Boolean(url))));
+  const [selectedImageUrl, setSelectedImageUrl] = useState(galleryImages[0] || "/placeholder-shoe.svg");
   const [view3d, setView3d] = useState(() => Boolean(model3dUrl));
   const [showSizeGuide, setShowSizeGuide] = useState(false);
   const availableColors = Array.from(new Set(variants.map((variant) => variant.color).filter(Boolean)));
@@ -102,23 +105,33 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
                 className="h-[340px] sm:h-[460px] lg:h-[580px]"
               />
             ) : (
-              <div className="relative h-[320px] w-full sm:h-[440px] lg:h-[580px]">
-                <InteractiveShoe360 imageUrl={product.imageUrl || "/placeholder-shoe.svg"} productName={product.name} />
+              <div className="relative flex h-[320px] w-full items-center justify-center p-5 sm:h-[440px] lg:h-[580px]">
+                <TransparentProductImage src={selectedImageUrl} alt={product.name} className="max-h-full max-w-full" />
               </div>
             )}
 
             {model3dUrl && (
               <button
                 type="button"
-                aria-label={view3d ? "Ver fotografía del producto" : "Activar visor 360 o 3D"}
+                aria-label={view3d ? "Ver fotografías del producto" : isProductGlbUrl(model3dUrl) ? "Activar modelo 3D real" : "Reproducir video 360"}
                 onClick={() => setView3d(!view3d)}
                 className="absolute right-4 top-4 z-20 inline-flex items-center gap-2 rounded-full border border-cyan-400/40 bg-slate-950/85 px-4 py-2 text-xs font-black uppercase tracking-wider text-cyan-300 shadow-xl backdrop-blur-md transition hover:bg-cyan-400 hover:text-slate-950 sm:right-5 sm:top-5"
               >
                 {view3d ? <Eye size={15} /> : <Rotate3d size={15} />}
-                {view3d ? "Ver foto" : "Vista 360° / 3D"}
+                {view3d ? "Ver fotos" : isProductGlbUrl(model3dUrl) ? "Modelo 3D real" : isProductVideoUrl(model3dUrl) ? "Video 360°" : "Ver producto"}
               </button>
             )}
           </div>
+          {!view3d && galleryImages.length > 1 && (
+            <div className="mt-3 grid grid-cols-5 gap-2 sm:gap-3" aria-label="Fotografías del producto">
+              {galleryImages.map((url, index) => (
+                <button key={url} type="button" onClick={() => setSelectedImageUrl(url)} aria-label={\`Ver fotografía \${index + 1}\`} aria-pressed={selectedImageUrl === url} className={\`overflow-hidden rounded-xl border-2 bg-[#0e1525] p-1 transition \${selectedImageUrl === url ? "border-[#b6f23a]" : "border-slate-700 hover:border-slate-500"}\`}>
+                  <TransparentProductImage src={url} alt={\`\${product.name}, vista \${index + 1}\`} className="aspect-square w-full" />
+                </button>
+              ))}
+            </div>
+          )}
+          {!model3dUrl && <p className="mt-2 text-center text-[10px] text-slate-500">Fotografías del producto. Para rotación 3D se requiere un modelo GLB real.</p>}
         </div>
 
         <div className="flex flex-col rounded-[2rem] border border-slate-800 bg-[#0e1525]/95 p-5 shadow-2xl sm:p-8">
