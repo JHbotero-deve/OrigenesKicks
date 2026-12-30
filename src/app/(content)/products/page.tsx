@@ -110,7 +110,7 @@ export default async function ProductsPage() {
             </h2>
           </div>
           <p className="max-w-md text-xs font-medium text-slate-300 sm:text-sm">
-            Gira el calzado en 360°, elige color y talla y arma tu pedido en un solo lugar.
+            Explora las fotografías de cada modelo, elige color y talla y arma tu pedido en un solo lugar.
           </p>
         </div>
 
