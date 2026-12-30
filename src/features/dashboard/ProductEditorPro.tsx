@@ -1364,7 +1364,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
 
       <Button
         type="submit"
-        disabled={loading || uploadingMedia || !storeId || stores.length === 0}
+        disabled={loading || uploadingMedia || processingImage || !storeId || stores.length === 0}
         className="w-full rounded-2xl bg-gradient-to-r from-[#b6f23a] to-emerald-400 py-4 text-sm font-black uppercase tracking-wider text-slate-950 shadow-[0_8px_28px_rgba(16,185,129,0.25)] transition hover:brightness-105 disabled:opacity-40"
       >
         {loading ? "Publicando en la tienda..." : "⚡ Publicar modelo ahora"}
