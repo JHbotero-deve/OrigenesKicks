@@ -589,6 +589,9 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
         }
 
         const fileToUpload = result.compressedFile || file;
+        const briaCompatible = /^(image\\/(jpeg|png|webp))$/i.test(fileToUpload.type) || /\\.(jpe?g|png|webp)$/i.test(fileToUpload.name);
+        if (!briaCompatible) throw new Error("Para generar la imagen de catálogo usa JPG, PNG o WebP. Si el formato no se pudo convertir, vuelve a exportar la foto como JPG.");
+        if (fileToUpload.size > 12 * 1024 * 1024) throw new Error("La fotografía debe pesar 12 MB o menos después de la compresión para procesarla con Bria.");
         const formData = new FormData();
         formData.append("file", fileToUpload, fileToUpload.name || "product.webp");
         const uploadRes = await uploadProductImage(formData);
