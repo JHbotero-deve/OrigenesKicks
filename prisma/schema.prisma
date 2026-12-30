@@ -198,6 +198,8 @@ model Envio {
   city      String?
   phone     String?
   carrierPreference String? @map("carrier_preference")
+  shippingCost Float? @map("shipping_cost")
+  shippingQuoteConfirmed Boolean @default(false) @map("shipping_quote_confirmed")
   status    String   @default("PENDIENTE")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
