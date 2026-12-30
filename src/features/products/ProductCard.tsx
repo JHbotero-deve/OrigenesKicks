@@ -214,7 +214,7 @@ export const ProductCard: React.FC<Props> = ({
     <article
       ref={cardRef}
       onPointerEnter={activate3D}
-      className="group relative flex min-w-0 flex-col overflow-hidden rounded-[1.5rem] border border-white/10 bg-[#10151d] text-slate-100 shadow-[0_16px_42px_rgba(0,0,0,0.28)] transition duration-300 hover:-translate-y-1 hover:border-white/20 hover:shadow-[0_24px_55px_rgba(0,0,0,0.4)]""
+      className="group relative flex min-w-0 flex-col overflow-hidden rounded-[1.5rem] border border-white/10 bg-[#10151d] text-slate-100 shadow-[0_16px_42px_rgba(0,0,0,0.28)] transition duration-300 hover:-translate-y-1 hover:border-white/20 hover:shadow-[0_24px_55px_rgba(0,0,0,0.4)]"
     >
       {/* Clean product photography stage */}
       <div className="relative aspect-square w-full overflow-hidden bg-[#f1f0ec]">
@@ -290,6 +290,8 @@ export const ProductCard: React.FC<Props> = ({
             />
           </div>
         )}
+
+      </div>
 
       {/* Card Body with tight, clean spacing */}
       <div className="flex flex-1 flex-col p-3 sm:p-4">
