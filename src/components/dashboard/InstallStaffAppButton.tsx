@@ -2,7 +2,7 @@
 import NextImage from "next/image";
 
 import React, { useEffect, useState } from "react";
-import { Download, Smartphone, CheckCircle2, X } from "lucide-react";
+import { Download, Smartphone, X } from "lucide-react";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -12,9 +12,15 @@ interface BeforeInstallPromptEvent extends Event {
 export const InstallStaffAppButton: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(false);
+  const [isStandalone, setIsStandalone] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
 
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as any).standalone === true;
+      setIsStandalone(standalone);
+    }
+
     // Cambiar el manifest activo a /admin-manifest.json en pantallas internas del equipo
     const manifestLink = document.querySelector("link[rel=\"manifest\"]");
     if (manifestLink) manifestLink.setAttribute("href", "/admin-manifest.json");
@@ -41,13 +47,8 @@ export const InstallStaffAppButton: React.FC<{ compact?: boolean }> = ({ compact
     setShowGuide(true);
   };
 
-  if (installed) {
-    return (
-      <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-[11px] font-bold text-emerald-300">
-        <CheckCircle2 size={15} />
-        <span>App OK Admin instalada</span>
-      </div>
-    );
+  if (installed || isStandalone) {
+    return null;
   }
 
   return (
@@ -100,18 +101,9 @@ export const InstallStaffAppButton: React.FC<{ compact?: boolean }> = ({ compact
                 <span><strong>iPhone (Safari):</strong> Toca el botón <em>Compartir</em> → <em>&quot;Agregar a inicio&quot;</em>.</span>
               </li>
             </ul>
-            <a
-              href="/admin-logo.svg"
-              download="OK-Admin-Logo.svg"
-              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#b6f23a] py-2.5 text-xs font-black uppercase text-slate-950"
-            >
-              <Download size={14} /> Descargar Logo Oficial (SVG)
-            </a>
           </div>
         </div>
       )}
     </>
   );
 };
-
-

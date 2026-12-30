@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
-import { BarChart3, Boxes, ChevronRight, LayoutDashboard, Menu, Package, ShoppingBag, Receipt, Store, TrendingDown, Users, X } from "lucide-react";
+import { BarChart3, Boxes, ChevronLeft, ChevronRight, LayoutDashboard, Menu, Package, ShoppingBag, Receipt, Store, TrendingDown, Users, X, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useState } from "react";
 import type { Role } from "@prisma/client";
@@ -15,6 +15,7 @@ type NavItem = { name: string; href: string; icon: LucideIcon };
 export const AdminSidebar = ({ role, userName }: AdminSidebarProps) => {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const isOwner = role === "OWNER";
   const canManageCatalog = isOwner || role === "ADMIN";
 
@@ -41,9 +42,20 @@ export const AdminSidebar = ({ role, userName }: AdminSidebarProps) => {
     const Icon = item.icon;
     const active = pathname === item.href;
     return (
-      <Link key={item.name} href={item.href} prefetch={false} onClick={() => setOpen(false)} className={`flex h-11 items-center gap-3 rounded-[10px] px-3 text-sm transition-colors ${active ? "border border-[#3e5b1f] bg-[#253417] font-bold text-[#f5f7fa]" : "border border-transparent text-[#8c97a8] hover:bg-[#0e121a] hover:text-[#f5f7fa]"}`}>
-        <Icon size={18} strokeWidth={1.8} />
-        <span className="flex-1">{item.name}</span>
+      <Link
+        key={item.name}
+        href={item.href}
+        prefetch={false}
+        onClick={() => setOpen(false)}
+        title={collapsed ? item.name : undefined}
+        className={`flex h-11 items-center gap-3 rounded-[10px] px-3 text-sm transition-colors ${
+          active
+            ? "border border-[#3e5b1f] bg-[#253417] font-bold text-[#f5f7fa]"
+            : "border border-transparent text-[#8c97a8] hover:bg-[#0e121a] hover:text-[#f5f7fa]"
+        }`}
+      >
+        <Icon size={18} strokeWidth={1.8} className="shrink-0" />
+        {!collapsed && <span className="flex-1 truncate">{item.name}</span>}
       </Link>
     );
   });
@@ -60,37 +72,65 @@ export const AdminSidebar = ({ role, userName }: AdminSidebarProps) => {
 
       {open && <button type="button" className="fixed inset-0 z-50 bg-black/60 md:hidden" aria-label="Cerrar menú" onClick={() => setOpen(false)} />}
 
-      <aside className={`fixed inset-y-0 left-0 z-[60] flex w-[228px] flex-col border-r border-[#202936] bg-[#090c12] px-4 py-6 transition-transform md:sticky md:top-0 md:h-screen md:translate-x-0 ${open ? "translate-x-0" : "-translate-x-full"}`}>
+      <aside className={`fixed inset-y-0 left-0 z-[60] flex flex-col border-r border-[#202936] bg-[#090c12] py-6 transition-all duration-300 md:sticky md:top-0 md:h-screen md:translate-x-0 ${
+        collapsed ? "md:w-20 px-2.5" : "md:w-[228px] px-4"
+      } ${open ? "translate-x-0 w-[228px] px-4" : "-translate-x-full md:translate-x-0"}`}>
+
         <div className="flex items-center justify-between px-2">
-          <Link href="/dashboard" onClick={() => setOpen(false)} className="flex items-center gap-3 group min-w-0 flex-1">
-            <Image src="/admin-logo.svg" alt="Orígenes Kicks Admin" width={36} height={36} className="h-9 w-9 shrink-0 rounded-xl border border-[#b6f23a]/30 shadow-[0_0_12px_rgba(182,242,58,0.25)]" />
-            <div className="min-w-0 flex-1 leading-none">
-              <p className="font-['Space_Grotesk'] text-lg font-bold text-[#f5f7fa] group-hover:text-[#b6f23a] transition-colors truncate">ORÍGENES KICKS</p>
-              <p className="mt-1 text-[9px] font-bold uppercase text-[#5f6978]">Admin &amp; Ops</p>
-            </div>
-          </Link>
+          {!collapsed && (
+            <Link href="/dashboard" onClick={() => setOpen(false)} className="flex items-center gap-3 group min-w-0 flex-1">
+              <Image src="/admin-logo.svg" alt="Orígenes Kicks Admin" width={36} height={36} className="h-9 w-9 shrink-0 rounded-xl border border-[#b6f23a]/30 shadow-[0_0_12px_rgba(182,242,58,0.25)]" />
+              <div className="min-w-0 flex-1 leading-none">
+                <p className="font-['Space_Grotesk'] text-lg font-bold text-[#f5f7fa] group-hover:text-[#b6f23a] transition-colors truncate">ORÍGENES KICKS</p>
+                <p className="mt-1 text-[9px] font-bold uppercase text-[#5f6978]">Admin &amp; Ops</p>
+              </div>
+            </Link>
+          )}
+
+          {collapsed && (
+            <Link href="/dashboard" title="Orígenes Kicks" className="mx-auto">
+              <Image src="/admin-logo.svg" alt="Orígenes Kicks Admin" width={36} height={36} className="h-9 w-9 shrink-0 rounded-xl border border-[#b6f23a]/30 shadow-[0_0_12px_rgba(182,242,58,0.25)]" />
+            </Link>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setCollapsed(!collapsed)}
+            className="hidden md:flex rounded-lg p-1.5 text-[#8c97a8] hover:bg-[#0e121a] hover:text-white transition-colors"
+            title={collapsed ? "Expandir menú" : "Ocultar menú"}
+          >
+            {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+          </button>
+
           <button type="button" onClick={() => setOpen(false)} className="ml-2 rounded-lg p-1 text-[#5f6978] md:hidden" aria-label="Cerrar menú"><X size={18} /></button>
         </div>
 
-        <nav className="mt-6 flex-1 overflow-y-auto">
-          <p className="mb-2 text-[10px] font-bold uppercase text-[#5f6978]">Principal</p>
-          <div className="space-y-2">{nav(principal)}</div>
+        <nav className="mt-6 flex-1 overflow-y-auto space-y-4">
+          <div>
+            {!collapsed && <p className="mb-2 text-[10px] font-bold uppercase text-[#5f6978] px-1">Principal</p>}
+            <div className="space-y-1.5">{nav(principal)}</div>
+          </div>
           {gestion.length > 0 && (
-            <>
-              <p className="mb-2 mt-5 text-[10px] font-bold uppercase text-[#5f6978]">Gestión</p>
-              <div className="space-y-2">{nav(gestion)}</div>
-            </>
+            <div>
+              {!collapsed && <p className="mb-2 mt-4 text-[10px] font-bold uppercase text-[#5f6978] px-1">Gestión</p>}
+              <div className="space-y-1.5">{nav(gestion)}</div>
+            </div>
           )}
         </nav>
 
-        <div className="mb-3 pt-2"><InstallStaffAppButton compact /></div>
+        {!collapsed && <div className="mb-3 pt-2"><InstallStaffAppButton compact /></div>}
+
         <div className="flex items-center gap-3 border-t border-[#202936] px-2 pt-4">
-          <div className="flex size-[34px] items-center justify-center rounded-full bg-[#211d3d] text-xs font-extrabold text-[#8d78ff]">{userName.slice(0, 2).toUpperCase()}</div>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-xs text-[#f5f7fa]">{userName}</p>
-            <p className="truncate text-[10px] text-[#5f6978]">{role === "OWNER" ? "Propietario" : role === "ADMIN" ? "Administrador" : role === "SELLER" ? "Vendedor" : "Domiciliario"}</p>
-          </div>
-          <ChevronRight size={16} className="text-[#5f6978]" />
+          <div className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-[#211d3d] text-xs font-extrabold text-[#8d78ff]">{userName.slice(0, 2).toUpperCase()}</div>
+          {!collapsed && (
+            <>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs text-[#f5f7fa]">{userName}</p>
+                <p className="truncate text-[10px] text-[#5f6978]">{role === "OWNER" ? "Propietario" : role === "ADMIN" ? "Administrador" : role === "SELLER" ? "Vendedor" : "Domiciliario"}</p>
+              </div>
+              <ChevronRight size={16} className="text-[#5f6978]" />
+            </>
+          )}
         </div>
       </aside>
     </>
