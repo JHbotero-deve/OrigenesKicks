@@ -85,7 +85,7 @@ export const ProductList: React.FC<ProductListProps> = ({ products, isDemo = fal
       )}
 
       {/* Search + Category Pills */}
-      <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-slate-800/90 bg-[#0d1424]/90 p-3.5 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="mb-7 flex flex-col gap-4 border-b border-white/10 pb-5 lg:flex-row lg:items-center lg:justify-between">
         <div className="relative w-full lg:max-w-sm">
           <Search
             size={16}
@@ -98,7 +98,7 @@ export const ProductList: React.FC<ProductListProps> = ({ products, isDemo = fal
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Busca por nombre, color o estilo..."
             aria-label="Buscar tenis"
-            className="w-full rounded-xl border border-slate-700/80 bg-[#080d18] py-2.5 pl-10 pr-3 text-sm text-white placeholder:text-slate-400 outline-none transition focus:border-[#b6f23a]"
+            className="w-full rounded-xl border border-white/10 bg-[#10151d] py-3 pl-10 pr-3 text-sm text-white placeholder:text-slate-500 outline-none transition focus:border-[#b6f23a]"
           />
         </div>
 
@@ -113,7 +113,7 @@ export const ProductList: React.FC<ProductListProps> = ({ products, isDemo = fal
                 className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-extrabold uppercase tracking-wide transition ${
                   active
                     ? "border-[#b6f23a] bg-[#b6f23a] text-slate-950 shadow-[0_0_16px_rgba(182,242,58,0.25)]"
-                    : "border-slate-700/80 bg-[#080d18] text-slate-300 hover:border-slate-500 hover:text-white"
+                    : "border-white/10 bg-[#10151d] text-slate-300 hover:border-white/30 hover:text-white"
                 }`}
               >
                 {cat === "Ofertas" && <Sparkles size={13} />}
