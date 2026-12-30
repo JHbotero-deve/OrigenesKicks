@@ -2,7 +2,7 @@
 
 type Listener = () => void;
 
-const MAX_ACTIVE_WEBGL_SLOTS = 8;
+const MAX_ACTIVE_WEBGL_SLOTS = 2;
 
 const visibleCards = new Map<string, number>();
 let activeOrder: string[] = [];

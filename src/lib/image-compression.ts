@@ -99,7 +99,6 @@ export async function compressImageToWebP(
         ctx.imageSmoothingQuality = "high";
         ctx.drawImage(img, 0, 0, width, height);
 
-
         canvas.toBlob(
           (blob) => {
             URL.revokeObjectURL(originalUrl);

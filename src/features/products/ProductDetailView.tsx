@@ -1,12 +1,12 @@
 "use client";
 
 import React, { useState } from "react";
-import NextImage from "next/image";
 import { Button } from "@/components/ui/Button";
 import { useCartStore } from "@/stores/useCartStore";
 import { Product3DViewer } from "@/components/products/Product3DViewer";
 import { ShoppingBag, ChevronLeft, MessageCircle, X, Rotate3d, Eye, ShieldCheck, Truck } from "lucide-react";
 import Link from "next/link";
+import { TransparentProductImage } from "@/components/ui/TransparentProductImage";
 import { getProductModel3dUrl, isProductGlbUrl, isProductVideoUrl } from "@/lib/product-media";
 import { getColorHexForUi } from "@/lib/utils";
 
@@ -59,7 +59,7 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
   const model3dUrl = getProductModel3dUrl(product.model3dUrl);
   const galleryImages = Array.from(new Set([product.imageUrl, ...(product.galleryUrls ?? [])].filter((url): url is string => Boolean(url))));
   const [selectedImageUrl, setSelectedImageUrl] = useState(galleryImages[0] || "/placeholder-shoe.svg");
-  const [view3d, setView3d] = useState(() => Boolean(model3dUrl));
+  const [view3d, setView3d] = useState(false);
   const [showSizeGuide, setShowSizeGuide] = useState(false);
   const availableColors = Array.from(new Set(variants.map((variant) => variant.color).filter(Boolean)));
   const selectedColorVariants = variants.filter((variant) => variant.color === selectedVariant?.color);
@@ -87,8 +87,7 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.15fr_0.85fr] lg:gap-12">
         <div className="relative">
-          <div className="relative w-full overflow-hidden rounded-[2rem] border border-cyan-400/25 product-media-stage shadow-[0_24px_60px_rgba(0,0,0,0.6)]">
-            <div className="pointer-events-none absolute inset-x-10 bottom-5 h-10 rounded-full bg-cyan-400/15 blur-2xl" />
+          <div className="relative w-full overflow-hidden rounded-[2rem] border border-white/10 bg-[#f1f0ec] shadow-[0_24px_60px_rgba(0,0,0,0.35)]">
             {hasValidDiscount && discountPercent > 0 && (
               <span className="absolute left-4 top-4 z-20 rounded-full bg-[#b6f23a] px-3 py-1 text-xs font-black uppercase text-slate-950 shadow">
                 -{discountPercent}% OFF
@@ -105,13 +104,16 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
                 className="h-[340px] sm:h-[460px] lg:h-[580px]"
               />
             ) : (
-              <div className="relative flex h-[320px] w-full items-center justify-center sm:h-[440px] lg:h-[580px]"><NextImage src={selectedImageUrl} alt={product.name} width={1200} height={1200} unoptimized className="h-full w-full object-contain p-5"/></div>
+              <div className="flex h-[320px] w-full items-center justify-center p-5 sm:h-[440px] sm:p-8 lg:h-[580px]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={product.imageUrl || "/placeholder-shoe.svg"} alt={product.name} className="h-full w-full object-contain" />
+              </div>
             )}
 
             {model3dUrl && (
               <button
                 type="button"
-                aria-label={view3d ? "Ver fotografías del producto" : isProductGlbUrl(model3dUrl) ? "Activar modelo 3D real" : isProductVideoUrl(model3dUrl) ? "Reproducir video 360" : "Ver producto"}
+                aria-label={view3d ? "Ver fotografías del producto" : isProductGlbUrl(model3dUrl) ? "Activar modelo 3D real" : "Reproducir video 360"}
                 onClick={() => setView3d(!view3d)}
                 className="absolute right-4 top-4 z-20 inline-flex items-center gap-2 rounded-full border border-cyan-400/40 bg-slate-950/85 px-4 py-2 text-xs font-black uppercase tracking-wider text-cyan-300 shadow-xl backdrop-blur-md transition hover:bg-cyan-400 hover:text-slate-950 sm:right-5 sm:top-5"
               >
@@ -120,7 +122,16 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
               </button>
             )}
           </div>
-          {!view3d && galleryImages.length > 1 && <div className="mt-3 grid grid-cols-5 gap-2" aria-label="Fotografías del producto">{galleryImages.map((url,index)=><button key={url} type="button" onClick={()=>setSelectedImageUrl(url)} aria-label={`Ver fotografía ${index+1}`} aria-pressed={selectedImageUrl===url} className={`overflow-hidden rounded-xl border-2 bg-[#0e1525] p-1 transition ${selectedImageUrl===url ? "border-[#b6f23a]" : "border-slate-700 hover:border-slate-500"}`}><NextImage src={url} alt={`${product.name}, vista ${index+1}`} width={120} height={120} unoptimized className="aspect-square w-full object-contain"/></button>)}</div>}
+          {!view3d && galleryImages.length > 1 && (
+            <div className="mt-3 grid grid-cols-5 gap-2 sm:gap-3" aria-label="Fotografías del producto">
+              {galleryImages.map((url, index) => (
+                <button key={url} type="button" onClick={() => setSelectedImageUrl(url)} aria-label={`Ver fotografía ${index + 1}`} aria-pressed={selectedImageUrl === url} className={`overflow-hidden rounded-xl border-2 bg-[#0e1525] p-1 transition ${selectedImageUrl === url ? "border-[#b6f23a]" : "border-slate-700 hover:border-slate-500"}`}>
+                  <TransparentProductImage src={url} alt={`${product.name}, vista ${index + 1}`} className="aspect-square w-full" />
+                </button>
+              ))}
+            </div>
+          )}
+          {!model3dUrl && <p className="mt-2 text-center text-[10px] text-slate-500">Fotografías del producto. Para rotación 3D se requiere un modelo GLB real.</p>}
         </div>
 
         <div className="flex flex-col rounded-[2rem] border border-slate-800 bg-[#0e1525]/95 p-5 shadow-2xl sm:p-8">

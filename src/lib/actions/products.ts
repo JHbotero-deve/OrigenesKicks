@@ -14,7 +14,7 @@ const ProductSchema = z.object({
   basePrice: z.number().finite().positive(),
   discountPrice: z.number().finite().positive().nullable().optional(),
   imageUrl: z.string().trim().url().max(1000).optional().or(z.literal("")),
-  galleryUrls: z.array(z.string().trim().url().max(1000)).max(6).optional(),
+  galleryUrls: z.array(z.string().trim().url().max(1000)).max(5).optional(),
   model3dUrl: z.string().trim().url().max(1000).optional().or(z.literal("")),
   storeId: z.string().trim().min(1).max(128).optional(),
   sku: z.string().trim().max(80).optional(),
