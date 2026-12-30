@@ -1,92 +1,88 @@
 import prisma from "@/lib/db";
-import { requireRole, ROLES_OWNER_ONLY } from "@/lib/auth-guard";
-import { redirect } from "next/navigation";
-import { ShieldCheck, UserCheck, AlertTriangle, Clock, Globe } from "lucide-react";
+import { getSessionUser } from "@/lib/auth-guard";
+import CashierRegisterClient from "./CashierRegisterClient";
 
 export const dynamic = "force-dynamic";
 
-export default async function AuditLogsPage() {
-  const auth = await requireRole(ROLES_OWNER_ONLY);
-  if (!auth.ok) {
-    if (auth.reason === "NOT_LOGGED_IN") redirect("/login?error=required");
-    return <div className="p-8 text-center text-red-500 font-bold uppercase text-xs">Acceso no autorizado a la auditoría del sistema.</div>;
+export default async function CashierRegisterPage({ searchParams }: { searchParams: Promise<{ storeId?: string }> }) {
+  const [{ dbUser }, params] = await Promise.all([getSessionUser(), searchParams]);
+  const isOwner = dbUser?.role === "OWNER";
+  const requestedStoreId = params.storeId;
+
+  let stores: Array<{ id: string; name: string }> = [];
+  try {
+    stores = await prisma.store.findMany({
+      where: { active: true },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true },
+    });
+  } catch (err) {
+    console.error("[CashierRegisterPage] Error cargando tiendas:", err);
   }
 
-  let logs: Awaited<ReturnType<typeof prisma.adminAccessLog.findMany>> = [];
-  let total = 0;
-  try {
-    [logs, total] = await Promise.all([
-      prisma.adminAccessLog.findMany({ orderBy: { createdAt: "desc" }, take: 100 }),
-      prisma.adminAccessLog.count(),
-    ]);
-  } catch (err) {
-    console.error("[AuditLogsPage] Error cargando registros de auditoria:", err);
+  const selectedStore = isOwner
+    ? stores.find((s) => s.id === requestedStoreId) ?? stores.find((s) => s.id === dbUser?.workStoreId) ?? stores[0] ?? null
+    : stores.find((s) => s.id === dbUser?.workStoreId) ?? stores[0] ?? null;
+
+  const storeId = selectedStore?.id ?? "";
+
+  // Cargar productos con sus variantes y stock para la tienda seleccionada
+  let products: Array<{
+    id: string;
+    name: string;
+    category: string;
+    price: number;
+    imageUrl: string | null;
+    variants: Array<{
+      id: string;
+      size: string | null;
+      color: string | null;
+      stock: number;
+      price: number | null;
+    }>;
+  }> = [];
+
+  if (storeId) {
+    try {
+      const rawProducts = await prisma.product.findMany({
+        where: { active: true },
+        include: {
+          variants: {
+            where: { storeId, active: true },
+            select: { id: true, size: true, color: true, stock: true, price: true },
+          },
+        },
+        orderBy: { displayOrder: "asc" },
+      });
+
+      products = rawProducts
+        .filter((p) => p.variants.some((v) => v.stock > 0))
+        .map((p) => ({
+          id: p.id,
+          name: p.name,
+          category: p.category,
+          price: p.price,
+          imageUrl: p.imageUrl,
+          variants: p.variants.map((v) => ({
+            id: v.id,
+            size: v.size,
+            color: v.color,
+            stock: v.stock,
+            price: v.price,
+          })),
+        }));
+    } catch (err) {
+      console.error("[CashierRegisterPage] Error cargando inventario POS:", err);
+    }
   }
 
   return (
-    <div className="p-6 md:p-10 space-y-8 font-sans">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-800 pb-6">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-black uppercase tracking-tight text-white flex items-center gap-3">
-            <ShieldCheck className="text-blue-500" size={32} />
-            Auditoría de Acceso Administrativo
-          </h1>
-          <p className="text-xs text-gray-400 font-medium mt-1">Registro de solicitudes al dashboard, permisos por rol y cambios de roles de personal.</p>
-        </div>
-        <div className="bg-[#121620] border border-gray-800 rounded-2xl px-4 py-3 flex items-center gap-3">
-          <Clock size={18} className="text-blue-500" />
-          <div>
-            <p className="text-[10px] uppercase font-bold text-gray-400">Total Registros Auditados</p>
-            <p className="text-lg font-black text-white">{total}</p>
-          </div>
-        </div>
-      </div>
-      <div className="bg-[#121620] border border-gray-800 rounded-3xl overflow-hidden shadow-2xl">
-        <div className="p-6 border-b border-gray-800 flex items-center justify-between">
-          <h2 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
-            <UserCheck size={18} className="text-blue-500" />
-            Historial de Accesos al Dashboard
-          </h2>
-          <span className="text-[10px] font-bold uppercase tracking-widest bg-blue-500/10 text-blue-400 border border-blue-500/20 px-3 py-1 rounded-full">Seguridad Activa</span>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="bg-[#0b0e14] text-gray-400 uppercase tracking-wider text-[10px] border-b border-gray-800">
-                <th className="px-6 py-4 font-bold">Fecha / Hora</th>
-                <th className="px-6 py-4 font-bold">Usuario / Email</th>
-                <th className="px-6 py-4 font-bold">Rol Detectado</th>
-                <th className="px-6 py-4 font-bold">Acción</th>
-                <th className="px-6 py-4 font-bold">Estado de Acceso</th>
-                <th className="px-6 py-4 font-bold">IP / Dispositivo</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-800/60 font-medium">
-              {logs.length === 0 ? (
-                <tr><td colSpan={6} className="px-6 py-12 text-center text-gray-500">No hay registros de auditoría de acceso todavía.</td></tr>
-              ) : logs.map((log) => {
-                const isSuccess = log.status === "SUCCESS";
-                const isForbidden = log.status === "FORBIDDEN";
-                return (
-                  <tr key={log.id} className="hover:bg-white/[0.02] transition-colors">
-                    <td className="px-6 py-4 text-gray-300 font-mono whitespace-nowrap">{new Date(log.createdAt).toLocaleString("es-CO", { timeZone: "America/Bogota", dateStyle: "short", timeStyle: "medium" })}</td>
-                    <td className="px-6 py-4"><div className="font-bold text-white">{log.name || "Sin nombre"}</div><div className="text-[10px] text-gray-400">{log.email}</div></td>
-                    <td className="px-6 py-4"><span className="inline-block px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider bg-gray-800 text-gray-200">{log.role}</span></td>
-                    <td className="px-6 py-4 text-gray-300">{log.action}</td>
-                    <td className="px-6 py-4">
-                      {isSuccess ? <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold bg-green-500/10 text-green-400 border border-green-500/20">AUTORIZADO</span> : isForbidden ? <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold bg-red-500/10 text-red-400 border border-red-500/20"><AlertTriangle size={12} /> DENEGADO</span> : <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold bg-yellow-500/10 text-yellow-400 border border-yellow-500/20">NO AUTENTICADO</span>}
-                    </td>
-                    <td className="px-6 py-4 text-gray-400 font-mono text-[10px]">
-                      <div className="flex items-center gap-1"><Globe size={12} className="text-gray-500" />{log.ipAddress || "No disponible"}</div>
-                      <div className="truncate max-w-[200px] text-gray-500 mt-0.5" title={log.userAgent || ""}>{log.userAgent || "N/A"}</div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+    <CashierRegisterClient
+      stores={stores}
+      selectedStoreId={storeId}
+      selectedStoreName={selectedStore?.name ?? "Sin tienda"}
+      initialProducts={products}
+      isOwner={isOwner}
+    />
   );
 }

@@ -67,6 +67,38 @@ export async function compressImageToWebP(
         // Renderizar imagen en el canvas
         ctx.drawImage(img, 0, 0, width, height);
 
+        // MOTOR DE MEJORA AUTOMÁTICA PRO PARA CÁMARAS BÁSICAS
+        // Corrige automáticamente iluminación, levanta sombras y da contraste profesional
+        try {
+          const imgData = ctx.getImageData(0, 0, width, height);
+          const data = imgData.data;
+          let totalLuminance = 0;
+          for (let i = 0; i < data.length; i += 4) {
+            const r = data[i], g = data[i + 1], b = data[i + 2];
+            totalLuminance += 0.299 * r + 0.587 * g + 0.114 * b;
+          }
+          const avgLuminance = totalLuminance / (data.length / 4);
+          const brightnessBoost = avgLuminance < 110 ? 1.18 : avgLuminance < 140 ? 1.10 : 1.03;
+          const contrastFactor = 1.15;
+
+          for (let i = 0; i < data.length; i += 4) {
+            let r = data[i];
+            let g = data[i + 1];
+            let b = data[i + 2];
+
+            r = Math.min(255, Math.max(0, ((r - 128) * contrastFactor + 128) * brightnessBoost));
+            g = Math.min(255, Math.max(0, ((g - 128) * contrastFactor + 128) * brightnessBoost));
+            b = Math.min(255, Math.max(0, ((b - 128) * contrastFactor + 128) * brightnessBoost));
+
+            data[i] = r;
+            data[i + 1] = g;
+            data[i + 2] = b;
+          }
+          ctx.putImageData(imgData, 0, 0);
+        } catch {
+          // Si falla el procesamiento de pixeles, continuar con la imagen original optimizada
+        }
+
         // Convertir a WebP blob
         canvas.toBlob(
           (blob) => {

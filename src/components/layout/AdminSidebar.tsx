@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
-import { BarChart3, Boxes, ChevronRight, LayoutDashboard, Menu, Package, ShoppingBag, ShieldCheck, Store, TrendingDown, Users, X } from "lucide-react";
+import { BarChart3, Boxes, ChevronRight, LayoutDashboard, Menu, Package, ShoppingBag, Receipt, Store, TrendingDown, Users, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useState } from "react";
 import type { Role } from "@prisma/client";
@@ -22,6 +22,7 @@ export const AdminSidebar = ({ role, userName }: AdminSidebarProps) => {
     { name: "Resumen", href: "/dashboard", icon: LayoutDashboard },
     { name: "Pedidos", href: "/dashboard/orders", icon: ShoppingBag },
     ...(role !== "DELIVERY" ? [{ name: "Modo tienda", href: "/dashboard/store", icon: Store }] : []),
+    { name: "Caja Registradora", href: "/dashboard/audit", icon: Receipt },
     ...(canManageCatalog ? [
       { name: "Productos", href: "/dashboard/products", icon: Package },
       { name: "Usuarios", href: "/dashboard/admin/users", icon: Users },
@@ -33,7 +34,6 @@ export const AdminSidebar = ({ role, userName }: AdminSidebarProps) => {
     ...(isOwner ? [
       { name: "Pérdidas", href: "/dashboard/admin/inventory-reports", icon: TrendingDown },
       { name: "Analítica", href: "/dashboard/reports", icon: BarChart3 },
-      { name: "Auditoría", href: "/dashboard/audit", icon: ShieldCheck },
     ] : []),
   ];
 

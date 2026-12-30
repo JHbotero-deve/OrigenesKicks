@@ -749,7 +749,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
           <button
             type="button"
             onClick={() => setEditorTab("single")}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black uppercase transition ${
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black uppercase transition-all active:scale-95 cursor-pointer touch-manipulation ${
               editorTab === "single"
                 ? "bg-[#b6f23a] text-slate-950 shadow-[0_0_16px_rgba(182,242,58,0.25)]"
                 : "border border-slate-800 bg-[#090e1a] text-slate-400 hover:text-white"
@@ -761,7 +761,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
           <button
             type="button"
             onClick={() => setEditorTab("bulk")}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black uppercase transition ${
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black uppercase transition-all active:scale-95 cursor-pointer touch-manipulation ${
               editorTab === "bulk"
                 ? "bg-cyan-400 text-slate-950 shadow-[0_0_16px_rgba(34,211,238,0.25)]"
                 : "border border-slate-800 bg-[#090e1a] text-slate-400 hover:text-white"
