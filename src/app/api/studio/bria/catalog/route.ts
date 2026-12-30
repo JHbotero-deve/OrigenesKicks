@@ -88,7 +88,7 @@ export async function POST(request: Request) {
     }
     const buffer = await readLimitedImage(imageResponse);
     const extension = contentType === "image/png" ? "png" : contentType === "image/webp" ? "webp" : "jpg";
-    const fileName = `products/studio/catalog/${Date.now()}-${crypto.randomUUID()}. ${extension}`.replace(" ", "");
+    const fileName = `products/studio/catalog/${Date.now()}-${crypto.randomUUID()}.${extension}`;
     const supabase = createAdminClient();
     const { error: uploadError } = await supabase.storage.from("product-images").upload(fileName, buffer, {
       contentType,
