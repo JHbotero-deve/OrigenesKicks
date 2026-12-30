@@ -321,11 +321,7 @@ export const ProductCard: React.FC<Props> = ({
             onPointerUp={handleCardPointerUp}
             onPointerCancel={handleCardPointerUp}
             className="relative flex h-full w-full items-center justify-center overflow-hidden cursor-grab active:cursor-grabbing touch-pan-y select-none"
-            style={{
-              transform: `perspective(1000px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
-              transition: isCardDragging ? "none" : "transform 150ms cubic-bezier(0.25, 1, 0.5, 1)",
-              touchAction: cardZoom > 1 ? "none" : "pan-y",
-            }}
+            style={{ touchAction: cardZoom > 1 ? "none" : "pan-y" }}
           >
             <TransparentProductImage
               src={product.imageUrl || "/placeholder-shoe.svg"}
