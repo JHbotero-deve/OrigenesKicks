@@ -228,7 +228,7 @@ export const InventoryKardexView = ({ initialProducts }: { initialProducts: Inve
                       <p className="truncate text-xs font-black uppercase text-white" title={product.name}>{product.name}</p>
                       <p className="mt-1 text-[10px] text-slate-400">{product.variants.length} tallas / variantes</p>
                       <div className="mt-2 flex items-center justify-between gap-1 text-[10px]">
-                        <span className={stock <= 0 ? "text-rose-300" : low || out ? "text-amber-300" : "text-emerald-300"}>{stock <= 0 ? "Agotado" : low || out ? "Revisar stock" : "Disponible"}</span>
+                        <span className={stock <= 0 ? "text-rose-300" : low ? "text-amber-300" : "text-emerald-300"}>{stock <= 0 ? "Agotado" : low || out ? "Revisar stock" : "Disponible"}</span>
                         <ChevronRight size={14} className="text-slate-500 group-hover:text-[#b6f23a]" />
                       </div>
                     </button>
