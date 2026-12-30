@@ -2,7 +2,7 @@
 
 import prisma from '@/lib/db';
 import { revalidatePath } from 'next/cache';
-import { requireRole, ROLES_DISPATCH } from '@/lib/auth-guard';
+import { requireRole, ROLES_APPROVE_ORDERS, ROLES_DISPATCH } from '@/lib/auth-guard';
 import { confirmOrderAsSale } from '@/lib/order-confirmation';
 import { startOfBogotaDay, startOfNextBogotaDay } from '@/lib/date';
 
@@ -12,7 +12,9 @@ export type StoreOrder = {
   id: string;
   status: 'RECIBIDO' | 'CONFIRMADO' | 'PROCESANDO' | 'DESPACHADO' | 'ENTREGADO' | 'CANCELADO' | 'RECHAZADO';
   client: { name: string | null };
-  envio: { id: string; status: string } | null;
+  paymentMethod: string | null;
+  totalAmount: number;
+  envio: { id: string; status: string; carrierPreference: string | null; phone: string | null; shippingCost: number | null; shippingQuoteConfirmed: boolean } | null;
 };
 
 export async function updateOrderStatus(orderId: string, status: OrderStatus) {
@@ -32,7 +34,7 @@ export async function updateOrderStatus(orderId: string, status: OrderStatus) {
       include: {
         client: { select: { name: true } },
         items: { select: { variantId: true, quantity: true } },
-        envio: { select: { id: true, status: true } },
+        envio: { select: { id: true, status: true, carrierPreference: true, phone: true, shippingCost: true, shippingQuoteConfirmed: true } },
       },
     });
 
@@ -66,6 +68,10 @@ export async function updateOrderStatus(orderId: string, status: OrderStatus) {
       CANCELADO: [],
       RECHAZADO: [],
     };
+    if (status === 'DESPACHADO' && order.paymentMethod === 'CONTRA_ENTREGA_NACIONAL' && (!order.envio?.shippingQuoteConfirmed || order.envio.shippingCost == null)) {
+      return { success: false, error: 'No se puede despachar: primero cotiza el envío, confirma el total con el cliente y registra esa confirmación.' };
+    }
+
     if (status === 'ENTREGADO' && order.envio) {
       return { success: false, error: 'Actualiza la entrega desde el control de envío para registrar su estado y devolución.' };
     }
@@ -188,6 +194,44 @@ export async function updateOrderStatus(orderId: string, status: OrderStatus) {
   }
 }
 
+export async function confirmNationalShippingQuote(shippingId: string, shippingCost: number) {
+  const auth = await requireRole(ROLES_APPROVE_ORDERS);
+  if (!auth.ok) return { success: false, error: "No tienes permisos para confirmar la cotización." };
+  if (!shippingId || !Number.isFinite(shippingCost) || shippingCost <= 0 || shippingCost > 500000) {
+    return { success: false, error: "Ingresa un costo de envío válido." };
+  }
+
+  try {
+    const envio = await prisma.envio.findUnique({
+      where: { id: shippingId },
+      include: { pedido: { select: { storeId: true, status: true, paymentMethod: true } } },
+    });
+    if (!envio) return { success: false, error: "Envío no encontrado." };
+    if (envio.pedido.paymentMethod !== "CONTRA_ENTREGA_NACIONAL") {
+      return { success: false, error: "Esta cotización solo aplica a pedidos de contraentrega nacional." };
+    }
+    if (!["CONFIRMADO", "PROCESANDO"].includes(envio.pedido.status)) {
+      return { success: false, error: "Confirma primero el pedido antes de registrar el costo del envío." };
+    }
+    if (auth.dbUser.role !== "OWNER" && envio.pedido.storeId !== auth.dbUser.workStoreId) {
+      return { success: false, error: "No tienes acceso a este pedido." };
+    }
+
+    const updated = await prisma.envio.updateMany({
+      where: { id: shippingId, status: "PENDIENTE" },
+      data: { shippingCost, shippingQuoteConfirmed: true },
+    });
+    if (updated.count !== 1) return { success: false, error: "El envío cambió o ya fue despachado. Actualiza la página." };
+
+    revalidatePath("/dashboard/store");
+    revalidatePath("/dashboard/orders");
+    return { success: true };
+  } catch (error) {
+    console.error("Error confirmando cotización nacional:", error);
+    return { success: false, error: "No se pudo guardar la cotización del envío." };
+  }
+}
+
 export async function getTodaysOrders(storeId?: string): Promise<StoreOrder[]> {
   const auth = await requireRole(ROLES_DISPATCH);
 
@@ -208,7 +252,9 @@ export async function getTodaysOrders(storeId?: string): Promise<StoreOrder[]> {
       id: true,
       status: true,
       client: { select: { name: true } },
-      envio: { select: { id: true, status: true } },
+      envio: { select: { id: true, status: true, carrierPreference: true, phone: true, shippingCost: true, shippingQuoteConfirmed: true } },
+      paymentMethod: true,
+      totalAmount: true,
     },
     orderBy: { createdAt: 'desc' },
   });
