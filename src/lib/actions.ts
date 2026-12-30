@@ -25,6 +25,7 @@ export async function createOrder(data: {
   paymentMethod: string;
   totalAmount: number;
   shippingAddress?: { address: string; city: string; phone: string };
+  carrierPreference?: "COORDINADORA" | "SERVIENTREGA" | "TCC" | "SIN_PREFERENCIA";
   notes?: string;
 }): Promise<{
   success: boolean;
@@ -62,7 +63,7 @@ export async function createOrder(data: {
       return { success: false, error: "El pedido no contiene productos" };
     }
 
-    const allowedPaymentMethods = ["WOMPI", "TRANSFERENCIA", "CONTRA_ENTREGA_MEDELLIN", "EFECTIVO"];
+    const allowedPaymentMethods = ["WOMPI", "TRANSFERENCIA", "CONTRA_ENTREGA_MEDELLIN", "CONTRA_ENTREGA_NACIONAL", "EFECTIVO"];
     if (!allowedPaymentMethods.includes(data.paymentMethod)) {
       return { success: false, error: "Método de pago no válido" };
     }
@@ -77,6 +78,13 @@ export async function createOrder(data: {
 
     if (data.notes && data.notes.trim().length > 500) {
       return { success: false, error: "Las observaciones no pueden superar 500 caracteres" };
+    }
+
+    if (data.paymentMethod === "CONTRA_ENTREGA_NACIONAL") {
+      if (!data.shippingAddress) return { success: false, error: "Completa la dirección para solicitar contraentrega nacional." };
+      if (!["COORDINADORA", "SERVIENTREGA", "TCC", "SIN_PREFERENCIA"].includes(data.carrierPreference || "")) {
+        return { success: false, error: "Selecciona una transportadora preferida para el envío nacional." };
+      }
     }
 
     if (data.shippingAddress) {
@@ -195,6 +203,7 @@ export async function createOrder(data: {
                 address: data.shippingAddress.address.trim(),
                 city: data.shippingAddress.city.trim(),
                 phone: data.shippingAddress.phone.trim(),
+                carrierPreference: data.paymentMethod === "CONTRA_ENTREGA_NACIONAL" ? data.carrierPreference : null,
                 status: "PENDIENTE",
               },
             },
@@ -458,7 +467,10 @@ export async function updateShippingStatus(
       if (status === "ENTREGADO") {
         await tx.pedido.update({
           where: { id: envio.pedidoId },
-          data: { status: "ENTREGADO" },
+          data: {
+            status: "ENTREGADO",
+            ...(envio.pedido.paymentMethod === "CONTRA_ENTREGA_NACIONAL" ? { paymentStatus: "COLLECTED_BY_CARRIER" } : {}),
+          },
         });
       }
 
