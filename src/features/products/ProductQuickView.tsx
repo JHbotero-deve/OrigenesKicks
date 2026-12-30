@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Check, Eye, Rotate3d, ShoppingBag, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -8,7 +8,7 @@ import { Product3DViewer } from "@/components/products/Product3DViewer";
 import { PublicImage } from "@/components/ui/PublicImage";
 import { useCartStore } from "@/stores/useCartStore";
 import { getColorHexForUi } from "@/lib/utils";
-import { getProductModel3dUrl } from "@/lib/product-media";
+import { getProductModel3dUrl, isProductGlbUrl, isProductVideoUrl } from "@/lib/product-media";
 import type { Product, Variant } from "@/types/product";
 
 export function ProductQuickView({
@@ -24,7 +24,7 @@ export function ProductQuickView({
 }) {
   const variants = product.variants ?? [];
   const model3dUrl = getProductModel3dUrl(product.model3dUrl);
-  const galleryImages = Array.from(new Set([product.imageUrl, ...(product.galleryUrls ?? [])].filter((url): url is string => Boolean(url))));
+  const galleryImages = useMemo(() => Array.from(new Set([product.imageUrl, ...(product.galleryUrls ?? [])].filter((url): url is string => Boolean(url))), [product.imageUrl, product.galleryUrls]);
   const initialVariant = variants.find((variant) => variant.stock > 0) ?? variants[0] ?? null;
   const [selectedColor, setSelectedColor] = useState(initialVariant?.color ?? "");
   const [selectedSize, setSelectedSize] = useState(initialVariant?.size ?? "");
@@ -35,7 +35,7 @@ export function ProductQuickView({
   const [cartError, setCartError] = useState<string | null>(null);
   const addItem = useCartStore((state) => state.addItem);
 
-  useEffect(() => { setSelectedImageUrl(galleryImages[0] || "/placeholder-shoe.svg"); }, [product.id]);
+  useEffect(() => { setSelectedImageUrl(galleryImages[0] || "/placeholder-shoe.svg"); }, [galleryImages]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
