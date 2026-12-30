@@ -736,7 +736,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (uploadingMedia) return;
+    if (uploadingMedia || processingImage) return;
 
     const validVariants = variants.filter((v) => v.size.trim() && v.color.trim() && Number(v.stock) >= 0);
     if (validVariants.length === 0) {
