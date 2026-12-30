@@ -116,6 +116,14 @@ export default async function OrdersPage() {
                   <div><p className="meta-label">Cliente</p><p className="truncate text-[11px] font-bold text-slate-200">{order.customerName || order.client.name || order.customerEmail || order.client.email}</p></div>
                 </div>
 
+                {order.paymentMethod === "CONTRA_ENTREGA_NACIONAL" && (
+                  <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-100">
+                    <p className="font-black uppercase">Contraentrega nacional · pago pendiente de recaudo</p>
+                    <p className="mt-1">Transportadora preferida: {order.envio?.carrierPreference === "SIN_PREFERENCIA" ? "Cualquiera con cobertura" : order.envio?.carrierPreference || "Por definir"}</p>
+                    <p className="mt-1">Verifica cobertura y tarifa, confirma el total con el cliente y autoriza el despacho manualmente. No se genera guía ni se envía automáticamente.</p>
+                  </div>
+                )}
+
                 <div className="space-y-2 border-t border-slate-800 pt-4">
                   {order.items.map((item) => <div key={item.id} className="flex items-center gap-3 rounded-xl border border-slate-800 bg-[#090e1a] p-3">
                     <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-white p-0.5">{item.variant.product.imageUrl && <PublicImage src={item.variant.product.imageUrl} alt={item.variant.product.name} width={40} height={40} className="h-full w-full object-contain" sizes="40px" />}</div>
