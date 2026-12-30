@@ -173,7 +173,7 @@ export async function updateOrderStatus(orderId: string, status: OrderStatus) {
 
         const updated = await tx.pedido.updateMany({
           where: { id: orderId, status: current.status },
-          data: { status },
+          data: { status, ...(status === 'ENTREGADO' ? { deliveredAt: new Date() } : {}) },
         });
         if (updated.count !== 1) throw new Error("El pedido cambió mientras se procesaba la actualización.");
       });

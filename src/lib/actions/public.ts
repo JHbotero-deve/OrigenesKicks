@@ -41,6 +41,7 @@ export async function getPublicOrderStatus(orderCode: string) {
       storePhone: order.store?.phone || null,
       storeName: order.store?.name || null,
       items: order.items.map((item) => item.variant.product.name),
+      canReview: order.status === "ENTREGADO",
     };
   } catch (error) {
     console.error('Error fetching public order status:', error);
