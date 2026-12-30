@@ -30,7 +30,7 @@ export function ProductQuickView({
   const [selectedColor, setSelectedColor] = useState(initialVariant?.color ?? "");
   const [selectedSize, setSelectedSize] = useState(initialVariant?.size ?? "");
   const [selectedVariantId, setSelectedVariantId] = useState(initialVariant?.id ?? "");
-  const [show3d, setShow3d] = useState(() => Boolean(model3dUrl));
+  const [show3d, setShow3d] = useState(false);
   const [added, setAdded] = useState(false);
   const [cartError, setCartError] = useState<string | null>(null);
   const addItem = useCartStore((state) => state.addItem);
