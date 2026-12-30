@@ -35,15 +35,15 @@ export const Navbar: React.FC = () => {
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-center gap-x-6 gap-y-1 px-3 text-center">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-[#b6f23a] shadow-[0_0_8px_#b6f23a]" />
-            Contra-entrega en el Valle de Aburrá
+            Envíos a Colombia · sujetos a cobertura
           </span>
-          <span className="hidden items-center gap-1.5 sm:inline-flex">
+          <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-cyan-400" />
-            Envío gratis desde 2 pares
+            Pago al recibir según la ruta
           </span>
           <span className="hidden items-center gap-1.5 md:inline-flex">
             <span className="h-2 w-2 rounded-full bg-emerald-400" />
-            Sin crear cuenta para comprar
+            Compra sin crear cuenta
           </span>
         </div>
       </div>
