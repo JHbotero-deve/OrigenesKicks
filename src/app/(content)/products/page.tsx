@@ -93,7 +93,7 @@ export default async function ProductsPage() {
 
   return (
     <div className="w-full px-2 sm:px-4 lg:px-6 space-y-10 pb-16">
-      <PromoBanner featuredProducts={allProducts.slice(0, 3)} />
+      <PromoBanner />
 
       {specialProducts.length > 0 && (
         <SpecialOffersSection specialProducts={specialProducts} />
