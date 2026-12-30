@@ -111,10 +111,18 @@ export default async function OrdersPage() {
 
                 <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                   <div><p className="meta-label">Total</p><p className="text-lg font-black text-[#b6f23a]">{"$"}{Number(order.totalAmount).toLocaleString("es-CO")}</p></div>
-                  <div><p className="meta-label">Pago</p><p className="text-[11px] font-black uppercase text-slate-200">{order.paymentMethod?.replace(/_/g," ") || "Pendiente"}</p><p className="text-[10px] text-slate-400">{order.paymentStatus || "PENDING"}</p></div>
+                  <div><p className="meta-label">Pago</p><p className="text-[11px] font-black uppercase text-slate-200">{order.paymentMethod?.replace(/_/g," ") || "Pendiente"}</p><p className="text-[10px] text-slate-400">{order.paymentStatus === "COLLECTED_BY_CARRIER" ? "Cobrado por transportadora · pendiente de giro" : order.paymentStatus || "PENDING"}</p></div>
                   <div><p className="meta-label">Fecha</p><p className="text-[11px] font-bold text-slate-200">{new Date(order.createdAt).toLocaleString("es-CO", { timeZone: "America/Bogota" })}</p></div>
                   <div><p className="meta-label">Cliente</p><p className="truncate text-[11px] font-bold text-slate-200">{order.customerName || order.client.name || order.customerEmail || order.client.email}</p></div>
                 </div>
+
+                {order.paymentMethod === "CONTRA_ENTREGA_NACIONAL" && (
+                  <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-100">
+                    <p className="font-black uppercase">Contraentrega nacional · pago pendiente de recaudo</p>
+                    <p className="mt-1">Transportadora preferida: {order.envio?.carrierPreference === "SIN_PREFERENCIA" ? "Cualquiera con cobertura" : order.envio?.carrierPreference || "Por definir"}</p>
+                    <p className="mt-1">Verifica cobertura y tarifa, confirma el total con el cliente y autoriza el despacho manualmente. No se genera guía ni se envía automáticamente.</p>
+                  </div>
+                )}
 
                 <div className="space-y-2 border-t border-slate-800 pt-4">
                   {order.items.map((item) => <div key={item.id} className="flex items-center gap-3 rounded-xl border border-slate-800 bg-[#090e1a] p-3">
@@ -134,7 +142,7 @@ export default async function OrdersPage() {
                     <ApproveOrderButton
                       pedidoId={order.id}
                       disabled={isWompiPending}
-                      label={isWompiPending ? "Esperando aprobación Wompi" : "Validar pago y facturar"}
+                      label={isWompiPending ? "Esperando aprobación Wompi" : order.paymentMethod === "CONTRA_ENTREGA_NACIONAL" ? "Confirmar pedido y preparar despacho" : "Validar pago y facturar"}
                     />
                   )}
 

@@ -9,7 +9,7 @@ const WOMPI_PUBLIC_KEY = process.env.WOMPI_PUBLIC_KEY;
 const WOMPI_INTEGRITY_SECRET = process.env.WOMPI_INTEGRITY_SECRET;
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL;
 
-export type PaymentMethod = "WOMPI" | "TRANSFERENCIA" | "CONTRA_ENTREGA_MEDELLIN" | "EFECTIVO";
+export type PaymentMethod = "WOMPI" | "TRANSFERENCIA" | "CONTRA_ENTREGA_MEDELLIN" | "CONTRA_ENTREGA_NACIONAL" | "EFECTIVO";
 
 function sha256(value: string) {
   return crypto.createHash("sha256").update(value, "utf8").digest("hex");
@@ -126,7 +126,7 @@ export async function handlePaymentInitiation(request: {
     return { success: false, message: "Datos de pago inválidos.", redirectUrl: null };
   }
 
-  if (request.method === "TRANSFERENCIA" || request.method === "CONTRA_ENTREGA_MEDELLIN" || request.method === "EFECTIVO") {
+  if (request.method === "TRANSFERENCIA" || request.method === "CONTRA_ENTREGA_MEDELLIN" || request.method === "CONTRA_ENTREGA_NACIONAL" || request.method === "EFECTIVO") {
     return { success: true, message: "Pedido registrado como pago pendiente de confirmación.", redirectUrl: null };
   }
 
