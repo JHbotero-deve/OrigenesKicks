@@ -24,7 +24,7 @@ export function ProductQuickView({
 }) {
   const variants = product.variants ?? [];
   const model3dUrl = getProductModel3dUrl(product.model3dUrl);
-  const galleryImages = useMemo(() => Array.from(new Set([product.imageUrl, ...(product.galleryUrls ?? [])].filter((url): url is string => Boolean(url))), [product.imageUrl, product.galleryUrls]);
+  const galleryImages = useMemo(() => Array.from(new Set([product.imageUrl, ...(product.galleryUrls ?? [])].filter((url): url is string => Boolean(url)))), [product.imageUrl, product.galleryUrls]);
   const initialVariant = variants.find((variant) => variant.stock > 0) ?? variants[0] ?? null;
   const [selectedColor, setSelectedColor] = useState(initialVariant?.color ?? "");
   const [selectedSize, setSelectedSize] = useState(initialVariant?.size ?? "");
