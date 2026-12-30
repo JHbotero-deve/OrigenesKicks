@@ -37,7 +37,7 @@ export const Navbar: React.FC = () => {
             <span className="h-2 w-2 rounded-full bg-[#b6f23a] shadow-[0_0_8px_#b6f23a]" />
             Envíos a Colombia · sujetos a cobertura
           </span>
-          <span className="hidden items-center gap-1.5 sm:inline-flex">
+          <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-cyan-400" />
             Pago al recibir según la ruta
           </span>
