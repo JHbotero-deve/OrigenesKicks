@@ -1,6 +1,6 @@
-/**
+﻿/**
  * Utilidad cliente para comprimir y convertir imágenes a formato WebP optimizado
- * antes de subirlas al servidor/Supabase Storage.
+ * antes de subirlas al servidor / Supabase Storage.
  */
 
 export interface CompressionResult {
@@ -9,40 +9,71 @@ export interface CompressionResult {
   compressedSizeKb: number;
   savingsPercentage: number;
   previewUrl: string;
+  usedFallback: boolean;
+}
+
+function toKb(bytes: number): number {
+  if (bytes <= 0) return 0;
+  return Math.max(0.1, Number((bytes / 1024).toFixed(1)));
 }
 
 export async function compressImageToWebP(
   file: File,
-  maxDimension = 1200,
-  quality = 0.82
+  maxDimension = 1400,
+  quality = 0.85
 ): Promise<CompressionResult> {
-  return new Promise((resolve, reject) => {
-    // Si no estamos en el navegador o la API de Canvas no está disponible, retornar el archivo original
-    if (typeof window === "undefined" || !window.createImageBitmap) {
-      const sizeKb = Math.round(file.size / 1024);
-      return resolve({
-        compressedFile: file,
-        originalSizeKb: sizeKb,
-        compressedSizeKb: sizeKb,
-        savingsPercentage: 0,
-        previewUrl: URL.createObjectURL(file),
-      });
-    }
+  const originalSizeKb = toKb(file.size);
 
+  const fallback = (usedFallback: boolean): CompressionResult => ({
+    compressedFile: file,
+    originalSizeKb,
+    compressedSizeKb: originalSizeKb,
+    savingsPercentage: 0,
+    previewUrl: URL.createObjectURL(file),
+    usedFallback,
+  });
+
+  if (typeof window === "undefined" || typeof document === "undefined") {
+    return {
+      compressedFile: file,
+      originalSizeKb,
+      compressedSizeKb: originalSizeKb,
+      savingsPercentage: 0,
+      previewUrl: "",
+      usedFallback: true,
+    };
+  }
+
+  if (!file.type.startsWith("image/") || file.size < 1024) {
+    return fallback(true);
+  }
+
+  const originalUrl = URL.createObjectURL(file);
+
+  return new Promise((resolve) => {
     const img = new Image();
-    const originalUrl = URL.createObjectURL(file);
+    img.decoding = "async";
+
+    img.onerror = () => {
+      URL.revokeObjectURL(originalUrl);
+      resolve(fallback(true));
+    };
 
     img.onload = () => {
       try {
-        let { width, height } = img;
+        let { naturalWidth: width, naturalHeight: height } = img;
+        if (!width || !height) {
+          URL.revokeObjectURL(originalUrl);
+          resolve(fallback(true));
+          return;
+        }
 
-        // Redimensionar manteniendo la relación de aspecto si excede maxDimension
         if (width > maxDimension || height > maxDimension) {
-          if (width > height) {
-            height = Math.round((height * maxDimension) / width);
+          if (width >= height) {
+            height = Math.max(1, Math.round((height * maxDimension) / width));
             width = maxDimension;
           } else {
-            width = Math.round((width * maxDimension) / height);
+            width = Math.max(1, Math.round((width * maxDimension) / height));
             height = maxDimension;
           }
         }
@@ -53,102 +84,90 @@ export async function compressImageToWebP(
 
         const ctx = canvas.getContext("2d");
         if (!ctx) {
-          URL.revokeObjectURL(originalUrl);
-          const sizeKb = Math.round(file.size / 1024);
-          return resolve({
+          resolve({
             compressedFile: file,
-            originalSizeKb: sizeKb,
-            compressedSizeKb: sizeKb,
+            originalSizeKb,
+            compressedSizeKb: originalSizeKb,
             savingsPercentage: 0,
             previewUrl: originalUrl,
+            usedFallback: true,
           });
+          return;
         }
 
-        // Renderizar imagen en el canvas
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
         ctx.drawImage(img, 0, 0, width, height);
 
-        // MOTOR DE MEJORA AUTOMÁTICA PRO PARA CÁMARAS BÁSICAS
-        // Corrige automáticamente iluminación, levanta sombras y da contraste profesional
-        try {
-          const imgData = ctx.getImageData(0, 0, width, height);
-          const data = imgData.data;
-          let totalLuminance = 0;
-          for (let i = 0; i < data.length; i += 4) {
-            const r = data[i], g = data[i + 1], b = data[i + 2];
-            totalLuminance += 0.299 * r + 0.587 * g + 0.114 * b;
+        if (file.size >= 10_240) {
+          try {
+            const imgData = ctx.getImageData(0, 0, width, height);
+            const data = imgData.data;
+            let totalLuminance = 0;
+
+            for (let i = 0; i < data.length; i += 4) {
+              totalLuminance +=
+                0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+            }
+
+            const avgLuminance = totalLuminance / (data.length / 4);
+            const brightnessBoost =
+              avgLuminance < 110 ? 1.14 : avgLuminance < 140 ? 1.08 : 1.02;
+            const contrastFactor = 1.1;
+
+            for (let i = 0; i < data.length; i += 4) {
+              data[i] = Math.min(255, Math.max(0, ((data[i] - 128) * contrastFactor + 128) * brightnessBoost));
+              data[i + 1] = Math.min(255, Math.max(0, ((data[i + 1] - 128) * contrastFactor + 128) * brightnessBoost));
+              data[i + 2] = Math.min(255, Math.max(0, ((data[i + 2] - 128) * contrastFactor + 128) * brightnessBoost));
+            }
+
+            ctx.putImageData(imgData, 0, 0);
+          } catch {
+            // Continuar sin alteración de píxeles si falla getImageData
           }
-          const avgLuminance = totalLuminance / (data.length / 4);
-          const brightnessBoost = avgLuminance < 110 ? 1.18 : avgLuminance < 140 ? 1.10 : 1.03;
-          const contrastFactor = 1.15;
-
-          for (let i = 0; i < data.length; i += 4) {
-            let r = data[i];
-            let g = data[i + 1];
-            let b = data[i + 2];
-
-            r = Math.min(255, Math.max(0, ((r - 128) * contrastFactor + 128) * brightnessBoost));
-            g = Math.min(255, Math.max(0, ((g - 128) * contrastFactor + 128) * brightnessBoost));
-            b = Math.min(255, Math.max(0, ((b - 128) * contrastFactor + 128) * brightnessBoost));
-
-            data[i] = r;
-            data[i + 1] = g;
-            data[i + 2] = b;
-          }
-          ctx.putImageData(imgData, 0, 0);
-        } catch {
-          // Si falla el procesamiento de pixeles, continuar con la imagen original optimizada
         }
 
-        // Convertir a WebP blob
         canvas.toBlob(
           (blob) => {
             URL.revokeObjectURL(originalUrl);
-            if (!blob) {
-              const sizeKb = Math.round(file.size / 1024);
-              return resolve({
-                compressedFile: file,
-                originalSizeKb: sizeKb,
-                compressedSizeKb: sizeKb,
-                savingsPercentage: 0,
-                previewUrl: URL.createObjectURL(file),
-              });
+
+            if (!blob || blob.size < 1024 || blob.size >= file.size * 1.05) {
+              resolve(fallback(true));
+              return;
             }
 
-            const cleanFileName = file.name.replace(/\.[^/.]+$/, "") + ".webp";
+            const cleanFileName =
+              file.name.replace(/\.[^/.]+$/, "") + ".webp";
             const compressedFile = new File([blob], cleanFileName, {
               type: "image/webp",
               lastModified: Date.now(),
             });
 
-            const originalSizeKb = Math.round(file.size / 1024);
-            const compressedSizeKb = Math.round(compressedFile.size / 1024);
-            const savingsPercentage = Math.max(
-              0,
-              Math.round(((originalSizeKb - compressedSizeKb) / originalSizeKb) * 100)
-            );
-
-            const previewUrl = URL.createObjectURL(compressedFile);
+            const compressedSizeKb = toKb(compressedFile.size);
+            const savingsPercentage =
+              file.size > 0
+                ? Math.max(
+                    0,
+                    Math.round(((file.size - compressedFile.size) / file.size) * 100)
+                  )
+                : 0;
 
             resolve({
               compressedFile,
               originalSizeKb,
               compressedSizeKb,
               savingsPercentage,
-              previewUrl,
+              previewUrl: URL.createObjectURL(compressedFile),
+              usedFallback: false,
             });
           },
           "image/webp",
           quality
         );
-      } catch (err) {
+      } catch {
         URL.revokeObjectURL(originalUrl);
-        reject(err);
+        resolve(fallback(true));
       }
-    };
-
-    img.onerror = (err) => {
-      URL.revokeObjectURL(originalUrl);
-      reject(err);
     };
 
     img.src = originalUrl;
