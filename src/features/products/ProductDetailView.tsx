@@ -6,7 +6,6 @@ import { useCartStore } from "@/stores/useCartStore";
 import { Product3DViewer } from "@/components/products/Product3DViewer";
 import { ShoppingBag, ChevronLeft, MessageCircle, X, Rotate3d, Eye, ShieldCheck, Truck } from "lucide-react";
 import Link from "next/link";
-import { getProductModel3dUrl } from "@/lib/product-media";
 import { TransparentProductImage } from "@/components/ui/TransparentProductImage";
 import { getProductModel3dUrl, isProductGlbUrl, isProductVideoUrl } from "@/lib/product-media";
 import { getColorHexForUi } from "@/lib/utils";
