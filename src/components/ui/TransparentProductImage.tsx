@@ -8,6 +8,7 @@ interface TransparentProductImageProps {
   className?: string;
   style?: React.CSSProperties;
   removeBackground?: boolean;
+  loading?: "lazy" | "eager";
 }
 
 const processedCache = new Map<string, string>();
@@ -18,6 +19,7 @@ export function TransparentProductImage({
   className = "",
   style,
   removeBackground = false,
+  loading = "lazy",
 }: TransparentProductImageProps) {
   const cleanSrc = src || "/placeholder-shoe.svg";
   const [resolved, setResolved] = useState(() => ({
@@ -196,7 +198,8 @@ export function TransparentProductImage({
       src={removeBackground ? resolvedSrc : cleanSrc}
       alt={alt}
       style={style}
-      loading="eager"
+      loading={loading}
+      decoding="async"
       className={`select-none object-contain ${className}`}
     />
   );
