@@ -106,9 +106,9 @@ export default async function HomeContent() {
   const specialProducts = allProducts.filter((product) => product.isSpecial);
 
   return (
-    <div className="w-full px-2 sm:px-4 lg:px-6 space-y-10 pb-16">
+    <div className="w-full space-y-8 px-2 pb-16 sm:space-y-10 sm:px-4 lg:px-6">
       {showcaseProducts.length > 0 && <ShoeShowcase3D products={showcaseProducts} />}
-      <PromoBanner featuredProducts={allProducts.slice(0, 3)} />
+      <PromoBanner />
 
       {specialProducts.length > 0 && (
         <SpecialOffersSection specialProducts={specialProducts} />
