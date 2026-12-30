@@ -1,24 +1,43 @@
-﻿"use client";
+"use client";
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { CartDrawer } from "@/features/products/CartDrawer";
-
-import { Package, ShieldCheck, Menu, X, Rotate3d, Store } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { Package, ShieldCheck, Menu, X, Rotate3d, Store, LogOut } from "lucide-react";
 
 export const Navbar: React.FC = () => {
   const pathname = usePathname();
+  const router = useRouter();
+  const { signOut } = useAuth();
   const [open, setOpen] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
   const isDashboard = pathname.startsWith("/dashboard");
+
+  const handleSignOut = async () => {
+    if (isSigningOut) return;
+    setIsSigningOut(true);
+    try {
+      await signOut();
+      router.replace("/login");
+      router.refresh();
+    } finally {
+      setIsSigningOut(false);
+    }
+  };
 
   if (isDashboard) {
     return (
-      <header className="sticky top-0 z-50 flex h-12 w-full items-center justify-end border-b border-[#202936] bg-[#090c12] px-3 sm:px-5">
+      <header className="sticky top-0 z-50 flex h-12 w-full items-center justify-end gap-2 border-b border-[#202936] bg-[#090c12] px-3 sm:px-5">
         <Link href="/products" className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#3e5b1f] bg-[#172311] px-3 text-xs font-bold text-[#b6f23a] transition hover:bg-[#253417]">
           <Store size={15} />
           Ir a tienda
         </Link>
+        <button type="button" onClick={handleSignOut} disabled={isSigningOut} className="inline-flex h-9 items-center gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3 text-xs font-bold text-red-300 transition hover:bg-red-500/20 disabled:cursor-wait disabled:opacity-60" aria-label="Cerrar sesión">
+          <LogOut size={15} />
+          {isSigningOut ? "Cerrando..." : "Cerrar sesión"}
+        </button>
       </header>
     );
   }
@@ -129,4 +148,3 @@ export const Navbar: React.FC = () => {
     </header>
   );
 };
-
