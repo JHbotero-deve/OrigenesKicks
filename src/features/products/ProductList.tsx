@@ -141,7 +141,12 @@ export const ProductList: React.FC<ProductListProps> = ({ products, isDemo = fal
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+        <>
+          <div className="mb-3 flex items-center justify-between gap-3 text-xs">
+            <p className="font-bold text-slate-300">{filteredProducts.length} {filteredProducts.length === 1 ? "referencia disponible" : "referencias disponibles"}</p>
+            <p className="truncate text-slate-500">{activeFilter === "Todos" ? "Toda la colección" : activeFilter}</p>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
           {filteredProducts.map((product) => (
             <ProductCard
               key={product.id}
@@ -150,7 +155,8 @@ export const ProductList: React.FC<ProductListProps> = ({ products, isDemo = fal
               onDemoAdd={isDemo ? addDemoItem : undefined}
             />
           ))}
-        </div>
+          </div>
+        </>
       )}
 
       {isDemoCartOpen && isDemo && (
