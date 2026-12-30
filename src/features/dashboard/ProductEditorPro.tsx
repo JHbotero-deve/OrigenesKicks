@@ -142,15 +142,29 @@ const QUICK_DESCRIPTIONS = [
   { label: "Clásico Street", text: "Diseño atemporal en materiales de alta resistencia y confort anatómico." },
 ];
 
-type ProductBackgroundPreset = { id: string; label: string; start: string; end: string };
+type ProductBackgroundPreset = { id: string; label: string; group: "professional" | "kids"; src: string };
 
 const PRODUCT_BACKGROUND_PRESETS: ProductBackgroundPreset[] = [
-  { id: "white", label: "Blanco catálogo", start: "#ffffff", end: "#e5e7eb" },
-  { id: "studio", label: "Gris estudio", start: "#f1f5f9", end: "#94a3b8" },
-  { id: "dark", label: "Negro premium", start: "#334155", end: "#020617" },
-  { id: "sand", label: "Arena", start: "#f5e7d0", end: "#c6a77b" },
-  { id: "blue", label: "Azul urbano", start: "#dbeafe", end: "#475569" },
-  { id: "origins", label: "Orígenes", start: "#164e63", end: "#0f172a" },
+  { id: "black-matte", label: "Negro mate", group: "professional", src: "/product-backgrounds/black-matte.svg" },
+  { id: "charcoal", label: "Gris carbón", group: "professional", src: "/product-backgrounds/charcoal.svg" },
+  { id: "studio", label: "Gris estudio", group: "professional", src: "/product-backgrounds/studio.svg" },
+  { id: "white", label: "Blanco catálogo", group: "professional", src: "/product-backgrounds/white.svg" },
+  { id: "ivory", label: "Marfil", group: "professional", src: "/product-backgrounds/ivory.svg" },
+  { id: "bone", label: "Hueso", group: "professional", src: "/product-backgrounds/bone.svg" },
+  { id: "blush", label: "Rosado suave", group: "professional", src: "/product-backgrounds/blush.svg" },
+  { id: "dusty-rose", label: "Rosa elegante", group: "professional", src: "/product-backgrounds/dusty-rose.svg" },
+  { id: "beige", label: "Beige cálido", group: "professional", src: "/product-backgrounds/beige.svg" },
+  { id: "taupe", label: "Topo", group: "professional", src: "/product-backgrounds/taupe.svg" },
+  { id: "kids-blue", label: "Azul pastel", group: "kids", src: "/product-backgrounds/kids-blue.svg" },
+  { id: "kids-pink", label: "Rosa pastel", group: "kids", src: "/product-backgrounds/kids-pink.svg" },
+  { id: "mint", label: "Verde menta", group: "kids", src: "/product-backgrounds/mint.svg" },
+  { id: "lavender", label: "Lavanda", group: "kids", src: "/product-backgrounds/lavender.svg" },
+  { id: "butter-yellow", label: "Amarillo mantequilla", group: "kids", src: "/product-backgrounds/butter-yellow.svg" },
+  { id: "peach", label: "Durazno suave", group: "kids", src: "/product-backgrounds/peach.svg" },
+  { id: "sky-blue", label: "Celeste", group: "kids", src: "/product-backgrounds/sky-blue.svg" },
+  { id: "kids-cream", label: "Crema", group: "kids", src: "/product-backgrounds/kids-cream.svg" },
+  { id: "aqua", label: "Aqua suave", group: "kids", src: "/product-backgrounds/aqua.svg" },
+  { id: "lilac", label: "Lila", group: "kids", src: "/product-backgrounds/lilac.svg" },
 ];
 
 function loadProductCanvasImage(src: string): Promise<HTMLImageElement> {
@@ -179,19 +193,11 @@ async function composeProductBackground(
   const context = canvas.getContext("2d");
   if (!context) throw new Error("No se pudo preparar el fondo del producto.");
 
-  if (customBackgroundUrl) {
-    const background = await loadProductCanvasImage(customBackgroundUrl);
-    const scale = Math.max(canvas.width / background.naturalWidth, canvas.height / background.naturalHeight);
-    const drawWidth = background.naturalWidth * scale;
-    const drawHeight = background.naturalHeight * scale;
-    context.drawImage(background, (canvas.width - drawWidth) / 2, (canvas.height - drawHeight) / 2, drawWidth, drawHeight);
-  } else {
-    const gradient = context.createLinearGradient(0, 0, canvas.width, canvas.height);
-    gradient.addColorStop(0, preset.start);
-    gradient.addColorStop(1, preset.end);
-    context.fillStyle = gradient;
-    context.fillRect(0, 0, canvas.width, canvas.height);
-  }
+  const background = await loadProductCanvasImage(customBackgroundUrl || preset.src);
+  const backgroundScale = Math.max(canvas.width / background.naturalWidth, canvas.height / background.naturalHeight);
+  const drawWidth = background.naturalWidth * backgroundScale;
+  const drawHeight = background.naturalHeight * backgroundScale;
+  context.drawImage(background, (canvas.width - drawWidth) / 2, (canvas.height - drawHeight) / 2, drawWidth, drawHeight);
 
   context.imageSmoothingEnabled = true;
   context.imageSmoothingQuality = "high";
@@ -501,6 +507,10 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
     setDiscountPrice("");
     setSku("");
     setImageUrl("");
+    setGalleryUrls([]);
+    setCutoutImageUrl("");
+    setSelectedProductBackground("studio");
+    setCustomProductBackgroundUrl("");
     setCatalogImageUrl("");
     setCatalogApproved(false);
     setCatalogRequired(false);
@@ -817,6 +827,9 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
       if (!result.success || !result.url || result.isVideo) throw new Error(result.error || "No se pudo guardar la imagen con el fondo.");
       setGalleryUrls((current) => Array.from(new Set([imageUrl, cutoutImageUrl, ...current].filter(Boolean))).slice(0, 5));
       setImageUrl(result.url);
+      setCatalogImageUrl("");
+      setCatalogApproved(false);
+      setCatalogRequired(false);
       setMediaStatus(customProductBackgroundUrl ? "Fondo personalizado aplicado. La imagen quedó lista para publicar." : `Fondo "${preset.label}" aplicado y guardado.`);
     } catch (error) {
       setMessage({ text: error instanceof Error ? error.message : "No se pudo aplicar el fondo.", ok: false });
@@ -844,6 +857,9 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
       setSelectedProductBackground("studio");
       setCustomProductBackgroundUrl("");
       setImageUrl(result.imageUrl);
+      setCatalogImageUrl("");
+      setCatalogApproved(false);
+      setCatalogRequired(false);
       setMediaStatus("Fondo eliminado con IA. Ahora puedes elegir un fondo predeterminado o subir uno propio.");
     } catch (error) {
       setMessage({ text: error instanceof Error ? error.message : "No se pudo procesar la fotografía con IA.", ok: false });
@@ -1173,19 +1189,24 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
                   <p className="text-xs font-black uppercase text-emerald-200">Fondos para tus productos</p>
                   <p className="mt-1 text-[11px] text-slate-300">Elige un escenario listo o carga una imagen propia. La foto original se conserva en la galería.</p>
                 </div>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  {PRODUCT_BACKGROUND_PRESETS.map((preset) => (
-                    <button key={preset.id} type="button" onClick={() => { setSelectedProductBackground(preset.id); setCustomProductBackgroundUrl(""); }} aria-pressed={selectedProductBackground === preset.id && !customProductBackgroundUrl} className={`rounded-xl border p-2 text-left transition ${selectedProductBackground === preset.id && !customProductBackgroundUrl ? "border-[#b6f23a] ring-2 ring-[#b6f23a]/25" : "border-slate-700"}`}>
-                      <span className="mb-2 block h-9 rounded-lg" style={{ background: `linear-gradient(135deg, ${preset.start}, ${preset.end})` }} />
-                      <span className="block text-[10px] font-bold text-slate-100">{preset.label}</span>
-                    </button>
-                  ))}
-                </div>
+                {(["professional", "kids"] as const).map((group) => (
+                  <div key={group} className="space-y-2">
+                    <p className="text-[10px] font-black uppercase tracking-wider text-slate-300">{group === "professional" ? "Fondos profesionales" : "Fondos infantiles"}</p>
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                      {PRODUCT_BACKGROUND_PRESETS.filter((preset) => preset.group === group).map((preset) => (
+                        <button key={preset.id} type="button" onClick={() => { setSelectedProductBackground(preset.id); setCustomProductBackgroundUrl(""); }} aria-pressed={selectedProductBackground === preset.id && !customProductBackgroundUrl} className={`rounded-xl border p-2 text-left transition ${selectedProductBackground === preset.id && !customProductBackgroundUrl ? "border-[#b6f23a] ring-2 ring-[#b6f23a]/25" : "border-slate-700"}`}>
+                          <span className="mb-2 block h-14 rounded-lg bg-cover bg-center" style={{ backgroundImage: `url("${preset.src}")` }} />
+                          <span className="block text-[10px] font-bold text-slate-100">{preset.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
                 <label className="flex cursor-pointer items-center justify-center rounded-xl border border-dashed border-cyan-400/50 bg-cyan-400/5 px-3 py-3 text-xs font-bold text-cyan-200 hover:bg-cyan-400/10">
                   {customProductBackgroundUrl ? "Cambiar mi fondo personalizado" : "Subir mi propio fondo"}
                   <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleCustomProductBackground} disabled={uploadingMedia || processingImage} className="sr-only" />
                 </label>
-                <div className="overflow-hidden rounded-xl border border-slate-700" style={customProductBackgroundUrl ? { backgroundImage: `url("${customProductBackgroundUrl}")`, backgroundPosition: "center", backgroundSize: "cover" } : { background: `linear-gradient(135deg, ${(PRODUCT_BACKGROUND_PRESETS.find((item) => item.id === selectedProductBackground) ?? PRODUCT_BACKGROUND_PRESETS[1]).start}, ${(PRODUCT_BACKGROUND_PRESETS.find((item) => item.id === selectedProductBackground) ?? PRODUCT_BACKGROUND_PRESETS[1]).end})` }}>
+                <div className="overflow-hidden rounded-xl border border-slate-700 bg-cover bg-center" style={{ backgroundImage: `url("${customProductBackgroundUrl || (PRODUCT_BACKGROUND_PRESETS.find((item) => item.id === selectedProductBackground) ?? PRODUCT_BACKGROUND_PRESETS[1]).src}")` }}>
                   <NextImage src={cutoutImageUrl} alt="Vista previa del zapato sin fondo" width={640} height={480} unoptimized className="mx-auto h-48 w-full object-contain p-3" />
                 </div>
                 <Button type="button" onClick={applyProductBackground} disabled={uploadingMedia || processingImage} className="w-full">
