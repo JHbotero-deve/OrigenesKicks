@@ -221,6 +221,10 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
   const [backgroundImageUrl, setBackgroundImageUrl] = useState("");
   const [processingVideo, setProcessingVideo] = useState(false);
   const [processingMessage, setProcessingMessage] = useState("");
+  const [processingCatalog, setProcessingCatalog] = useState(false);
+  const [catalogImageUrl, setCatalogImageUrl] = useState("");
+  const [catalogApproved, setCatalogApproved] = useState(false);
+  const [catalogRequired, setCatalogRequired] = useState(false);
   const [productName, setProductName] = useState("");
   const [category, setCategory] = useState<string>("Calzado");
   const [description, setDescription] = useState("");
@@ -431,6 +435,9 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
     setDiscountPrice("");
     setSku("");
     setImageUrl("");
+    setCatalogImageUrl("");
+    setCatalogApproved(false);
+    setCatalogRequired(false);
     setModel3dUrl("");
     setSourceVideoUrl("");
     setProcessedVideoUrl("");
@@ -443,6 +450,34 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
     setLocalObjectUrl("");
     setMediaStatus(null);
     setVariants(DEFAULT_SHOE_RUN.map((size) => ({ size, color: "Negro", stock: "3" })));
+  };
+
+  const generateCatalogImage = async (sourceImageUrl: string) => {
+    setProcessingCatalog(true);
+    setCatalogImageUrl("");
+    setCatalogApproved(false);
+    setMessage(null);
+    setMediaStatus("La fotografía original está guardada. Generando imagen comercial de catálogo...");
+    try {
+      const response = await fetch("/api/studio/bria/catalog", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ imageUrl: sourceImageUrl, backgroundColor: "#FFFFFF" }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.success || typeof result.imageUrl !== "string") {
+        throw new Error(result?.error || "No se pudo generar la imagen comercial.");
+      }
+      setCatalogImageUrl(result.imageUrl);
+      setMediaStatus("Imagen comercial generada. Revísala y apruébala antes de publicar.");
+      return true;
+    } catch (error) {
+      setMessage({ text: error instanceof Error ? error.message : "No se pudo generar la imagen de catálogo.", ok: false });
+      setMediaStatus("La fotografía original se conservó. Puedes volver a intentar la generación.");
+      return false;
+    } finally {
+      setProcessingCatalog(false);
+    }
   };
 
   const processMediaFile = async (file: File) => {
@@ -482,6 +517,9 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
           throw new Error(videoRes.error || "El servidor no identificó el archivo como video.");
         }
 
+        setCatalogRequired(false);
+        setCatalogApproved(false);
+        setCatalogImageUrl("");
         setModel3dUrl(videoRes.url);
         setSourceVideoUrl(videoRes.url);
         setProcessedVideoUrl("");
@@ -515,6 +553,9 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
         }
 
         setImageUrl(uploadRes.url);
+        setCatalogRequired(true);
+        setCatalogApproved(false);
+        await generateCatalogImage(uploadRes.url);
         if (result.usedFallback || file.size < 20_480) {
           setMediaStatus(
             `Foto cargada con baja resolución (${result.originalSizeKb} KB); puede verse pixelada en la tienda.`,
@@ -672,7 +713,11 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (uploadingMedia) return;
+    if (uploadingMedia || processingCatalog) return;
+    if (catalogRequired && (!catalogImageUrl || !catalogApproved)) {
+      setMessage({ text: "Genera y aprueba la imagen comercial de catálogo antes de publicar este producto.", ok: false });
+      return;
+    }
 
     const validVariants = variants.filter((v) => v.size.trim() && v.color.trim() && Number(v.stock) >= 0);
     if (validVariants.length === 0) {
@@ -690,7 +735,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
         description: description.trim() || undefined,
         basePrice: Number(basePrice),
         discountPrice: discountPrice ? Number(discountPrice) : null,
-        imageUrl: imageUrl.trim() || "",
+        imageUrl: (catalogRequired ? catalogImageUrl : imageUrl).trim() || "",
         model3dUrl: model3dUrl.trim() || "",
         storeId,
         sku: sku.trim() || undefined,
@@ -715,7 +760,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
     }
   };
 
-  const previewImageUrl = imageUrl.trim() || localObjectUrl || "/placeholder-shoe.svg";
+  const previewImageUrl = (catalogImageUrl || imageUrl).trim() || localObjectUrl || "/placeholder-shoe.svg";
   const parsedBasePrice = Number(basePrice) > 0 ? Number(basePrice) : 249900;
   const parsedDiscount =
     discountPrice && Number(discountPrice) > 0 && Number(discountPrice) < parsedBasePrice
@@ -964,6 +1009,8 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
                 <p className="text-[10px] text-slate-400">Límite del proveedor: 60 segundos por video. El procesamiento requiere BRIA_API_TOKEN en el servidor.</p>
               </div>
             )}
+            {processingCatalog && <div className="flex items-center gap-2 rounded-xl border border-violet-400/30 bg-violet-400/10 p-3 text-xs font-bold text-violet-200"><Loader2 className="animate-spin" size={16} /> Generando fotografía comercial con IA. No cierres esta pantalla.</div>}
+            {catalogImageUrl && <div className="space-y-2 rounded-xl border border-lime-400/30 bg-lime-400/5 p-3"><p className="text-xs font-black uppercase text-lime-200">Resultado de catálogo · 2000 × 2000</p><NextImage src={catalogImageUrl} alt="Fotografía comercial generada para el producto" width={800} height={800} unoptimized className="mx-auto max-h-72 w-full rounded-lg bg-white object-contain" /><p className="text-[11px] text-slate-300">Compara el resultado con la foto original. La tarjeta de la derecha utiliza esta imagen.</p><Button type="button" disabled={catalogApproved || processingCatalog} onClick={() => { setCatalogApproved(true); setMediaStatus("Imagen de catálogo aprobada. Ya puedes publicar la tarjeta."); }} className="w-full">{catalogApproved ? "Imagen de catálogo aprobada" : "Aprobar imagen y usar en la tarjeta"}</Button></div>}
             {mediaStatus && (
               <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-2.5 text-xs text-emerald-300">
                 <CheckCircle2 size={16} className="shrink-0 text-emerald-400" />
