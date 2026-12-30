@@ -111,7 +111,7 @@ export default async function OrdersPage() {
 
                 <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                   <div><p className="meta-label">Total</p><p className="text-lg font-black text-[#b6f23a]">{"$"}{Number(order.totalAmount).toLocaleString("es-CO")}</p></div>
-                  <div><p className="meta-label">Pago</p><p className="text-[11px] font-black uppercase text-slate-200">{order.paymentMethod?.replace(/_/g," ") || "Pendiente"}</p><p className="text-[10px] text-slate-400">{order.paymentStatus || "PENDING"}</p></div>
+                  <div><p className="meta-label">Pago</p><p className="text-[11px] font-black uppercase text-slate-200">{order.paymentMethod?.replace(/_/g," ") || "Pendiente"}</p><p className="text-[10px] text-slate-400">{order.paymentStatus === "COLLECTED_BY_CARRIER" ? "Cobrado por transportadora · pendiente de giro" : order.paymentStatus || "PENDING"}</p></div>
                   <div><p className="meta-label">Fecha</p><p className="text-[11px] font-bold text-slate-200">{new Date(order.createdAt).toLocaleString("es-CO", { timeZone: "America/Bogota" })}</p></div>
                   <div><p className="meta-label">Cliente</p><p className="truncate text-[11px] font-bold text-slate-200">{order.customerName || order.client.name || order.customerEmail || order.client.email}</p></div>
                 </div>
