@@ -142,6 +142,65 @@ const QUICK_DESCRIPTIONS = [
   { label: "Clásico Street", text: "Diseño atemporal en materiales de alta resistencia y confort anatómico." },
 ];
 
+type ProductBackgroundPreset = { id: string; label: string; start: string; end: string };
+
+const PRODUCT_BACKGROUND_PRESETS: ProductBackgroundPreset[] = [
+  { id: "white", label: "Blanco catálogo", start: "#ffffff", end: "#e5e7eb" },
+  { id: "studio", label: "Gris estudio", start: "#f1f5f9", end: "#94a3b8" },
+  { id: "dark", label: "Negro premium", start: "#334155", end: "#020617" },
+  { id: "sand", label: "Arena", start: "#f5e7d0", end: "#c6a77b" },
+  { id: "blue", label: "Azul urbano", start: "#dbeafe", end: "#475569" },
+  { id: "origins", label: "Orígenes", start: "#164e63", end: "#0f172a" },
+];
+
+function loadProductCanvasImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    if (!src.startsWith("blob:") && !src.startsWith("data:")) image.crossOrigin = "anonymous";
+    image.decoding = "async";
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error("No se pudo cargar la imagen para componer el fondo."));
+    image.src = src;
+  });
+}
+
+async function composeProductBackground(
+  cutoutUrl: string,
+  preset: ProductBackgroundPreset,
+  customBackgroundUrl?: string,
+): Promise<File> {
+  const cutout = await loadProductCanvasImage(cutoutUrl);
+  const width = cutout.naturalWidth || 1200;
+  const height = cutout.naturalHeight || 1200;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.min(width, 1800);
+  canvas.height = Math.round(height * (canvas.width / width));
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("No se pudo preparar el fondo del producto.");
+
+  if (customBackgroundUrl) {
+    const background = await loadProductCanvasImage(customBackgroundUrl);
+    const scale = Math.max(canvas.width / background.naturalWidth, canvas.height / background.naturalHeight);
+    const drawWidth = background.naturalWidth * scale;
+    const drawHeight = background.naturalHeight * scale;
+    context.drawImage(background, (canvas.width - drawWidth) / 2, (canvas.height - drawHeight) / 2, drawWidth, drawHeight);
+  } else {
+    const gradient = context.createLinearGradient(0, 0, canvas.width, canvas.height);
+    gradient.addColorStop(0, preset.start);
+    gradient.addColorStop(1, preset.end);
+    context.fillStyle = gradient;
+    context.fillRect(0, 0, canvas.width, canvas.height);
+  }
+
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = "high";
+  context.drawImage(cutout, 0, 0, canvas.width, canvas.height);
+
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.94));
+  if (!blob) throw new Error("No se pudo generar la imagen con el nuevo fondo.");
+  return new File([blob], "producto-con-fondo.webp", { type: "image/webp" });
+}
+
 const QUICK_PRESETS = [
   {
     label: "Urbano Air Pro",
@@ -230,6 +289,9 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
   const [imageUrl, setImageUrl] = useState("");
   const [galleryUrls, setGalleryUrls] = useState<string[]>([]);
   const [processingImage, setProcessingImage] = useState(false);
+  const [cutoutImageUrl, setCutoutImageUrl] = useState("");
+  const [selectedProductBackground, setSelectedProductBackground] = useState("studio");
+  const [customProductBackgroundUrl, setCustomProductBackgroundUrl] = useState("");
   const [model3dUrl, setModel3dUrl] = useState("");
   const [storeId, setStoreId] = useState(stores[0]?.id ?? "");
   const [mainColor, setMainColor] = useState("Negro");
@@ -307,6 +369,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
   }, [localObjectUrl]);
 
   useEffect(() => () => { if (videoPreviewUrl) URL.revokeObjectURL(videoPreviewUrl); }, [videoPreviewUrl]);
+  useEffect(() => () => { if (customProductBackgroundUrl) URL.revokeObjectURL(customProductBackgroundUrl); }, [customProductBackgroundUrl]);
 
   useEffect(() => {
     if (cameraOpen && videoRef.current && streamRef.current) {
@@ -435,6 +498,9 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
     setImageUrl("");
     setGalleryUrls([]);
     setProcessingImage(false);
+    setCutoutImageUrl("");
+    setSelectedProductBackground("studio");
+    setCustomProductBackgroundUrl("");
     setModel3dUrl("");
     setSourceVideoUrl("");
     setProcessedVideoUrl("");
@@ -493,6 +559,8 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
           ? "Video cargado como MP4/WebM y portada guardada por separado."
           : "Video cargado correctamente. No se pudo crear la portada; puedes elegir una foto aparte.");
       } else {
+        setCutoutImageUrl("");
+        setCustomProductBackgroundUrl("");
         if (model3dUrl === sourceVideoUrl || model3dUrl === processedVideoUrl) setModel3dUrl("");
         setSourceVideoUrl("");
         setProcessedVideoUrl("");
@@ -685,6 +753,41 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
 
   const removeGalleryImage = (url: string) => setGalleryUrls((current) => current.filter((item) => item !== url));
 
+  const handleCustomProductBackground = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    if (!isProductImageFile(file) || file.size > 12 * 1024 * 1024) {
+      setMessage({ text: "Selecciona una imagen JPG, PNG o WebP de máximo 12 MB.", ok: false });
+      input.value = "";
+      return;
+    }
+    setCustomProductBackgroundUrl(URL.createObjectURL(file));
+    setMediaStatus("Fondo personalizado listo para previsualizar.");
+    input.value = "";
+  };
+
+  const applyProductBackground = async () => {
+    if (!cutoutImageUrl) return;
+    const preset = PRODUCT_BACKGROUND_PRESETS.find((item) => item.id === selectedProductBackground) ?? PRODUCT_BACKGROUND_PRESETS[1];
+    setUploadingMedia(true);
+    setMessage(null);
+    try {
+      const composedFile = await composeProductBackground(cutoutImageUrl, preset, customProductBackgroundUrl || undefined);
+      const formData = new FormData();
+      formData.append("file", composedFile, composedFile.name);
+      const result = await uploadProductImage(formData);
+      if (!result.success || !result.url || result.isVideo) throw new Error(result.error || "No se pudo guardar la imagen con el fondo.");
+      setGalleryUrls((current) => Array.from(new Set([imageUrl, cutoutImageUrl, ...current].filter(Boolean))).slice(0, 5));
+      setImageUrl(result.url);
+      setMediaStatus(customProductBackgroundUrl ? "Fondo personalizado aplicado. La imagen quedó lista para publicar." : `Fondo "${preset.label}" aplicado y guardado.`);
+    } catch (error) {
+      setMessage({ text: error instanceof Error ? error.message : "No se pudo aplicar el fondo.", ok: false });
+    } finally {
+      setUploadingMedia(false);
+    }
+  };
+
   const processImageWithBria = async () => {
     if (!imageUrl) return;
     const accepted = window.confirm("Eliminar el fondo con IA usa el servicio Bria y puede consumir créditos o generar un cobro en tu cuenta. ¿Deseas continuar?");
@@ -700,8 +803,11 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
       const result = await response.json().catch(() => null);
       if (!response.ok || !result?.imageUrl) throw new Error(result?.error || "No se pudo eliminar el fondo.");
       setGalleryUrls((current) => Array.from(new Set([imageUrl, ...current])).slice(0, 5));
+      setCutoutImageUrl(result.imageUrl);
+      setSelectedProductBackground("studio");
+      setCustomProductBackgroundUrl("");
       setImageUrl(result.imageUrl);
-      setMediaStatus("Fondo eliminado con IA. La fotografía original se conserva en las vistas adicionales.");
+      setMediaStatus("Fondo eliminado con IA. Ahora puedes elegir un fondo predeterminado o subir uno propio.");
     } catch (error) {
       setMessage({ text: error instanceof Error ? error.message : "No se pudo procesar la fotografía con IA.", ok: false });
     } finally {
@@ -1023,6 +1129,32 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
                   </Button>
                 </div>
               </div>
+            )}
+            {cutoutImageUrl && (
+              <section className="space-y-3 rounded-2xl border border-emerald-400/30 bg-emerald-400/5 p-3">
+                <div>
+                  <p className="text-xs font-black uppercase text-emerald-200">Fondos para tus productos</p>
+                  <p className="mt-1 text-[11px] text-slate-300">Elige un escenario listo o carga una imagen propia. La foto original se conserva en la galería.</p>
+                </div>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {PRODUCT_BACKGROUND_PRESETS.map((preset) => (
+                    <button key={preset.id} type="button" onClick={() => { setSelectedProductBackground(preset.id); setCustomProductBackgroundUrl(""); }} aria-pressed={selectedProductBackground === preset.id && !customProductBackgroundUrl} className={`rounded-xl border p-2 text-left transition ${selectedProductBackground === preset.id && !customProductBackgroundUrl ? "border-[#b6f23a] ring-2 ring-[#b6f23a]/25" : "border-slate-700"}`}>
+                      <span className="mb-2 block h-9 rounded-lg" style={{ background: `linear-gradient(135deg, ${preset.start}, ${preset.end})` }} />
+                      <span className="block text-[10px] font-bold text-slate-100">{preset.label}</span>
+                    </button>
+                  ))}
+                </div>
+                <label className="flex cursor-pointer items-center justify-center rounded-xl border border-dashed border-cyan-400/50 bg-cyan-400/5 px-3 py-3 text-xs font-bold text-cyan-200 hover:bg-cyan-400/10">
+                  {customProductBackgroundUrl ? "Cambiar mi fondo personalizado" : "Subir mi propio fondo"}
+                  <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleCustomProductBackground} disabled={uploadingMedia || processingImage} className="sr-only" />
+                </label>
+                <div className="overflow-hidden rounded-xl border border-slate-700" style={customProductBackgroundUrl ? { backgroundImage: `url("${customProductBackgroundUrl}")`, backgroundPosition: "center", backgroundSize: "cover" } : { background: `linear-gradient(135deg, ${(PRODUCT_BACKGROUND_PRESETS.find((item) => item.id === selectedProductBackground) ?? PRODUCT_BACKGROUND_PRESETS[1]).start}, ${(PRODUCT_BACKGROUND_PRESETS.find((item) => item.id === selectedProductBackground) ?? PRODUCT_BACKGROUND_PRESETS[1]).end})` }}>
+                  <NextImage src={cutoutImageUrl} alt="Vista previa del zapato sin fondo" width={640} height={480} unoptimized className="mx-auto h-48 w-full object-contain p-3" />
+                </div>
+                <Button type="button" onClick={applyProductBackground} disabled={uploadingMedia || processingImage} className="w-full">
+                  {uploadingMedia ? "Aplicando fondo..." : "Aplicar fondo y guardar fotografía"}
+                </Button>
+              </section>
             )}
             {uploadingMedia && (
               <div className="flex items-center justify-center gap-2 rounded-xl bg-[#090e1a] p-3 text-xs font-bold text-[#b6f23a]">
