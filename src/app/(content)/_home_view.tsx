@@ -91,7 +91,7 @@ export default async function HomeContent() {
 
   const showcaseProducts = !isDemoCatalog
     ? allProducts
-        .filter((product) => product.imageUrl || isProductGlbUrl(product.model3dUrl))
+        .filter((product) => isProductGlbUrl(product.model3dUrl))
         .filter((product) => (product.variants ?? []).some((variant) => variant.stock > 0))
         .sort((a, b) => b.salesCount - a.salesCount)
         .slice(0, 6)
@@ -125,7 +125,7 @@ export default async function HomeContent() {
             </h2>
           </div>
           <p className="max-w-md text-xs font-medium text-slate-300 sm:text-sm">
-            Selecciona color y talla directamente en cada tarjeta o abre la vista rápida en 360°.
+            Explora las fotografías de cada modelo, elige tu talla y consulta el visor 3D cuando esté disponible.
           </p>
         </div>
 
