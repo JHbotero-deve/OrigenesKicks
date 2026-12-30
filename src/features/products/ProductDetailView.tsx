@@ -32,6 +32,7 @@ interface ProductDetail {
   category?: string | null;
   usage?: string | null;
   variants: ProductVariant[];
+  reviewSummary?: { average: number; count: number; reviews: { rating: number; quality: string; comment: string | null; createdAt: string }[] };
 }
 
 interface Props {
@@ -352,6 +353,16 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
           </div>
         </div>
       </div>
+
+      {product.reviewSummary && (
+        <section className="mt-10 rounded-3xl border border-slate-800 bg-[#0e1525] p-5 text-slate-100 sm:p-7">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div><h2 className="text-lg font-black uppercase">Opiniones verificadas</h2><p className="mt-1 text-xs text-slate-400">Solo compradores con pedidos entregados pueden calificar.</p></div>
+            <div className="text-right"><p className="text-2xl font-black text-[#b6f23a]">{product.reviewSummary.average.toFixed(1)} / 5</p><p className="text-xs text-slate-400">{"★".repeat(Math.round(product.reviewSummary.average))} · {product.reviewSummary.count} opiniones</p></div>
+          </div>
+          {product.reviewSummary.reviews.length > 0 ? <div className="mt-5 grid gap-3 sm:grid-cols-2">{product.reviewSummary.reviews.map((review, index) => <article key={index} className="rounded-2xl border border-slate-800 bg-[#090e1a] p-4"><p className="text-[#eab308]">{"★".repeat(review.rating)}{"☆".repeat(5-review.rating)}</p><p className="mt-1 text-[10px] font-bold uppercase text-slate-400">Compra verificada · {review.quality === "GOOD" ? "Buena calidad" : review.quality === "REGULAR" ? "Calidad regular" : "Mala calidad"}</p>{review.comment && <p className="mt-2 text-sm text-slate-200">{review.comment}</p>}</article>)}</div> : <p className="mt-5 text-sm text-slate-400">Este producto aún no tiene opiniones. Sé el primero en compartir tu experiencia después de recibir tu compra.</p>}
+        </section>
+      )}
 
       {showSizeGuide && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">

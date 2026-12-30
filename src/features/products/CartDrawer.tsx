@@ -51,6 +51,7 @@ export const CartDrawer: React.FC = () => {
     const finalName = (dbUser?.name || customerName || "Cliente Orígenes Kicks").trim();
     const finalEmail = (user?.email || customerEmail).trim().toLowerCase();
     if (!finalName) return setError("Completa el nombre del cliente.");
+    if (!phone.trim() || phone.replace(/\D/g, "").length < 7 || phone.replace(/\D/g, "").length > 15) return setError("Ingresa un número de teléfono válido para identificar tu compra.");
     if (!finalEmail || !/^\S+@\S+\.\S+$/.test(finalEmail)) return setError("Ingresa un correo válido.");
     if (items.length === 0) return setError("El carrito está vacío.");
     if (new Set(items.map((item) => item.storeId).filter(Boolean)).size > 1) {
@@ -73,7 +74,7 @@ export const CartDrawer: React.FC = () => {
         clientId: dbUser?.id,
         customerName: finalName,
         customerEmail: finalEmail,
-        items: items.map((item) => ({ variantId: item.variantId, quantity: item.quantity, unitPrice: item.price })),
+        customerPhone: phone.trim(),        items: items.map((item) => ({ variantId: item.variantId, quantity: item.quantity, unitPrice: item.price })),
         paymentMethod,
         carrierPreference: paymentMethod === "CONTRA_ENTREGA_NACIONAL" ? carrierPreference : undefined,
         totalAmount: totalPrice,

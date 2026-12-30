@@ -31,6 +31,7 @@ type TrackingResponse = {
   storeName?: string | null;
   items?: string[];
   message?: string;
+  canReview?: boolean;
 };
 
 const SAMPLE_CODES: Array<{ code: string; hint: string }> = [
@@ -185,6 +186,14 @@ export default function PosventaPage() {
                   <p className="text-base font-black uppercase text-cyan-300">{orderData.city || 'Medellín'}</p>
                 </div>
               </div>
+
+              {orderData.canReview && (
+                <div className="rounded-2xl border border-emerald-400/40 bg-emerald-500/10 p-5 text-center">
+                  <p className="text-sm font-black uppercase text-emerald-200">Tu compra fue entregada</p>
+                  <p className="mt-1 text-xs text-slate-300">Cuéntanos cómo te fue con la calidad del producto y el tiempo de entrega.</p>
+                  <a href={"/opiniones?pedido=" + encodeURIComponent(orderData.trackingCode || orderId.trim().toUpperCase())} className="mt-4 inline-flex rounded-xl bg-[#b6f23a] px-5 py-3 text-xs font-black uppercase text-slate-950">Calificar compra</a>
+                </div>
+              )}
 
               {isClosedOrder ? (
                 <div className="flex flex-col items-center gap-3 rounded-2xl border-2 border-rose-500/30 bg-rose-500/10 p-6 text-center">

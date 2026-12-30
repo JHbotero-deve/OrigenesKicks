@@ -46,9 +46,15 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
     );
   }
 
+  const [reviewStats, recentReviews] = await Promise.all([
+    prisma.productReview.aggregate({ where: { productId: product.id }, _avg: { rating: true }, _count: { _all: true } }),
+    prisma.productReview.findMany({ where: { productId: product.id }, orderBy: { createdAt: "desc" }, take: 6, select: { rating: true, quality: true, comment: true, createdAt: true } }),
+  ]);
+
   return (
     <ProductDetailView
       product={{
+        reviewSummary: { average: reviewStats._avg.rating ?? 0, count: reviewStats._count._all, reviews: recentReviews.map((review) => ({ ...review, createdAt: review.createdAt.toISOString() })) },
         id: product.id,
         name: product.name,
         description: product.description,
