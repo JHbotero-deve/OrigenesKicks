@@ -24,6 +24,8 @@ export function ProductQuickView({
 }) {
   const variants = product.variants ?? [];
   const model3dUrl = getProductModel3dUrl(product.model3dUrl);
+  const galleryImages = Array.from(new Set([product.imageUrl, ...(product.galleryUrls ?? [])].filter((url): url is string => Boolean(url))));
+  const [selectedImageUrl, setSelectedImageUrl] = useState(galleryImages[0] || "/placeholder-shoe.svg");
   const initialVariant = variants.find((variant) => variant.stock > 0) ?? variants[0] ?? null;
   const [selectedColor, setSelectedColor] = useState(initialVariant?.color ?? "");
   const [selectedSize, setSelectedSize] = useState(initialVariant?.size ?? "");
@@ -161,7 +163,7 @@ export function ProductQuickView({
                 />
               ) : (
                 <PublicImage
-                  src={product.imageUrl || "/placeholder-shoe.svg"}
+                  src={selectedImageUrl}
                   alt={product.name}
                   width={1000}
                   height={1000}
@@ -170,6 +172,15 @@ export function ProductQuickView({
                 />
               )}
             </div>
+            {!show3d && galleryImages.length > 1 && (
+              <div className="mt-3 grid grid-cols-5 gap-2">
+                {galleryImages.map((url, index) => (
+                  <button key={url} type="button" onClick={() => setSelectedImageUrl(url)} aria-label={`Ver fotografía ${index + 1}`} aria-pressed={selectedImageUrl === url} className={`overflow-hidden rounded-lg border-2 p-1 ${selectedImageUrl === url ? "border-[#b6f23a]" : "border-slate-700"}`}>
+                    <PublicImage src={url} alt={`Vista ${index + 1} de ${product.name}`} width={100} height={100} className="aspect-square w-full object-contain" />
+                  </button>
+                ))}
+              </div>
+            )}
 
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
               <p className="text-[11px] font-semibold text-slate-400">
