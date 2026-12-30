@@ -308,11 +308,11 @@ export const ProductCard: React.FC<Props> = ({
                 e.stopPropagation();
                 setForcePhoto((prev) => !prev);
               }}
-              aria-label="Alternar vista 3D / Foto"
+              aria-label={forcePhoto ? "Activar vista interactiva" : isGlb3d ? "Ver modelo 3D real" : "Reproducir video 360"}
               className="flex h-7 px-2 items-center justify-center gap-1 rounded-full border border-cyan-400/40 bg-slate-950/85 text-[10px] font-black text-cyan-300 backdrop-blur-md transition hover:bg-cyan-400 hover:text-slate-950 shadow"
-              title={forcePhoto ? "Activar 360°" : "Ver foto"}
+              title={forcePhoto ? "Activar vista interactiva" : isGlb3d ? "Ver modelo 3D real" : "Reproducir video 360°"}
             >
-              <Rotate3d size={12} /> {forcePhoto ? "Foto" : "360°"}
+              <Rotate3d size={12} /> {forcePhoto ? "Foto" : isGlb3d ? "3D real" : "Video 360°"}
             </button>
           )}
           {!previewMode && onQuickView && (
