@@ -66,8 +66,7 @@ export async function POST(request: Request) {
     const briaResult = await briaResponse.json().catch(() => null);
     if (!briaResponse.ok || typeof briaResult?.result?.image_url !== "string") {
       console.error("[Studio Bria Image] Error procesando imagen:", briaResponse.status, briaResult?.status || briaResult?.error?.code || "sin resultado");
-      const status = briaResponse.status === 429 ? 429 : briaResponse.status === 401 || briaResponse.status === 403 ? 502 : 502;
-      return NextResponse.json({ error: briaResponse.status === 429 ? "Bria alcanzó el límite de solicitudes. Inténtalo más tarde." : "Bria no pudo eliminar el fondo de esta fotografía." }, { status });
+      return NextResponse.json({ error: briaResponse.status === 429 ? "Bria alcanzó el límite de solicitudes. Inténtalo más tarde." : "Bria no pudo eliminar el fondo de esta fotografía." }, { status: briaResponse.status === 429 ? 429 : 502 });
     }
 
     const resultUrl = new URL(briaResult.result.image_url);
