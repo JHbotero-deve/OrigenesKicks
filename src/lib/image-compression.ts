@@ -99,33 +99,6 @@ export async function compressImageToWebP(
         ctx.imageSmoothingQuality = "high";
         ctx.drawImage(img, 0, 0, width, height);
 
-        if (file.size >= 10_240) {
-          try {
-            const imgData = ctx.getImageData(0, 0, width, height);
-            const data = imgData.data;
-            let totalLuminance = 0;
-
-            for (let i = 0; i < data.length; i += 4) {
-              totalLuminance +=
-                0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-            }
-
-            const avgLuminance = totalLuminance / (data.length / 4);
-            const brightnessBoost =
-              avgLuminance < 110 ? 1.14 : avgLuminance < 140 ? 1.08 : 1.02;
-            const contrastFactor = 1.1;
-
-            for (let i = 0; i < data.length; i += 4) {
-              data[i] = Math.min(255, Math.max(0, ((data[i] - 128) * contrastFactor + 128) * brightnessBoost));
-              data[i + 1] = Math.min(255, Math.max(0, ((data[i + 1] - 128) * contrastFactor + 128) * brightnessBoost));
-              data[i + 2] = Math.min(255, Math.max(0, ((data[i + 2] - 128) * contrastFactor + 128) * brightnessBoost));
-            }
-
-            ctx.putImageData(imgData, 0, 0);
-          } catch {
-            // Continuar sin alteración de píxeles si falla getImageData
-          }
-        }
 
         canvas.toBlob(
           (blob) => {
