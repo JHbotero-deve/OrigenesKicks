@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { Eye, Flame, Rotate3d, ShoppingBag, Sparkles, ArrowUpRight } from "lucide-react";
+import { Eye, Flame, Rotate3d, ShoppingBag, Sparkles, ArrowUpRight, ZoomIn, ZoomOut } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { TransparentProductImage } from "@/components/ui/TransparentProductImage";
 import { Product3DViewer } from "@/components/products/Product3DViewer";
@@ -174,6 +174,35 @@ export const ProductCard: React.FC<Props> = ({
 
   const totalStock = variants.reduce((sum, v) => sum + Number(v.stock || 0), 0);
 
+  // Interactive in-card pan and zoom for photos ("en su caja, sin salir de la página")
+  const [cardZoom, setCardZoom] = useState(1);
+  const [cardPan, setCardPan] = useState({ x: 0, y: 0 });
+  const [isCardDragging, setIsCardDragging] = useState(false);
+  const cardDragStart = useRef({ x: 0, y: 0 });
+
+  const handleCardPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (showLive3D || cardZoom <= 1) return;
+    setIsCardDragging(true);
+    cardDragStart.current = { x: e.clientX - cardPan.x, y: e.clientY - cardPan.y };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const handleCardPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isCardDragging || showLive3D) return;
+    setCardPan({
+      x: Math.max(-120, Math.min(120, e.clientX - cardDragStart.current.x)),
+      y: Math.max(-120, Math.min(120, e.clientY - cardDragStart.current.y)),
+    });
+  };
+
+  const handleCardPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isCardDragging) return;
+    setIsCardDragging(false);
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+  };
+
   const handleSelectColor = (color: string) => {
     setSelectedColor(color);
     const nextColorVariants = variants.filter((v) => v.color === color);
@@ -235,15 +264,16 @@ export const ProductCard: React.FC<Props> = ({
       onPointerEnter={activate3D}
       className="group relative flex min-w-0 flex-col overflow-hidden rounded-[1.75rem] border border-slate-800/90 bg-[#0f172a]/90 text-slate-100 shadow-[0_20px_50px_rgba(0,0,0,0.5)] backdrop-blur-xl transition-all duration-300 hover:-translate-y-2 hover:border-slate-700 hover:shadow-[0_30px_70px_rgba(0,0,0,0.7)]"
     >
-      {/* Edge-to-edge full-bleed 3D model stage (NO inner white box margins) */}
+      {/* Edge-to-edge full-bleed 3D model stage with Professional Studio Lighting */}
       <div
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
-        className="product-media-stage relative aspect-square w-full overflow-hidden"
+        className="product-media-stage relative aspect-square w-full overflow-hidden bg-gradient-to-b from-[#152038] via-[#0b1322] to-[#070b14]"
       >
-        {/* Futuristic horizon glow & ring */}
-        <div className="pointer-events-none absolute inset-x-6 bottom-3 h-8 rounded-full bg-cyan-400/15 blur-xl" />
-        <div className="pointer-events-none absolute inset-x-10 bottom-4 h-3 rounded-full border border-cyan-300/25" />
+        {/* Professional Studio Rim Lighting & Power Glow */}
+        <div className="pointer-events-none absolute inset-x-4 bottom-2 h-10 rounded-full bg-cyan-400/20 blur-2xl" />
+        <div className="pointer-events-none absolute inset-x-8 bottom-3 h-4 rounded-full border border-cyan-300/35 bg-cyan-500/10 shadow-[0_0_30px_rgba(6,182,212,0.35)]" />
+        <div className="pointer-events-none absolute top-0 inset-x-0 h-16 bg-gradient-to-b from-white/[0.05] via-transparent to-transparent" />
 
         {/* Top Left Badges */}
         <div className="pointer-events-none absolute left-3 top-3 z-20 flex flex-wrap gap-1.5">
@@ -310,17 +340,70 @@ export const ProductCard: React.FC<Props> = ({
           />
         ) : (
           <div
-            className="relative flex h-full w-full items-center justify-center overflow-hidden"
+            onPointerDown={handleCardPointerDown}
+            onPointerMove={handleCardPointerMove}
+            onPointerUp={handleCardPointerUp}
+            onPointerCancel={handleCardPointerUp}
+            className="relative flex h-full w-full items-center justify-center overflow-hidden cursor-grab active:cursor-grabbing touch-pan-y select-none"
             style={{
               transform: `perspective(1000px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
-              transition: "transform 150ms cubic-bezier(0.25, 1, 0.5, 1)",
+              transition: isCardDragging ? "none" : "transform 150ms cubic-bezier(0.25, 1, 0.5, 1)",
+              touchAction: cardZoom > 1 ? "none" : "pan-y",
             }}
           >
             <TransparentProductImage
               src={product.imageUrl || "/placeholder-shoe.svg"}
               alt={product.name}
-              className="h-full w-full object-contain p-4 drop-shadow-[0_22px_26px_rgba(0,0,0,0.85)] transition-transform duration-500 group-hover:scale-105" />
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0b1322] via-[#0b1322]/40 to-transparent" />
+              style={{
+                transform: `scale(${cardZoom}) translate(${cardPan.x / cardZoom}px, ${cardPan.y / cardZoom}px)`,
+                transition: isCardDragging ? "none" : "transform 150ms ease-out",
+              }}
+              className="h-full w-full object-contain p-3.5 drop-shadow-[0_24px_30px_rgba(0,0,0,0.9)] pointer-events-none"
+            />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0b1322] via-[#0b1322]/50 to-transparent" />
+          </div>
+        )}
+
+        {/* Interactive In-Card Zoom & Move Controls */}
+        {!showLive3D && (
+          <div className="absolute bottom-2.5 left-2.5 z-20 flex items-center gap-1 rounded-full border border-cyan-400/30 bg-slate-950/85 p-1 backdrop-blur-md shadow">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setCardZoom((z) => Math.max(1, Number((z - 0.25).toFixed(2))));
+                if (cardZoom <= 1.25) setCardPan({ x: 0, y: 0 });
+              }}
+              className="flex h-6 w-6 items-center justify-center rounded-full text-cyan-300 transition hover:bg-cyan-400 hover:text-slate-950"
+              title="Alejar"
+            >
+              <ZoomOut size={12} />
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setCardZoom((z) => Math.min(2.5, Number((z + 0.25).toFixed(2))));
+              }}
+              className="flex h-6 w-6 items-center justify-center rounded-full text-cyan-300 transition hover:bg-cyan-400 hover:text-slate-950"
+              title="Acercar"
+            >
+              <ZoomIn size={12} />
+            </button>
+            {(cardZoom > 1 || cardPan.x !== 0 || cardPan.y !== 0) && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setCardZoom(1);
+                  setCardPan({ x: 0, y: 0 });
+                }}
+                className="flex h-6 px-1.5 items-center justify-center rounded-full text-[9px] font-bold text-[#b6f23a] transition hover:bg-[#b6f23a] hover:text-slate-950"
+                title="Restablecer"
+              >
+                Reset
+              </button>
+            )}
           </div>
         )}
       </div>
