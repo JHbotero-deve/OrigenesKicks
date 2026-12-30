@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, GripVertical, Pencil, Trash2, X } from "lucide-react";
 import { deactivateProduct, reorderProducts, updateProduct, uploadProductImage } from "@/lib/actions/products";
@@ -38,8 +38,6 @@ export function ProductOrderManager({ initialProducts, canReorder }: Props) {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [editSaving, setEditSaving] = useState(false);
   const draggedIndex = useRef<number | null>(null);
-
-  useEffect(() => { setProducts(initialProducts); }, [initialProducts]);
 
   async function saveOrder(nextProducts: ProductOrderItem[]) {
     const previousProducts = products;

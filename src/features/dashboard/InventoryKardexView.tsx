@@ -112,7 +112,6 @@ export const InventoryKardexView = ({ initialProducts }: { initialProducts: Inve
   useEffect(() => {
     if (activeTab !== "kardex") return;
     let cancelled = false;
-    setLoadingLogs(true);
     getInventoryLogs(100).then((result) => {
       if (!cancelled && result.success && result.logs) setLogs(result.logs);
     }).finally(() => {
@@ -120,8 +119,6 @@ export const InventoryKardexView = ({ initialProducts }: { initialProducts: Inve
     });
     return () => { cancelled = true; };
   }, [activeTab]);
-
-  useEffect(() => { setVisibleCount(24); }, [searchTerm, filterStatus]);
 
   const handleOpenAdjust = (variant: InventoryVariantItem, type: "IN" | "OUT") => {
     setModalVariant(variant);
@@ -192,7 +189,7 @@ export const InventoryKardexView = ({ initialProducts }: { initialProducts: Inve
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => setActiveTab("stock")} className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-black uppercase tracking-wider transition ${activeTab === "stock" ? "bg-[#b6f23a] text-slate-950" : "border border-slate-800 bg-[#0e1525] text-slate-300 hover:border-slate-700"}`}><Boxes size={15} /> Modelos</button>
-          <button type="button" onClick={() => setActiveTab("kardex")} className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-black uppercase tracking-wider transition ${activeTab === "kardex" ? "bg-[#b6f23a] text-slate-950" : "border border-slate-800 bg-[#0e1525] text-slate-300 hover:border-slate-700"}`}><History size={15} /> Kardex / Historial</button>
+          <button type="button" onClick={() => { if (activeTab !== "kardex") setLoadingLogs(true); setActiveTab("kardex"); }} className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-black uppercase tracking-wider transition ${activeTab === "kardex" ? "bg-[#b6f23a] text-slate-950" : "border border-slate-800 bg-[#0e1525] text-slate-300 hover:border-slate-700"}`}><History size={15} /> Kardex / Historial</button>
         </div>
         {activeTab === "kardex" && <button type="button" onClick={fetchLogs} disabled={loadingLogs} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-[#0e1525] px-3 py-1.5 text-xs text-slate-300 disabled:opacity-50"><RefreshCw size={14} className={loadingLogs ? "animate-spin text-[#b6f23a]" : ""} /> Actualizar</button>}
       </div>
@@ -202,12 +199,12 @@ export const InventoryKardexView = ({ initialProducts }: { initialProducts: Inve
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-[#090e1a] p-3">
             <div className="relative min-w-[220px] max-w-sm flex-1">
               <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input type="search" placeholder="Buscar modelo, talla, color o SKU..." value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} className="w-full rounded-xl border border-slate-800 bg-[#0e1525] py-2 pl-9 pr-3 text-xs text-white placeholder-slate-500 focus:border-[#b6f23a] focus:outline-none" />
+              <input type="search" placeholder="Buscar modelo, talla, color o SKU..." value={searchTerm} onChange={(event) => { setSearchTerm(event.target.value); setVisibleCount(24); }} className="w-full rounded-xl border border-slate-800 bg-[#0e1525] py-2 pl-9 pr-3 text-xs text-white placeholder-slate-500 focus:border-[#b6f23a] focus:outline-none" />
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <button type="button" onClick={() => setFilterStatus("ALL")} className={`rounded-lg px-3 py-1.5 text-[10px] font-bold uppercase ${filterStatus === "ALL" ? "bg-slate-700 text-white" : "text-slate-400"}`}>Todos ({initialProducts.length})</button>
-              <button type="button" onClick={() => setFilterStatus("LOW")} className={`rounded-lg px-3 py-1.5 text-[10px] font-bold uppercase ${filterStatus === "LOW" ? "bg-amber-500/20 text-amber-300" : "text-slate-400"}`}>Reponer ({lowStockCount})</button>
-              <button type="button" onClick={() => setFilterStatus("OUT")} className={`rounded-lg px-3 py-1.5 text-[10px] font-bold uppercase ${filterStatus === "OUT" ? "bg-rose-500/20 text-rose-300" : "text-slate-400"}`}>Agotados ({outOfStockCount})</button>
+              <button type="button" onClick={() => { setFilterStatus("ALL"); setVisibleCount(24); }} className={`rounded-lg px-3 py-1.5 text-[10px] font-bold uppercase ${filterStatus === "ALL" ? "bg-slate-700 text-white" : "text-slate-400"}`}>Todos ({initialProducts.length})</button>
+              <button type="button" onClick={() => { setFilterStatus("LOW"); setVisibleCount(24); }} className={`rounded-lg px-3 py-1.5 text-[10px] font-bold uppercase ${filterStatus === "LOW" ? "bg-amber-500/20 text-amber-300" : "text-slate-400"}`}>Reponer ({lowStockCount})</button>
+              <button type="button" onClick={() => { setFilterStatus("OUT"); setVisibleCount(24); }} className={`rounded-lg px-3 py-1.5 text-[10px] font-bold uppercase ${filterStatus === "OUT" ? "bg-rose-500/20 text-rose-300" : "text-slate-400"}`}>Agotados ({outOfStockCount})</button>
             </div>
           </div>
 

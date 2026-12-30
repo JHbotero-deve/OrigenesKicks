@@ -85,7 +85,7 @@ export default async function ProductsAdminPage() {
     <main className="mx-auto max-w-6xl space-y-6 p-4 sm:space-y-8 sm:p-6 lg:p-8">
       <ProductEditorPro stores={stores} canChooseStore={auth.dbUser.role === "OWNER"} />
       <ProductOrderManager
-        key={products.map((product) => product.id).join(",")}
+        key={JSON.stringify(products)}
         initialProducts={products}
         canReorder={canReorder}
       />
