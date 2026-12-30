@@ -228,6 +228,8 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
   const [discountPrice, setDiscountPrice] = useState("");
   const [sku, setSku] = useState("");
   const [imageUrl, setImageUrl] = useState("");
+  const [galleryUrls, setGalleryUrls] = useState<string[]>([]);
+  const [processingImage, setProcessingImage] = useState(false);
   const [model3dUrl, setModel3dUrl] = useState("");
   const [storeId, setStoreId] = useState(stores[0]?.id ?? "");
   const [mainColor, setMainColor] = useState("Negro");
@@ -431,6 +433,8 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
     setDiscountPrice("");
     setSku("");
     setImageUrl("");
+    setGalleryUrls([]);
+    setProcessingImage(false);
     setModel3dUrl("");
     setSourceVideoUrl("");
     setProcessedVideoUrl("");
@@ -644,6 +648,66 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
     input.value = "";
   };
 
+  const handleGalleryChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const files = Array.from(input.files ?? []);
+    if (!files.length) return;
+    const remaining = 5 - galleryUrls.length;
+    if (remaining <= 0) {
+      setMessage({ text: "Puedes agregar hasta cinco fotografías adicionales.", ok: false });
+      input.value = "";
+      return;
+    }
+    setUploadingMedia(true);
+    setMessage(null);
+    const uploaded: string[] = [];
+    try {
+      for (const file of files.slice(0, remaining)) {
+        if (!isProductImageFile(file)) throw new Error("Todas las vistas adicionales deben ser imágenes JPG, PNG o WebP.");
+        const compressed = await compressImageToWebP(file, 1400, 0.86);
+        const formData = new FormData();
+        formData.append("file", compressed.compressedFile || file, "vista-producto.webp");
+        const result = await uploadProductImage(formData);
+        if (!result.success || !result.url || result.isVideo) throw new Error(result.error || "No se pudo subir una de las fotografías.");
+        uploaded.push(result.url);
+      }
+      setGalleryUrls((current) => [...current, ...uploaded].slice(0, 5));
+      setMediaStatus(\`\${uploaded.length} fotografía(s) adicional(es) cargada(s).\`);
+    } catch (error) {
+      if (uploaded.length) setGalleryUrls((current) => [...current, ...uploaded].slice(0, 5));
+      setMessage({ text: error instanceof Error ? error.message : "No se pudieron subir las vistas adicionales.", ok: false });
+    } finally {
+      setUploadingMedia(false);
+      input.value = "";
+    }
+  };
+
+  const removeGalleryImage = (url: string) => setGalleryUrls((current) => current.filter((item) => item !== url));
+
+  const processImageWithBria = async () => {
+    if (!imageUrl) return;
+    const accepted = window.confirm("Eliminar el fondo con IA usa el servicio Bria y puede consumir créditos o generar un cobro en tu cuenta. ¿Deseas continuar?");
+    if (!accepted) return;
+    setProcessingImage(true);
+    setMessage(null);
+    try {
+      const response = await fetch("/api/studio/bria/image", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ imageUrl }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.imageUrl) throw new Error(result?.error || "No se pudo eliminar el fondo.");
+      setGalleryUrls((current) => Array.from(new Set([imageUrl, ...current])).slice(0, 5));
+      setImageUrl(result.imageUrl);
+      setMediaStatus("Fondo eliminado con IA. La fotografía original se conserva en las vistas adicionales.");
+    } catch (error) {
+      setMessage({ text: error instanceof Error ? error.message : "No se pudo procesar la fotografía con IA.", ok: false });
+    } finally {
+      setProcessingImage(false);
+    }
+  };
+
   const handleModelChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const input = event.currentTarget;
     const file = input.files?.[0];
@@ -691,6 +755,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
         basePrice: Number(basePrice),
         discountPrice: discountPrice ? Number(discountPrice) : null,
         imageUrl: imageUrl.trim() || "",
+        galleryUrls,
         model3dUrl: model3dUrl.trim() || "",
         storeId,
         sku: sku.trim() || undefined,
@@ -736,6 +801,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
       category,
       active: true,
       imageUrl: previewImageUrl,
+      galleryUrls,
       model3dUrl: model3dUrl.trim() || null,
       variants: variants
         .filter((v) => v.size.trim() && v.color.trim())
@@ -748,7 +814,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
           stock: Math.max(0, Number(v.stock) || 0),
         })),
     }),
-    [productName, category, description, parsedBasePrice, parsedDiscount, previewImageUrl, model3dUrl, variants, storeId],
+    [productName, category, description, parsedBasePrice, parsedDiscount, previewImageUrl, galleryUrls, model3dUrl, variants, storeId],
   );
 
   return (
@@ -920,6 +986,43 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
                 <label className="block cursor-pointer text-xs font-bold text-slate-300 underline">Elegir video<input type="file" accept="video/*" onChange={handleMediaChange} disabled={uploadingMedia} className="sr-only" /></label>
               </div>
             </div>
+            <div className="rounded-xl border border-cyan-400/25 bg-[#090e1a] p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-black uppercase text-cyan-200">Más fotografías del zapato</p>
+                  <p className="mt-1 text-[11px] text-slate-400">Agrega hasta cinco vistas: lateral, suela, parte trasera y detalles.</p>
+                </div>
+                <label className="cursor-pointer rounded-lg border border-cyan-400/40 px-3 py-2 text-xs font-bold text-cyan-200 hover:bg-cyan-400/10">
+                  Agregar vistas
+                  <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={handleGalleryChange} disabled={uploadingMedia} className="sr-only" />
+                </label>
+              </div>
+              {galleryUrls.length > 0 && (
+                <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
+                  {galleryUrls.map((url, index) => (
+                    <div key={url} className="relative">
+                      <NextImage src={url} alt={\`Vista adicional \${index + 1}\`} width={120} height={120} unoptimized className="aspect-square w-full rounded-lg bg-slate-900 object-contain" />
+                      <button type="button" onClick={() => removeGalleryImage(url)} aria-label={\`Eliminar vista \${index + 1}\`} className="absolute right-1 top-1 rounded-full bg-black/80 p-1 text-rose-300">
+                        <Trash2 size={12} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+            {imageUrl && (
+              <div className="rounded-xl border border-violet-400/25 bg-violet-400/5 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-black uppercase text-violet-200">Eliminar fondo con IA</p>
+                    <p className="mt-1 text-[11px] text-slate-300">Procesa la foto principal con Bria RMBG 3.0. Puede consumir créditos de tu cuenta.</p>
+                  </div>
+                  <Button type="button" onClick={processImageWithBria} disabled={processingImage || uploadingMedia} className="shrink-0">
+                    {processingImage ? <><Loader2 className="mr-2 animate-spin" size={15} /> Procesando</> : "Quitar fondo"}
+                  </Button>
+                </div>
+              </div>
+            )}
             {uploadingMedia && (
               <div className="flex items-center justify-center gap-2 rounded-xl bg-[#090e1a] p-3 text-xs font-bold text-[#b6f23a]">
                 <Loader2 className="animate-spin" size={18} />
