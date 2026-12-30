@@ -8,7 +8,7 @@ import { Product3DViewer } from "@/components/products/Product3DViewer";
 import { PublicImage } from "@/components/ui/PublicImage";
 import { useCartStore } from "@/stores/useCartStore";
 import { getColorHexForUi } from "@/lib/utils";
-import { getProductModel3dUrl } from "@/lib/product-media";
+import { getProductModel3dUrl, isProductGlbUrl, isProductVideoUrl } from "@/lib/product-media";
 import type { Product, Variant } from "@/types/product";
 
 export function ProductQuickView({
@@ -24,11 +24,13 @@ export function ProductQuickView({
 }) {
   const variants = product.variants ?? [];
   const model3dUrl = getProductModel3dUrl(product.model3dUrl);
+  const galleryImages = Array.from(new Set([product.imageUrl, ...(product.galleryUrls ?? [])].filter((url): url is string => Boolean(url))));
+  const [selectedImageUrl, setSelectedImageUrl] = useState(galleryImages[0] || "/placeholder-shoe.svg");
   const initialVariant = variants.find((variant) => variant.stock > 0) ?? variants[0] ?? null;
   const [selectedColor, setSelectedColor] = useState(initialVariant?.color ?? "");
   const [selectedSize, setSelectedSize] = useState(initialVariant?.size ?? "");
   const [selectedVariantId, setSelectedVariantId] = useState(initialVariant?.id ?? "");
-  const [show3d, setShow3d] = useState(() => Boolean(model3dUrl));
+  const [show3d, setShow3d] = useState(false);
   const [added, setAdded] = useState(false);
   const [cartError, setCartError] = useState<string | null>(null);
   const addItem = useCartStore((state) => state.addItem);
@@ -161,7 +163,7 @@ export function ProductQuickView({
                 />
               ) : (
                 <PublicImage
-                  src={product.imageUrl || "/placeholder-shoe.svg"}
+                  src={selectedImageUrl}
                   alt={product.name}
                   width={1000}
                   height={1000}
@@ -170,10 +172,19 @@ export function ProductQuickView({
                 />
               )}
             </div>
+            {!show3d && galleryImages.length > 1 && (
+              <div className="mt-3 grid grid-cols-5 gap-2">
+                {galleryImages.map((url, index) => (
+                  <button key={url} type="button" onClick={() => setSelectedImageUrl(url)} aria-label={`Ver fotografía ${index + 1}`} aria-pressed={selectedImageUrl === url} className={`overflow-hidden rounded-lg border-2 p-1 ${selectedImageUrl === url ? "border-[#b6f23a]" : "border-slate-700"}`}>
+                    <PublicImage src={url} alt={`Vista ${index + 1} de ${product.name}`} width={100} height={100} className="aspect-square w-full object-contain" />
+                  </button>
+                ))}
+              </div>
+            )}
 
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
               <p className="text-[11px] font-semibold text-slate-400">
-                {model3dUrl ? "Vista rápida · Giro 360° disponible" : "Vista rápida del producto"}
+                {model3dUrl ? isProductGlbUrl(model3dUrl) ? "Modelo 3D real · Vista interactiva" : isProductVideoUrl(model3dUrl) ? "Video del producto · Giro 360°" : "Vista del producto" : "Galería fotográfica del producto"}
               </p>
               {model3dUrl && (
                 <button
@@ -182,7 +193,7 @@ export function ProductQuickView({
                   className="inline-flex items-center gap-2 rounded-full border border-[#b6f23a]/50 bg-[#b6f23a]/15 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wide text-[#b6f23a] transition hover:bg-[#b6f23a] hover:text-slate-950"
                 >
                   {show3d ? <Eye size={14} /> : <Rotate3d size={14} />}
-                  {show3d ? "Ver foto" : "Ver 360° / 3D"}
+                  {show3d ? "Ver foto" : isProductGlbUrl(model3dUrl) ? "Ver modelo 3D" : "Reproducir video 360°"}
                 </button>
               )}
             </div>

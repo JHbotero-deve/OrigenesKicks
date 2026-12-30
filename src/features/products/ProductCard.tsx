@@ -97,7 +97,7 @@ export const ProductCard: React.FC<Props> = ({
     () => (isGlb3d ? isCard3DActive(slotId) : false),
     () => false,
   );
-  const [forcePhoto, setForcePhoto] = useState(false);
+  const [showInteractive, setShowInteractive] = useState(false);
   const [videoVisible, setVideoVisible] = useState(previewMode);
 
   useEffect(() => {
@@ -111,25 +111,6 @@ export const ProductCard: React.FC<Props> = ({
     observer.observe(node);
     return () => observer.disconnect();
   }, [isVideo360, slotId]);
-
-  // Smooth professional mouse-move tilt effect
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (showLive3D) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    const xc = rect.width / 2;
-    const yc = rect.height / 2;
-    const rx = -((y - yc) / yc) * 4;
-    const ry = ((x - xc) / xc) * 4;
-    setTilt({ rx, ry });
-  };
-
-  const handleMouseLeave = () => {
-    setTilt({ rx: 0, ry: 0 });
-  };
 
   const [added, setAdded] = useState(false);
   const [cartError, setCartError] = useState<string | null>(null);
@@ -250,24 +231,17 @@ export const ProductCard: React.FC<Props> = ({
     setTimeout(() => setAdded(false), 2200);
   };
 
-  const activate3D = () => {
-    if (!isGlb3d) return;
-    setForcePhoto(false);
-    prioritizeCard(slotId);
-  };
 
-  const showLive3D = !forcePhoto && ((isVideo360 && (videoVisible || previewMode || typeof IntersectionObserver === "undefined")) || (isGlb3d && slotActive));
+
+  const showLive3D = showInteractive && ((isVideo360 && (videoVisible || previewMode || typeof IntersectionObserver === "undefined")) || (isGlb3d && slotActive));
 
   return (
     <article
       ref={cardRef}
-      onPointerEnter={activate3D}
       className="group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-800/90 bg-[#0f172a]/90 text-slate-100 shadow-[0_12px_32px_rgba(0,0,0,0.35)] backdrop-blur-xl transition-colors duration-200 sm:rounded-[1.75rem] sm:shadow-[0_20px_50px_rgba(0,0,0,0.5)] sm:transition-all sm:duration-300 sm:hover:-translate-y-2 sm:hover:border-slate-700 sm:hover:shadow-[0_30px_70px_rgba(0,0,0,0.7)]"
     >
       {/* Edge-to-edge full-bleed 3D model stage with Professional Studio Lighting */}
       <div
-        onMouseMove={handleMouseMove}
-        onMouseLeave={handleMouseLeave}
         className="product-media-stage relative aspect-square w-full overflow-hidden bg-gradient-to-b from-[#152038] via-[#0b1322] to-[#070b14]"
       >
         {/* Professional Studio Rim Lighting & Power Glow */}
@@ -306,13 +280,15 @@ export const ProductCard: React.FC<Props> = ({
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                setForcePhoto((prev) => !prev);
+                const next = !showInteractive;
+                setShowInteractive(next);
+                if (next && isGlb3d) prioritizeCard(slotId);
               }}
-              aria-label="Alternar vista 3D / Foto"
+              aria-label={showInteractive ? "Ver fotografía" : isGlb3d ? "Ver modelo 3D real" : "Reproducir video 360"}
               className="flex h-7 px-2 items-center justify-center gap-1 rounded-full border border-cyan-400/40 bg-slate-950/85 text-[10px] font-black text-cyan-300 backdrop-blur-md transition hover:bg-cyan-400 hover:text-slate-950 shadow"
-              title={forcePhoto ? "Activar 360°" : "Ver foto"}
+              title={showInteractive ? "Ver fotografía" : isGlb3d ? "Ver modelo 3D real" : "Reproducir video 360°"}
             >
-              <Rotate3d size={12} /> {forcePhoto ? "Foto" : "360°"}
+              <Rotate3d size={12} /> {showInteractive ? "Foto" : isGlb3d ? "3D real" : "Video 360°"}
             </button>
           )}
           {!previewMode && onQuickView && (
@@ -345,11 +321,7 @@ export const ProductCard: React.FC<Props> = ({
             onPointerUp={handleCardPointerUp}
             onPointerCancel={handleCardPointerUp}
             className="relative flex h-full w-full items-center justify-center overflow-hidden cursor-grab active:cursor-grabbing touch-pan-y select-none"
-            style={{
-              transform: `perspective(1000px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
-              transition: isCardDragging ? "none" : "transform 150ms cubic-bezier(0.25, 1, 0.5, 1)",
-              touchAction: cardZoom > 1 ? "none" : "pan-y",
-            }}
+            style={{ touchAction: cardZoom > 1 ? "none" : "pan-y" }}
           >
             <TransparentProductImage
               src={product.imageUrl || "/placeholder-shoe.svg"}
