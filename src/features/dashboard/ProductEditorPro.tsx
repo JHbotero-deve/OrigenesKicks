@@ -23,7 +23,7 @@ import { compressImageToWebP, type CompressionResult } from "@/lib/image-compres
 import { Button } from "@/components/ui/Button";
 import { ProductCard } from "@/features/products/ProductCard";
 import type { Product } from "@/types/product";
-import { isProductImageFile, isProductVideoFile } from "@/lib/product-media";
+import { isProductGlbUrl, isProductImageFile, isProductVideoFile, isProductVideoUrl } from "@/lib/product-media";
 
 const SHOE_SIZES = ["35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45"];
 const SHIRT_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "Única"];
@@ -1089,7 +1089,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
             <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
               Sube un modelo GLB para que el cliente pueda girar el artículo en 3D. Si no tienes el archivo, publica con foto o video 360°.
             </p>
-            {model3dUrl && <p className="mt-2 text-xs font-bold text-emerald-300">Modelo 3D listo para la previsualización.</p>}
+            {model3dUrl && <p className="mt-2 text-xs font-bold text-emerald-300">{isProductGlbUrl(model3dUrl) ? "Modelo 3D real listo para la previsualización." : isProductVideoUrl(model3dUrl) ? "Video 360° listo para la previsualización." : "Archivo de producto listo para la previsualización."}</p>}
           </div>
 
           {/* PASO 2: NOMBRE, PRECIO Y COLOR EN 10 SEGUNDOS */}
