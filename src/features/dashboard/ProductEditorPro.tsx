@@ -488,7 +488,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
     if (!files.length) return;
     const remaining = 6 - galleryUrls.length;
     if (remaining <= 0) {
-      setMessage({ text: "El catálogo admite hasta seis fotografías adicionales a la portada procesada.", ok: false });
+      setMessage({ text: "El catálogo admite hasta seis fotografías en la galería.", ok: false });
       input.value = "";
       return;
     }
@@ -560,7 +560,6 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
         setCatalogRequired(false);
         setCatalogApproved(false);
         setCatalogImageUrl("");
-        setGalleryUrls((current) => current.slice(0, 5));
         setModel3dUrl(videoRes.url);
         setSourceVideoUrl(videoRes.url);
         setProcessedVideoUrl("");
