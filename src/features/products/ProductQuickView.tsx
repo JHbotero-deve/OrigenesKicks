@@ -30,12 +30,10 @@ export function ProductQuickView({
   const [selectedSize, setSelectedSize] = useState(initialVariant?.size ?? "");
   const [selectedVariantId, setSelectedVariantId] = useState(initialVariant?.id ?? "");
   const [show3d, setShow3d] = useState(() => Boolean(model3dUrl));
-  const [selectedImageUrl, setSelectedImageUrl] = useState(galleryImages[0] || "/placeholder-shoe.svg");
+  const [selectedImageUrl, setSelectedImageUrl] = useState<string | null>(null);
   const [added, setAdded] = useState(false);
   const [cartError, setCartError] = useState<string | null>(null);
   const addItem = useCartStore((state) => state.addItem);
-
-  useEffect(() => { setSelectedImageUrl(galleryImages[0] || "/placeholder-shoe.svg"); }, [galleryImages]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -165,7 +163,7 @@ export function ProductQuickView({
                 />
               ) : (
                 <PublicImage
-                  src={selectedImageUrl}
+                  src={selectedImageUrl || galleryImages[0] || "/placeholder-shoe.svg"}
                   alt={product.name}
                   width={1000}
                   height={1000}
