@@ -88,7 +88,7 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.15fr_0.85fr] lg:gap-12">
         <div className="relative">
-          <div className="relative w-full overflow-hidden rounded-[2rem] border border-white/10 bg-[#f1f0ec] shadow-[0_24px_60px_rgba(0,0,0,0.35)]">
+          <div className="relative w-full overflow-hidden rounded-[2rem] border border-white/10 bg-transparent shadow-[0_24px_60px_rgba(0,0,0,0.35)]">
             {hasValidDiscount && discountPercent > 0 && (
               <span className="absolute left-4 top-4 z-20 rounded-full bg-[#b6f23a] px-3 py-1 text-xs font-black uppercase text-slate-950 shadow">
                 -{discountPercent}% OFF

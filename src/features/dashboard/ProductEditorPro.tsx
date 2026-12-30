@@ -631,16 +631,33 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
         }
 
         setImageUrl(uploadRes.url);
-        setCatalogRequired(true);
+        setCatalogRequired(false);
         setCatalogApproved(false);
-        await generateCatalogImage(uploadRes.url);
-        if (result.usedFallback || file.size < 20_480) {
+        setCatalogImageUrl("");
+
+        try {
+          const bgResponse = await fetch("/api/studio/bria/image", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ imageUrl: uploadRes.url }),
+          });
+          const bgResult = await bgResponse.json().catch(() => null);
+          if (bgResponse.ok && bgResult?.imageUrl) {
+            setImageUrl(bgResult.imageUrl);
+            setCutoutImageUrl(bgResult.imageUrl);
+            setMediaStatus(`Foto lista, optimizada y fondo eliminado automáticamente (${result.originalSizeKb} KB).`);
+          } else {
+            setMediaStatus(
+              result.usedFallback || file.size < 20_480
+                ? `Foto cargada con baja resolución (${result.originalSizeKb} KB); puede verse pixelada en la tienda.`
+                : `Foto lista y optimizada (${result.originalSizeKb} KB → ${result.compressedSizeKb} KB).`,
+            );
+          }
+        } catch {
           setMediaStatus(
-            `Foto cargada con baja resolución (${result.originalSizeKb} KB); puede verse pixelada en la tienda.`,
-          );
-        } else {
-          setMediaStatus(
-            `Foto lista y optimizada (${result.originalSizeKb} KB → ${result.compressedSizeKb} KB).`,
+            result.usedFallback || file.size < 20_480
+              ? `Foto cargada con baja resolución (${result.originalSizeKb} KB); puede verse pixelada en la tienda.`
+              : `Foto lista y optimizada (${result.originalSizeKb} KB → ${result.compressedSizeKb} KB).`,
           );
         }
       }
