@@ -94,6 +94,9 @@ model Pedido {
   trackingCode         String       @unique @map("tracking_code")
   customerName         String?
   customerEmail        String?
+  customerPhone        String?      @map("customer_phone")
+  billingDocumentType  String?      @map("billing_document_type")
+  billingDocumentNumber String?     @map("billing_document_number")
   storeId              String?      @map("store_id")
   status               PedidoStatus @default(RECIBIDO)
   totalAmount          Float        @default(0)
@@ -164,6 +167,9 @@ model Factura {
   fullNumber    String
   customerName  String
   customerEmail String?
+  customerPhone String? @map("customer_phone")
+  billingDocumentType String? @map("billing_document_type")
+  billingDocumentNumber String? @map("billing_document_number")
   customerId    String
   paymentMethod String
   subtotal      Float

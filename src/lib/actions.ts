@@ -21,6 +21,9 @@ export async function createOrder(data: {
   clientId?: string;
   customerName: string;
   customerEmail?: string;
+  customerPhone: string;
+  billingDocumentType: string;
+  billingDocumentNumber: string;
   items: { variantId: string; quantity: number; unitPrice: number }[];
   paymentMethod: string;
   totalAmount: number;
@@ -40,8 +43,11 @@ export async function createOrder(data: {
     const dbUser = auth.ok ? auth.dbUser : null;
     const guestName = data.customerName?.trim() || "";
     const guestEmail = data.customerEmail?.trim().toLowerCase() || "";
+    const customerPhone = data.customerPhone?.trim() || "";
+    const billingDocumentType = data.billingDocumentType?.trim().toUpperCase() || "";
+    const billingDocumentNumber = data.billingDocumentNumber?.trim().toUpperCase() || "";
 
-    if (!dbUser && guestName.length < 2) {
+    if (guestName.length < 2) {
       return { success: false, error: "Escribe el nombre completo del cliente." };
     }
 
@@ -49,8 +55,14 @@ export async function createOrder(data: {
       return { success: false, error: "Ingresa un correo válido." };
     }
 
-    if (guestName.length > 100 || guestEmail.length > 150) {
+    if (guestName.length > 100 || guestEmail.length > 150 || customerPhone.length > 30 || billingDocumentNumber.length > 20) {
       return { success: false, error: "Los datos del cliente son demasiado largos." };
+    }
+    if (!/^\+?[0-9\s()-]{7,20}$/.test(customerPhone)) {
+      return { success: false, error: "Ingresa un teléfono o WhatsApp válido." };
+    }
+    if (!["CC", "NIT", "CE", "PASAPORTE", "TI"].includes(billingDocumentType) || !/^[A-Z0-9.-]{5,20}$/.test(billingDocumentNumber)) {
+      return { success: false, error: "Los datos del documento de facturación no son válidos." }
     }
 
     if (!dbUser && data.paymentMethod === "WOMPI" && !guestEmail) {
@@ -185,8 +197,11 @@ export async function createOrder(data: {
         data: {
           clientId: client.id,
           trackingCode,
-          customerName: dbUser ? dbUser.name : guestName,
-          customerEmail: dbUser ? dbUser.email : guestEmail || null,
+          customerName: guestName,
+          customerEmail: guestEmail || dbUser?.email || null,
+          customerPhone,
+          billingDocumentType,
+          billingDocumentNumber,
           storeId: assignedStoreId,
           totalAmount: calculatedTotal,
           paymentMethod: data.paymentMethod,
@@ -298,13 +313,15 @@ export async function createOrder(data: {
 
       const createdOrder = await prisma.pedido.findUnique({
         where: { id: result.pedidoId },
-        select: { totalAmount: true, customerEmail: true, store: { select: { phone: true } } },
+        select: { totalAmount: true, customerEmail: true, customerPhone: true, billingDocumentType: true, billingDocumentNumber: true, store: { select: { phone: true } } },
       });
 
       whatsappLink = buildOrderWhatsAppMessage({
         trackingCode: result.trackingCode ?? "",
         customerName: guestName || dbUser?.name || "Cliente Orígenes",
-        customerPhone: data.shippingAddress?.phone,
+        customerPhone: createdOrder?.customerPhone || customerPhone,
+        billingDocumentType: createdOrder?.billingDocumentType || billingDocumentType,
+        billingDocumentNumber: createdOrder?.billingDocumentNumber || billingDocumentNumber,
         items: emailItems.map((item) => ({
           name: item.variant.product.name,
           size: item.variant.size,

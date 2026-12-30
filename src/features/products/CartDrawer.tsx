@@ -23,6 +23,8 @@ export const CartDrawer: React.FC = () => {
   const [submitting, setSubmitting] = React.useState(false);
   const [customerName, setCustomerName] = React.useState("");
   const [customerEmail, setCustomerEmail] = React.useState("");
+  const [billingDocumentType, setBillingDocumentType] = React.useState("CC");
+  const [billingDocumentNumber, setBillingDocumentNumber] = React.useState("");
   const [lastTrackingCode, setLastTrackingCode] = React.useState("");
   const [lastWhatsAppLink, setLastWhatsAppLink] = React.useState("");
   const [error, setError] = React.useState("");
@@ -42,22 +44,28 @@ export const CartDrawer: React.FC = () => {
     setAcceptedTerms(false);
     setCustomerName("");
     setCustomerEmail("");
+    setBillingDocumentType("CC");
+    setBillingDocumentNumber("");
     setError("");
   };
 
   const handleCheckout = async () => {
     setError("");
     setSuccess("");
-    const finalName = (dbUser?.name || customerName || "Cliente Orígenes Kicks").trim();
-    const finalEmail = (user?.email || customerEmail).trim().toLowerCase();
-    if (!finalName) return setError("Completa el nombre del cliente.");
+    const finalName = (customerName || dbUser?.name || "").trim();
+    const finalEmail = (customerEmail || user?.email || "").trim().toLowerCase();
+    const finalPhone = phone.trim();
+    const finalDocumentNumber = billingDocumentNumber.trim().toUpperCase();
+    if (finalName.length < 2) return setError("Completa el nombre del cliente.");
     if (!finalEmail || !/^\S+@\S+\.\S+$/.test(finalEmail)) return setError("Ingresa un correo válido.");
+    if (!/^\+?[0-9\s()-]{7,20}$/.test(finalPhone)) return setError("Ingresa un teléfono o WhatsApp válido.");
+    if (!["CC", "NIT", "CE", "PASAPORTE", "TI"].includes(billingDocumentType)) return setError("Selecciona el tipo de documento.");
+    if (!/^[A-Z0-9.-]{5,20}$/.test(finalDocumentNumber)) return setError("Ingresa un número de documento válido.");
     if (items.length === 0) return setError("El carrito está vacío.");
     if (new Set(items.map((item) => item.storeId).filter(Boolean)).size > 1) {
       return setError("El carrito puede incluir productos de una sola tienda. Retira los productos de otra tienda para continuar.");
     }
-    if (requiresDelivery && (!address.trim() || !phone.trim() || !city.trim())) return setError("Completa ciudad, dirección y teléfono para coordinar la entrega.");
-    if (requiresDelivery && !/^\+?[0-9\s()-]{7,20}$/.test(phone.trim())) return setError("Ingresa un número de teléfono válido.");
+    if (requiresDelivery && (!address.trim() || !city.trim())) return setError("Completa ciudad y dirección para coordinar la entrega.");
     if (notes.trim().length > 500) return setError("Las observaciones no pueden superar 500 caracteres.");
     if (!acceptedTerms) return setError("Debes aceptar las condiciones de compra para continuar.");
 
@@ -73,6 +81,9 @@ export const CartDrawer: React.FC = () => {
         clientId: dbUser?.id,
         customerName: finalName,
         customerEmail: finalEmail,
+        customerPhone: finalPhone,
+        billingDocumentType,
+        billingDocumentNumber: finalDocumentNumber,
         items: items.map((item) => ({ variantId: item.variantId, quantity: item.quantity, unitPrice: item.price })),
         paymentMethod,
         carrierPreference: paymentMethod === "CONTRA_ENTREGA_NACIONAL" ? carrierPreference : undefined,
@@ -244,24 +255,23 @@ export const CartDrawer: React.FC = () => {
 
               {items.length > 0 && (
                 <section className="space-y-5 px-4 py-5 sm:px-6">
-                  {user && dbUser ? (
-                    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                      <p className="mb-1 text-[10px] font-black uppercase tracking-widest text-slate-500">Cliente Autenticado</p>
-                      <p className="text-sm font-black text-slate-900">{dbUser.name || "Cliente"}</p>
-                      <p className="text-xs text-slate-600">{user.email}</p>
+                  <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
+                    <p className="text-sm font-black uppercase text-emerald-950">Datos para el pedido y la factura</p>
+                    <p className="mt-1 text-xs leading-relaxed text-emerald-900">Usaremos estos datos para registrar la compra y preparar el soporte de facturación.</p>
+                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                      <input value={customerName || dbUser?.name || ""} onChange={(e) => setCustomerName(e.target.value)} autoComplete="name" placeholder="Nombre completo / razón social" className="w-full rounded-xl border border-emerald-200 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-slate-900" />
+                      <input value={customerEmail || user?.email || ""} onChange={(e) => setCustomerEmail(e.target.value)} type="email" autoComplete="email" placeholder="Correo electrónico" className="w-full rounded-xl border border-emerald-200 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-slate-900" />
+                      <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" placeholder="WhatsApp / teléfono de contacto" className="w-full rounded-xl border border-emerald-200 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-slate-900 sm:col-span-2" />
+                      <select value={billingDocumentType} onChange={(e) => setBillingDocumentType(e.target.value)} className="w-full rounded-xl border border-emerald-200 bg-white p-3 text-sm text-slate-900 outline-none focus:border-slate-900">
+                        <option value="CC">Cédula de ciudadanía</option>
+                        <option value="NIT">NIT</option>
+                        <option value="CE">Cédula de extranjería</option>
+                        <option value="PASAPORTE">Pasaporte</option>
+                        <option value="TI">Tarjeta de identidad</option>
+                      </select>
+                      <input value={billingDocumentNumber} onChange={(e) => setBillingDocumentNumber(e.target.value)} autoComplete="off" inputMode="text" placeholder="Número de documento" className="w-full rounded-xl border border-emerald-200 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-slate-900" />
                     </div>
-                  ) : (
-                    <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
-                      <p className="text-sm font-black uppercase text-emerald-950">Datos del Comprador</p>
-                      <p className="mt-1 text-xs leading-relaxed text-emerald-900">
-                        Compra directa sin contraseñas.
-                      </p>
-                      <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                        <input value={customerName} onChange={(e) => setCustomerName(e.target.value)} autoComplete="name" placeholder="Tu Nombre completo" className="w-full rounded-xl border border-emerald-200 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-slate-900" />
-                        <input value={customerEmail} onChange={(e) => setCustomerEmail(e.target.value)} type="email" autoComplete="email" placeholder="Correo electrónico" className="w-full rounded-xl border border-emerald-200 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-slate-900" />
-                      </div>
-                    </div>
-                  )}
+                  </div>
 
                   <div>
                     <div className="mb-3 flex items-center gap-2"><Truck size={17} className="text-emerald-600" /><h3 className="text-sm font-black uppercase italic text-slate-900">Dirección de Entrega</h3></div>
@@ -270,7 +280,7 @@ export const CartDrawer: React.FC = () => {
                       <input value={neighborhood} onChange={(e) => setNeighborhood(e.target.value)} placeholder="Barrio" className="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-emerald-600" />
                     </div>
                     <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Dirección exacta y complemento" className="mt-3 w-full rounded-xl border border-slate-300 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-emerald-600" />
-                    <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="WhatsApp / teléfono de contacto" className="mt-3 w-full rounded-xl border border-slate-300 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-emerald-600" />
+                    <p className="mt-3 text-xs text-slate-500">El teléfono de contacto se registra en los datos de facturación.</p>
                   </div>
 
                   <div>
@@ -312,7 +322,6 @@ export const CartDrawer: React.FC = () => {
                     </label>
                   </div>
 
-                  {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-bold text-red-700">{error}</div>}
                   {success && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4"><div className="flex gap-2"><CheckCircle2 size={18} className="shrink-0 text-emerald-600" /><p className="text-xs font-bold leading-relaxed text-emerald-800">{success}</p></div></div>}
                 </section>
               )}
@@ -327,6 +336,7 @@ export const CartDrawer: React.FC = () => {
                 </div>
 
                 <div className="flex flex-col gap-2">
+                  {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-bold text-red-700">{error}</div>}
                   <Button
                     disabled={submitting}
                     className="w-full rounded-2xl bg-gradient-to-r from-[#b6f23a] to-emerald-400 py-4 text-sm font-black uppercase tracking-wider text-slate-950 shadow-lg hover:brightness-105 active:scale-[0.99] disabled:opacity-50"

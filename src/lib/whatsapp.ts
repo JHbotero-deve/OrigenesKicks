@@ -1,6 +1,6 @@
-export function generateWhatsAppLink(phone: string, message: string) {
+export function generateWhatsAppLink(phone: string, message: string): string | undefined {
   const cleanedPhone = phone.replace(/\D/g, "");
-  if (!cleanedPhone) return "#";
+  if (cleanedPhone.length !== 10 && !(cleanedPhone.length === 12 && cleanedPhone.startsWith("57"))) return undefined;
   const normalizedPhone = cleanedPhone.startsWith("57") ? cleanedPhone : `57${cleanedPhone}`;
   const encodedMessage = encodeURIComponent(message);
   return `https://wa.me/${normalizedPhone}?text=${encodedMessage}`;
@@ -10,6 +10,8 @@ export function buildOrderWhatsAppMessage(params: {
   trackingCode: string;
   customerName: string;
   customerPhone?: string;
+  billingDocumentType?: string;
+  billingDocumentNumber?: string;
   items: { name: string; size?: string | null; color?: string | null; quantity: number; price: number }[];
   totalAmount: number;
   paymentMethod: string;
@@ -17,10 +19,8 @@ export function buildOrderWhatsAppMessage(params: {
   shippingAddress?: { address: string; city: string; phone: string };
   storePhone?: string;
 }) {
-  const targetPhone =
-    params.storePhone?.trim() ||
-    process.env.NEXT_PUBLIC_STORE_PHONE?.trim() ||
-    "573001234567";
+  const targetPhone = params.storePhone?.trim() || process.env.NEXT_PUBLIC_STORE_PHONE?.trim() || "";
+  if (!targetPhone) return undefined;
 
   const paymentLabels: Record<string, string> = {
     WOMPI: "Wompi",
@@ -50,6 +50,7 @@ export function buildOrderWhatsAppMessage(params: {
   const totalLabel = params.paymentMethod === "CONTRA_ENTREGA_NACIONAL" ? "Subtotal calzado" : "Total";
   const message = `👟 *Pedido #${params.trackingCode}*
 👤 *Cliente:* ${params.customerName} (${verifiedCustomerPhone})
+🧾 *Documento:* ${params.billingDocumentType || "No indicado"} ${params.billingDocumentNumber || "No indicado"}
 ${addressText}${carrierText}
 
 *Kicks:*
