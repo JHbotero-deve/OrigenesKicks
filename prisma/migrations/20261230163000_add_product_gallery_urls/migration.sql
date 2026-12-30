@@ -1,1 +1,0 @@
-ALTER TABLE "products" ADD COLUMN "gallery_urls" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];
