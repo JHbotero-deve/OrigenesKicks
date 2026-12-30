@@ -329,7 +329,7 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
             <div className="grid grid-cols-2 gap-2 pt-2 text-[11px] text-slate-400">
               <div className="flex items-center gap-2 rounded-xl bg-[#090e1a] px-3 py-2">
                 <Truck size={14} className="shrink-0 text-[#b6f23a]" />
-                <span>Contra-entrega</span>
+                <span>Pago al recibir según cobertura</span>
               </div>
               <div className="flex items-center gap-2 rounded-xl bg-[#090e1a] px-3 py-2">
                 <ShieldCheck size={14} className="shrink-0 text-cyan-400" />
