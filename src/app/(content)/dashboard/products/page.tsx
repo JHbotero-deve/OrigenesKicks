@@ -9,6 +9,10 @@ type ProductOrderItem = {
   name: string;
   imageUrl: string | null;
   price: number;
+  basePrice: number;
+  discountPrice: number | null;
+  category: string;
+  description: string | null;
   displayOrder: number;
 };
 
@@ -32,12 +36,18 @@ export default async function ProductsAdminPage() {
         name: true,
         imageUrl: true,
         price: true,
+        basePrice: true,
+        discountPrice: true,
+        category: true,
+        description: true,
         displayOrder: true,
       },
     });
     products = orderedProducts.map((product) => ({
       ...product,
       price: Number(product.price),
+      basePrice: Number(product.basePrice ?? product.price),
+      discountPrice: product.discountPrice === null ? null : Number(product.discountPrice),
     }));
   } catch (error) {
     if (isMissingDatabaseColumn(error, "display_order")) {
@@ -46,11 +56,15 @@ export default async function ProductsAdminPage() {
         const legacyProducts = await prisma.product.findMany({
           where: { active: true },
           orderBy: { salesCount: "desc" },
-          select: { id: true, name: true, imageUrl: true, price: true },
+          select: { id: true, name: true, imageUrl: true, price: true, basePrice: true, discountPrice: true, category: true, description: true },
         });
         products = legacyProducts.map((product) => ({
           ...product,
           price: Number(product.price),
+          basePrice: Number(product.basePrice ?? product.price),
+          discountPrice: product.discountPrice === null ? null : Number(product.discountPrice),
+          category: product.category,
+          description: product.description,
           displayOrder: 0,
         }));
       } catch (legacyErr) {
