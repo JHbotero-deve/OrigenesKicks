@@ -126,6 +126,84 @@ export async function createProduct(data: unknown) {
   }
 }
 
+const UpdateProductSchema = z.object({
+  id: z.string().trim().min(1).max(64),
+  name: z.string().trim().min(2).max(120),
+  category: z.string().trim().min(1).max(60),
+  description: z.string().trim().max(1000),
+  basePrice: z.number().finite().positive(),
+  discountPrice: z.number().finite().positive().nullable(),
+  imageUrl: z.string().trim().url().max(1000).nullable(),
+});
+
+export async function updateProduct(data: unknown) {
+  const auth = await requireRole(ROLES_MANAGE_CATALOG);
+  if (!auth.ok) return { success: false, error: "No tienes permisos para editar productos" };
+  const parsed = UpdateProductSchema.safeParse(data);
+  if (!parsed.success) return { success: false, error: parsed.error.issues[0]?.message || "Datos del producto inválidos" };
+  const input = parsed.data;
+  if (input.discountPrice !== null && input.discountPrice >= input.basePrice) {
+    return { success: false, error: "El precio de oferta debe ser menor al precio base" };
+  }
+
+  try {
+    const existing = await prisma.product.findUnique({ where: { id: input.id }, select: { id: true, active: true } });
+    if (!existing || !existing.active) return { success: false, error: "El producto no existe o ya está desactivado" };
+
+    const baseSlug = slugify(input.name);
+    let slug = baseSlug || `producto-${Date.now()}`;
+    let suffix = 1;
+    while (await prisma.product.findFirst({ where: { slug, NOT: { id: input.id } }, select: { id: true } })) {
+      slug = `${baseSlug}-${suffix++}`;
+    }
+
+    const product = await prisma.product.update({
+      where: { id: input.id },
+      data: {
+        name: input.name,
+        slug,
+        category: input.category,
+        description: input.description || null,
+        basePrice: input.basePrice,
+        discountPrice: input.discountPrice,
+        price: input.discountPrice ?? input.basePrice,
+        imageUrl: input.imageUrl,
+      },
+      select: { id: true, name: true },
+    });
+
+    revalidatePath("/products");
+    revalidatePath("/dashboard/products");
+    revalidatePath("/dashboard/inventory");
+    return { success: true, product };
+  } catch (error) {
+    console.error("Error actualizando producto:", error);
+    return { success: false, error: "No se pudo actualizar el producto. Verifica los datos e inténtalo de nuevo." };
+  }
+}
+
+export async function deactivateProduct(productId: unknown) {
+  const auth = await requireRole(ROLES_MANAGE_CATALOG);
+  if (!auth.ok) return { success: false, error: "No tienes permisos para desactivar productos" };
+  const parsed = z.string().trim().min(1).max(64).safeParse(productId);
+  if (!parsed.success) return { success: false, error: "Identificador de producto inválido" };
+
+  try {
+    const result = await prisma.product.updateMany({
+      where: { id: parsed.data, active: true },
+      data: { active: false },
+    });
+    if (result.count !== 1) return { success: false, error: "El producto no existe o ya está desactivado" };
+    revalidatePath("/products");
+    revalidatePath("/dashboard/products");
+    revalidatePath("/dashboard/inventory");
+    return { success: true };
+  } catch (error) {
+    console.error("Error desactivando producto:", error);
+    return { success: false, error: "No se pudo desactivar el producto." };
+  }
+}
+
 const ReorderProductsSchema = z.array(z.string().trim().min(1).max(64)).min(1).max(500)
   .refine((ids) => new Set(ids).size === ids.length, "La lista contiene productos repetidos");
 
