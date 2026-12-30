@@ -332,7 +332,7 @@ export const CartDrawer: React.FC = () => {
                     className="w-full rounded-2xl bg-gradient-to-r from-[#b6f23a] to-emerald-400 py-4 text-sm font-black uppercase tracking-wider text-slate-950 shadow-lg hover:brightness-105 active:scale-[0.99] disabled:opacity-50"
                     onClick={handleCheckout}
                   >
-                    {submitting ? "Procesando Pedido..." : "🛒 CONFIRMAR COMPRA Y PAGAR"}
+                    {submitting ? "Procesando Pedido..." : paymentMethod === "CONTRA_ENTREGA_NACIONAL" ? "SOLICITAR CONTRAENTREGA" : "🛒 CONFIRMAR COMPRA Y PAGAR"}
                   </Button>
 
                   <button
