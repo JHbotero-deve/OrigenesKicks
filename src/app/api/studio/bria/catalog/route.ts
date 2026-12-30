@@ -67,7 +67,7 @@ export async function POST(request: Request) {
       headers: { "Content-Type": "application/json", api_token: token },
       body: JSON.stringify({ image_url: imageUrl, background_color: backgroundColor, content_moderation: true }),
       cache: "no-store",
-      signal: AbortSignal.timeout(50_000),
+      signal: AbortSignal.timeout(40_000),
     });
     const briaResult = await briaResponse.json().catch(() => null);
     const resultUrl = briaResult?.result_url;
@@ -80,7 +80,7 @@ export async function POST(request: Request) {
     const resultUrlParsed = new URL(resultUrl);
     if (resultUrlParsed.protocol !== "https:") throw new Error("Bria devolvió una dirección de imagen no segura.");
 
-    const imageResponse = await fetch(resultUrl, { cache: "no-store", signal: AbortSignal.timeout(20_000) });
+    const imageResponse = await fetch(resultUrl, { cache: "no-store", signal: AbortSignal.timeout(15_000) });
     if (!imageResponse.ok) throw new Error("No se pudo descargar la imagen generada por Bria.");
     const contentType = imageResponse.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
     if (!contentType || !["image/jpeg", "image/png", "image/webp"].includes(contentType)) {
