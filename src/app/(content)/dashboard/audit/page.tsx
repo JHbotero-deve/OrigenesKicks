@@ -1,13 +1,24 @@
 import prisma from "@/lib/db";
-import { getSessionUser } from "@/lib/auth-guard";
+import { requireRole, ROLES_APPROVE_ORDERS } from "@/lib/auth-guard";
+import { redirect } from "next/navigation";
 import CashierRegisterClient from "./CashierRegisterClient";
 
 export const dynamic = "force-dynamic";
 
 export default async function CashierRegisterPage({ searchParams }: { searchParams: Promise<{ storeId?: string }> }) {
-  const [{ dbUser }, params] = await Promise.all([getSessionUser(), searchParams]);
-  const isOwner = dbUser?.role === "OWNER";
-  const requestedStoreId = params.storeId;
+  const auth = await requireRole(ROLES_APPROVE_ORDERS);
+  if (!auth.ok) {
+    if (auth.reason === "NOT_LOGGED_IN") redirect("/login?error=required");
+    return <div>Acceso denegado</div>;
+  }
+
+  const { dbUser } = auth;
+  const [{ storeId: requestedStoreId }] = await Promise.all([searchParams]);
+  const isOwner = dbUser.role === "OWNER";
+
+  if (!isOwner && !dbUser.workStoreId) {
+    return <div>Tu usuario no tiene una tienda asignada.</div>;
+  }
 
   let stores: Array<{ id: string; name: string }> = [];
   try {
@@ -21,12 +32,10 @@ export default async function CashierRegisterPage({ searchParams }: { searchPara
   }
 
   const selectedStore = isOwner
-    ? stores.find((s) => s.id === requestedStoreId) ?? stores.find((s) => s.id === dbUser?.workStoreId) ?? stores[0] ?? null
-    : stores.find((s) => s.id === dbUser?.workStoreId) ?? stores[0] ?? null;
-
+    ? stores.find((s) => s.id === requestedStoreId) ?? stores.find((s) => s.id === dbUser.workStoreId) ?? stores[0] ?? null
+    : stores.find((s) => s.id === dbUser.workStoreId) ?? null;
   const storeId = selectedStore?.id ?? "";
 
-  // Cargar productos con sus variantes y stock para la tienda seleccionada
   let products: Array<{
     id: string;
     name: string;
@@ -48,7 +57,7 @@ export default async function CashierRegisterPage({ searchParams }: { searchPara
         where: { active: true },
         include: {
           variants: {
-            where: { storeId, active: true },
+            where: { storeId, active: true, stock: { gt: 0 } },
             select: { id: true, size: true, color: true, stock: true, price: true },
           },
         },
@@ -56,20 +65,14 @@ export default async function CashierRegisterPage({ searchParams }: { searchPara
       });
 
       products = rawProducts
-        .filter((p) => p.variants.some((v) => v.stock > 0))
-        .map((p) => ({
-          id: p.id,
-          name: p.name,
-          category: p.category,
-          price: p.price,
-          imageUrl: p.imageUrl,
-          variants: p.variants.map((v) => ({
-            id: v.id,
-            size: v.size,
-            color: v.color,
-            stock: v.stock,
-            price: v.price,
-          })),
+        .filter((product) => product.variants.length > 0)
+        .map((product) => ({
+          id: product.id,
+          name: product.name,
+          category: product.category,
+          price: product.price,
+          imageUrl: product.imageUrl,
+          variants: product.variants,
         }));
     } catch (err) {
       console.error("[CashierRegisterPage] Error cargando inventario POS:", err);
