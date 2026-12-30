@@ -1,4 +1,5 @@
-"use client";
+﻿"use client";
+import NextImage from "next/image";
 
 import React, { useState, Suspense } from "react";
 import Link from "next/link";
@@ -109,7 +110,7 @@ export default function LoginPage() {
     <main className="flex min-h-screen items-center justify-center bg-[#060a14] p-4">
       <section className="w-full max-w-[440px] rounded-[2.5rem] border border-slate-800 bg-[#0e1525] p-8 shadow-[0_24px_60px_rgba(0,0,0,0.65)] sm:p-10">
         <div className="mb-8 text-center">
-          <img src="/admin-logo.svg" alt="OK Admin" className="mx-auto mb-3 h-16 w-16 rounded-2xl border border-[#b6f23a]/30 shadow-[0_0_24px_rgba(182,242,58,0.2)]" />
+          <NextImage src="/admin-logo.svg" alt="OK Admin" width={64} height={64} className="mx-auto mb-3 h-16 w-16 rounded-2xl border border-[#b6f23a]/30 shadow-[0_0_24px_rgba(182,242,58,0.2)]" />
           <h1 className="font-['Space_Grotesk'] text-3xl font-black uppercase tracking-tight text-white">
             Orígenes <span className="text-[#b6f23a]">Kicks</span>
           </h1>
@@ -135,3 +136,4 @@ export default function LoginPage() {
     </main>
   );
 }
+

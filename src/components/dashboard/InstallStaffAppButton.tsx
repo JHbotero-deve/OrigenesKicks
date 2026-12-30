@@ -1,4 +1,5 @@
-"use client";
+﻿"use client";
+import NextImage from "next/image";
 
 import React, { useEffect, useState } from "react";
 import { Download, Smartphone, CheckCircle2, X } from "lucide-react";
@@ -60,7 +61,7 @@ export const InstallStaffAppButton: React.FC<{ compact?: boolean }> = ({ compact
             : "inline-flex items-center gap-2.5 rounded-2xl border border-[#b6f23a]/40 bg-[#0d1626] px-4 py-3 text-xs font-black uppercase tracking-wide text-[#b6f23a] shadow-[0_0_24px_rgba(182,242,58,0.14)] transition hover:bg-[#b6f23a] hover:text-slate-950"
         }
       >
-        <img src="/admin-logo.svg" alt="OK Admin" className="h-7 w-7 shrink-0 rounded-lg" />
+        <NextImage src="/admin-logo.svg" alt="OK Admin" width={28} height={28} className="h-7 w-7 shrink-0 rounded-lg" />
         <span className="flex-1 leading-tight">
           Descargar App Equipo
           <span className="block text-[10px] font-semibold opacity-80">Admin · Inventario · Ventas</span>
@@ -80,7 +81,7 @@ export const InstallStaffAppButton: React.FC<{ compact?: boolean }> = ({ compact
               <X size={18} />
             </button>
             <div className="flex items-center gap-3">
-              <img src="/admin-logo.svg" alt="OK Admin" className="h-14 w-14 rounded-2xl border border-[#b6f23a]/40" />
+              <NextImage src="/admin-logo.svg" alt="OK Admin" width={56} height={56} className="h-14 w-14 rounded-2xl border border-[#b6f23a]/40" />
               <div>
                 <p className="text-[10px] font-black uppercase tracking-widest text-[#b6f23a]">App Interna</p>
                 <h3 className="font-[Space_Grotesk] text-lg font-black text-white">OK · Admin &amp; Ops</h3>
@@ -112,3 +113,5 @@ export const InstallStaffAppButton: React.FC<{ compact?: boolean }> = ({ compact
     </>
   );
 };
+
+

@@ -33,6 +33,7 @@ yarn-error.log*
 .vscode/
 
 # local tools / temporary configuration
+.tools/
 .xgrok/
 .netlify/
 

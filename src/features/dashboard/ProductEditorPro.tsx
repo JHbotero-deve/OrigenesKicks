@@ -1,4 +1,5 @@
-"use client";
+﻿"use client";
+import NextImage from "next/image";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -13,8 +14,11 @@ import {
   Loader2,
   ChevronDown,
   ChevronUp,
+  FileSpreadsheet,
+  Upload,
+  FileText,
 } from "lucide-react";
-import { createProduct, uploadProductImage, uploadProductModel } from "@/lib/actions/products";
+import { createProduct, createBulkProducts, uploadProductImage, uploadProductModel, type BulkProductItem } from "@/lib/actions/products";
 import { compressImageToWebP, type CompressionResult } from "@/lib/image-compression";
 import { Button } from "@/components/ui/Button";
 import { ProductCard } from "@/features/products/ProductCard";
@@ -138,6 +142,75 @@ const QUICK_DESCRIPTIONS = [
   { label: "Clásico Street", text: "Diseño atemporal en materiales de alta resistencia y confort anatómico." },
 ];
 
+const QUICK_PRESETS = [
+  {
+    label: "Urbano Air Pro",
+    name: "Orígenes Air Pro",
+    color: "Blanco / Negro",
+    price: "249900",
+    description: "Silueta urbana con amortiguación superior, suela de alto agarre y acabado impecable para uso diario.",
+  },
+  {
+    label: "Street Classic",
+    name: "Orígenes Street Retro",
+    color: "Negro / Gum",
+    price: "229900",
+    description: "Diseño atemporal en materiales de alta resistencia y confort anatómico.",
+  },
+  {
+    label: "Speed Runner",
+    name: "Orígenes Speed Runner",
+    color: "Gris / Azul",
+    price: "269900",
+    description: "Construcción ultraligera y transpirable con retorno de energía en cada pisada.",
+  },
+];
+
+function parseBulkText(text: string): BulkProductItem[] {
+  if (!text || typeof text !== "string") return [];
+  const lines = text.split("\n").map((line) => line.trim()).filter((line) => line.length > 0 && !line.startsWith("#"));
+  const results: BulkProductItem[] = [];
+
+  for (const line of lines) {
+    const delimiter = line.includes("|") ? "|" : line.includes(";") ? ";" : ",";
+    const parts = line.split(delimiter).map((p) => p.trim());
+    if (parts.length < 2) continue;
+
+    if (parts[0].toLowerCase().includes("nombre") || parts[0].toLowerCase().includes("product")) continue;
+
+    const name = parts[0];
+    const priceNum = Number(parts[1].replace(/[^0-9.]/g, ""));
+    if (!name || isNaN(priceNum) || priceNum <= 0) continue;
+
+    const color = parts[2] || "Negro";
+    const sizesStr = parts[3] || "37:3,38:3,39:3,40:3,41:3,42:3,43:3";
+
+    const sizes: { size: string; stock: number }[] = [];
+    const sizeTokens = sizesStr.split(/[,;\s]+/).filter(Boolean);
+    for (const token of sizeTokens) {
+      if (token.includes(":")) {
+        const [s, st] = token.split(":");
+        const size = s.trim();
+        const stock = parseInt(st.trim(), 10) || 3;
+        if (size) sizes.push({ size, stock });
+      } else if (token.trim()) {
+        sizes.push({ size: token.trim(), stock: 3 });
+      }
+    }
+
+    results.push({
+      name,
+      category: "Calzado",
+      basePrice: priceNum,
+      color,
+      sizes: sizes.length > 0 ? sizes : FULL_SHOE_RUN.map((size) => ({ size, stock: 3 })),
+      description: "Modelo importado de catálogo por lote.",
+    });
+  }
+
+  return results;
+}
+
 export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOption[]; canChooseStore: boolean }) => {
   const router = useRouter();
   const [localObjectUrl, setLocalObjectUrl] = useState("");
@@ -164,6 +237,52 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
+
+  // MODO DE EDICIÓN: INDIVIDUAL (CÁMARA/FORM) O LOTE (EXCEL/CSV/TEXTO)
+  const [editorTab, setEditorTab] = useState<"single" | "bulk">("single");
+  const [bulkText, setBulkText] = useState("");
+  const [bulkItems, setBulkItems] = useState<BulkProductItem[]>([]);
+  const [bulkLoading, setBulkLoading] = useState(false);
+
+  const handleBulkTextChange = (value: string) => {
+    setBulkText(value);
+    setBulkItems(parseBulkText(value));
+  };
+
+  const handleBulkFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const content = e.target?.result as string;
+      if (content) {
+        setBulkText(content);
+        setBulkItems(parseBulkText(content));
+      }
+    };
+    reader.readAsText(file);
+    event.target.value = "";
+  };
+
+  const handleImportBulk = async () => {
+    if (bulkItems.length === 0) return;
+    setBulkLoading(true);
+    setMessage(null);
+    try {
+      const res = await createBulkProducts(
+        bulkItems.map((item) => ({ ...item, storeId: storeId || undefined })),
+      );
+      if (!res.success) throw new Error(res.error || "No se pudo realizar la importación masiva.");
+      setMessage({ text: `✅ ¡Éxito! Se importaron ${res.count} productos al inventario correctamente.`, ok: true });
+      setBulkText("");
+      setBulkItems([]);
+      router.refresh();
+    } catch (err) {
+      setMessage({ text: err instanceof Error ? err.message : "Error durante la importación masiva.", ok: false });
+    } finally {
+      setBulkLoading(false);
+    }
+  };
 
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [mediaStatus, setMediaStatus] = useState<string | null>(null);
@@ -293,6 +412,16 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
   const addFullShoeRun = () => {
     const targetColor = mainColor.trim() || "Negro";
     setVariants(FULL_SHOE_RUN.map((size) => ({ size, color: targetColor, stock: "3" })));
+  };
+
+  const applyQuickPreset = (preset: (typeof QUICK_PRESETS)[number]) => {
+    setProductName(preset.name);
+    setCategory("Calzado");
+    setBasePrice(preset.price);
+    handleMainColorChange(preset.color);
+    setDescription(preset.description);
+    setVariants(FULL_SHOE_RUN.map((size) => ({ size, color: preset.color, stock: "3" })));
+    setMediaStatus(`Plantilla "${preset.name}" aplicada. Solo falta la foto o video para publicar.`);
   };
 
   const resetForm = () => {
@@ -613,7 +742,119 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
   );
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <div className="space-y-6">
+      {/* PESTAÑAS DE NAVEGACIÓN: MODO INDIVIDUAL VS IMPORTACIÓN POR LOTE */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setEditorTab("single")}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black uppercase transition ${
+              editorTab === "single"
+                ? "bg-[#b6f23a] text-slate-950 shadow-[0_0_16px_rgba(182,242,58,0.25)]"
+                : "border border-slate-800 bg-[#090e1a] text-slate-400 hover:text-white"
+            }`}
+          >
+            <Camera size={16} /> Publicar 1 a 1 (Cámara / Formulario)
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setEditorTab("bulk")}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black uppercase transition ${
+              editorTab === "bulk"
+                ? "bg-cyan-400 text-slate-950 shadow-[0_0_16px_rgba(34,211,238,0.25)]"
+                : "border border-slate-800 bg-[#090e1a] text-slate-400 hover:text-white"
+            }`}
+          >
+            <FileSpreadsheet size={16} /> Importar por Lote (CSV / Excel / Texto)
+          </button>
+        </div>
+      </div>
+
+      {editorTab === "bulk" ? (
+        <div className="rounded-[1.75rem] border border-slate-800 bg-[#0e1525] p-5 shadow-2xl space-y-6 sm:p-7">
+          <div>
+            <span className="inline-block rounded-full border border-cyan-400/30 bg-cyan-400/15 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-cyan-300">
+              Migración Masiva de Inventario
+            </span>
+            <h2 className="mt-2 font-['Space_Grotesk'] text-2xl font-black uppercase tracking-tight text-white">
+              Carga por Lote desde Excel / CSV o Texto
+            </h2>
+            <p className="mt-1 text-xs text-slate-400">
+              Migra de tu sistema anterior sin pensarlo: pega las líneas formateadas o sube tu archivo CSV/Excel exportado.
+            </p>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-cyan-400/40 bg-[#090e1a] p-6 text-center transition hover:border-cyan-400">
+              <Upload className="mb-2 text-cyan-300" size={32} />
+              <span className="text-sm font-black uppercase text-white">Sube tu archivo .CSV o .TXT</span>
+              <span className="mt-1 text-[11px] text-slate-400">Exportado desde Excel o tu sistema anterior</span>
+              <input type="file" accept=".csv,.txt,.tsv" onChange={handleBulkFileUpload} className="sr-only" />
+            </label>
+
+            <div className="space-y-2">
+              <label className="text-xs font-black uppercase text-cyan-300">O pega el texto formateado (Nombre | Precio | Color | Tallas)</label>
+              <textarea
+                value={bulkText}
+                onChange={(e) => handleBulkTextChange(e.target.value)}
+                rows={5}
+                placeholder={`Ejemplo:\nNike Air Max 90 | 249900 | Negro | 38:3,39:5,40:4,41:2\nAdidas Samba OG | 229900 | Blanco | 37:2,38:4,39:3\nPuma Suede Classic | 199900 | Rojo | 38:2,39:2`}
+                className="w-full rounded-2xl border border-slate-700 bg-[#090e1a] p-3 font-mono text-xs text-white placeholder:text-slate-500 outline-none focus:border-cyan-400"
+              />
+            </div>
+          </div>
+
+          {bulkItems.length > 0 && (
+            <div className="space-y-3 rounded-2xl border border-cyan-400/30 bg-[#090e1a] p-4">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <span className="text-xs font-black uppercase text-cyan-300 flex items-center gap-2">
+                  <FileText size={16} /> Previsualización del Lote ({bulkItems.length} Productos)
+                </span>
+                <span className="text-xs font-bold text-slate-400">
+                  Total pares: {bulkItems.reduce((sum, item) => sum + item.sizes.reduce((s, sz) => s + sz.stock, 0), 0)}
+                </span>
+              </div>
+
+              <div className="max-h-60 overflow-y-auto space-y-2 pr-1">
+                {bulkItems.map((item, idx) => (
+                  <div key={idx} className="flex items-center justify-between rounded-xl bg-slate-900/90 p-3 text-xs">
+                    <div>
+                      <p className="font-black text-white">{item.name}</p>
+                      <p className="text-[10px] text-slate-400">Color: {item.color} · Tallas: {item.sizes.map((s) => `${s.size} (${s.stock})`).join(", ")}</p>
+                    </div>
+                    <span className="font-black text-[#b6f23a]">${item.basePrice.toLocaleString("es-CO")}</span>
+                  </div>
+                ))}
+              </div>
+
+              <Button
+                type="button"
+                disabled={bulkLoading}
+                onClick={handleImportBulk}
+                className="w-full rounded-2xl bg-gradient-to-r from-cyan-400 to-emerald-400 py-4 text-xs font-black uppercase tracking-wider text-slate-950 shadow-lg hover:brightness-105"
+              >
+                {bulkLoading ? "Importando lote..." : `⚡ IMPORTAR TODO EL LOTE (${bulkItems.length} PRODUCTOS)`}
+              </Button>
+            </div>
+          )}
+
+          {message && (
+            <p
+              role="status"
+              className={`rounded-xl border px-4 py-3 text-sm font-bold ${
+                message.ok
+                  ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-200"
+                  : "border-rose-500/40 bg-rose-500/15 text-rose-200"
+              }`}
+            >
+              {message.text}
+            </p>
+          )}
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-6">
       <div className="grid grid-cols-1 gap-6 rounded-[1.75rem] border border-slate-800 bg-[#0e1525] p-4 shadow-2xl sm:rounded-[2rem] sm:p-7 xl:grid-cols-[1.15fr_0.85fr] xl:gap-10">
         <div className="space-y-5">
           <div>
@@ -626,6 +867,28 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
             <p className="mt-1 text-xs text-slate-400 sm:text-sm">
               1. Toma la foto o sube un video corto · 2. Pon nombre y precio · 3. Publica al instante.
             </p>
+          </div>
+
+          {/* PLANTILLAS RÁPIDAS EN 1 TOQUE PARA MIGRACIÓN ACELERADA */}
+          <div className="rounded-2xl border border-emerald-400/30 bg-emerald-400/10 p-3.5 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[11px] font-black uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
+                <Sparkles size={14} /> Plantillas Rápidas (Carga en 1 toque)
+              </span>
+              <span className="text-[10px] font-semibold text-emerald-200/80">Llena datos + serie 37–43 en 0.1s</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {QUICK_PRESETS.map((preset) => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() => applyQuickPreset(preset)}
+                  className="rounded-xl border border-emerald-400/40 bg-slate-900/90 px-3 py-1.5 text-xs font-black uppercase text-emerald-300 transition-all hover:bg-emerald-400 hover:text-slate-950 active:scale-95 shadow-sm"
+                >
+                  + {preset.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           {/* PASO 1: FOTO O VIDEO DIRECTO DESDE CÁMARA O GALERÍA */}
@@ -685,7 +948,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
                   <Button type="button" onClick={() => processVideoWithBria("remove")} disabled={processingVideo || uploadingMedia} className="w-full">Eliminar fondo</Button>
                   <label className="flex cursor-pointer items-center justify-center rounded-xl border border-violet-300/30 bg-violet-300/10 px-3 py-2 text-center text-xs font-bold text-violet-100 hover:bg-violet-300/20">{backgroundImageUrl ? "Cambiar fondo" : "Subir fondo comercial"}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleBackgroundChange} disabled={processingVideo || uploadingMedia} className="sr-only" /></label>
                 </div>
-                {backgroundImageUrl && <div className="flex items-center gap-3 rounded-xl bg-black/20 p-2"><img src={backgroundImageUrl} alt="Fondo comercial seleccionado" className="h-14 w-20 rounded-lg object-cover" /><div className="min-w-0 flex-1 text-xs text-slate-300">Fondo listo para aplicar al video.</div><Button type="button" onClick={() => processVideoWithBria("replace")} disabled={processingVideo || uploadingMedia} className="shrink-0">Aplicar fondo</Button></div>}
+                {backgroundImageUrl && <div className="flex items-center gap-3 rounded-xl bg-black/20 p-2"><NextImage src={backgroundImageUrl} alt="Fondo comercial seleccionado" width={80} height={56} unoptimized className="h-14 w-20 rounded-lg object-cover" /><div className="min-w-0 flex-1 text-xs text-slate-300">Fondo listo para aplicar al video.</div><Button type="button" onClick={() => processVideoWithBria("replace")} disabled={processingVideo || uploadingMedia} className="shrink-0">Aplicar fondo</Button></div>}
                 {processingVideo && <div className="flex items-center gap-2 rounded-xl bg-black/30 p-3 text-xs text-violet-100"><Loader2 className="animate-spin" size={16}/>{processingMessage}</div>}
                 {processedVideoUrl && <div className="space-y-2 rounded-xl border border-emerald-400/25 bg-black/20 p-3"><p className="text-xs font-bold text-emerald-200">Resultado IA listo para revisar</p><video src={processedVideoUrl} controls playsInline className="max-h-64 w-full rounded-lg bg-[#111] object-contain"/><div className="grid grid-cols-2 gap-2"><Button type="button" onClick={() => { setModel3dUrl(processedVideoUrl); setMediaStatus("Video procesado seleccionado para la ficha del producto."); }} className="w-full">Usar resultado</Button><Button type="button" variant="outline" onClick={() => { setModel3dUrl(sourceVideoUrl); setMediaStatus("Video original restaurado en la ficha."); }} className="w-full">Usar original</Button></div></div>}
                 <p className="text-[10px] text-slate-400">Límite del proveedor: 60 segundos por video. El procesamiento requiere BRIA_API_TOKEN en el servidor.</p>
@@ -994,5 +1257,8 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
         {loading ? "Publicando en la tienda..." : "⚡ Publicar modelo ahora"}
       </Button>
     </form>
-  );
+  )}
+</div>
+);
 };
+

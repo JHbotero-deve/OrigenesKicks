@@ -4,15 +4,13 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CartDrawer } from "@/features/products/CartDrawer";
-import { useAuth } from "@/contexts/AuthContext";
-import { Package, ShieldCheck, Menu, X, Rotate3d, Store, LayoutDashboard } from "lucide-react";
+
+import { Package, ShieldCheck, Menu, X, Rotate3d, Store } from "lucide-react";
 
 export const Navbar: React.FC = () => {
   const pathname = usePathname();
-  const { dbUser } = useAuth();
   const [open, setOpen] = useState(false);
   const isDashboard = pathname.startsWith("/dashboard");
-  const canAccessDashboard = ["OWNER", "ADMIN", "SELLER", "DELIVERY"].includes(dbUser?.role ?? "");
 
   if (isDashboard) {
     return (
@@ -89,12 +87,6 @@ export const Navbar: React.FC = () => {
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            {canAccessDashboard && (
-              <Link href="/dashboard" className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#3e5b1f] bg-[#172311] px-2.5 text-[11px] font-bold text-[#b6f23a] transition hover:bg-[#253417] sm:px-3 sm:text-xs">
-                <LayoutDashboard size={15} />
-                Administración
-              </Link>
-            )}
             <CartDrawer />
             <button
               type="button"
@@ -111,12 +103,6 @@ export const Navbar: React.FC = () => {
         {open && (
           <div className="border-t border-slate-800 bg-[#0a101d] p-3 shadow-2xl lg:hidden">
             <div className="grid gap-2">
-              {canAccessDashboard && (
-                <Link href="/dashboard" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-2xl border border-[#3e5b1f] bg-[#172311] px-4 py-3 text-xs font-extrabold uppercase tracking-wide text-[#b6f23a]">
-                  <LayoutDashboard size={17} />
-                  Administración
-                </Link>
-              )}
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const active = pathname === item.href;
@@ -143,3 +129,4 @@ export const Navbar: React.FC = () => {
     </header>
   );
 };
+

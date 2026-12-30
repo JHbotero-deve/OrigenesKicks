@@ -2,6 +2,7 @@
 import { PromoBanner } from "@/features/products/PromoBanner";
 import { SpecialOffersSection } from "@/features/products/SpecialOffersSection";
 import { ShoeShowcase3D } from "@/features/products/ShoeShowcase3D";
+import { CyberShoeShowcase } from "@/features/products/CyberShoeShowcase";
 import { StoresShowcase } from "@/components/layout/StoresShowcase";
 import { PublicityStand } from "@/components/layout/PublicityStand";
 import prisma from "@/lib/db";
@@ -106,7 +107,7 @@ export default async function HomeContent() {
 
   return (
     <div className="w-full px-2 sm:px-4 lg:px-6 space-y-10 pb-16">
-      <ShoeShowcase3D products={showcaseProducts} />
+      {allProducts.length > 0 && <CyberShoeShowcase products={allProducts} />}
       <PromoBanner featuredProducts={allProducts.slice(0, 3)} />
 
       {specialProducts.length > 0 && (

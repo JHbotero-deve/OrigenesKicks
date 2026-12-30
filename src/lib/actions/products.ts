@@ -290,3 +290,98 @@ export async function uploadProductModel(formData: FormData) {
     return { success: false, error: error instanceof Error ? error.message : "Error inesperado al subir el modelo 3D." };
   }
 }
+
+export type BulkProductItem = {
+  name: string;
+  category?: string;
+  description?: string;
+  basePrice: number;
+  discountPrice?: number | null;
+  imageUrl?: string;
+  color: string;
+  sizes: { size: string; stock: number }[];
+  storeId?: string;
+};
+
+export async function createBulkProducts(items: BulkProductItem[]) {
+  const auth = await requireRole(ROLES_MANAGE_CATALOG);
+  if (!auth.ok) return { success: false, error: "No tienes permisos para crear productos por lote." };
+
+  if (!Array.isArray(items) || items.length === 0) {
+    return { success: false, error: "No se proporcionaron productos para importar." };
+  }
+
+  if (items.length > 200) {
+    return { success: false, error: "El límite de importación masiva por lote es de 200 productos por archivo." };
+  }
+
+  try {
+    let createdCount = 0;
+
+    for (const item of items) {
+      if (!item.name || !item.basePrice || item.basePrice <= 0) continue;
+      const cleanName = item.name.trim();
+      if (cleanName.length < 2) continue;
+
+      const requestedStoreId = auth.dbUser.role === "OWNER" ? item.storeId : auth.dbUser.workStoreId;
+      const targetStoreId = requestedStoreId || (await prisma.store.findFirst({ where: { active: true }, select: { id: true } }))?.id;
+      if (!targetStoreId) continue;
+
+      const baseSlug = slugify(cleanName);
+      let slug = baseSlug || `producto-${Date.now()}`;
+      let suffix = 1;
+
+      while (await prisma.product.findUnique({ where: { slug }, select: { id: true } })) {
+        slug = `${baseSlug}-${suffix++}`;
+      }
+
+      const color = (item.color || "Negro").trim();
+      const validSizes = (item.sizes || []).filter((s) => s.size && s.stock >= 0);
+      if (validSizes.length === 0) continue;
+
+      const discountPrice =
+        item.discountPrice && item.discountPrice > 0 && item.discountPrice < item.basePrice
+          ? item.discountPrice
+          : null;
+
+      const variantData = validSizes.map((s, idx) => ({
+        size: String(s.size).trim(),
+        color,
+        stock: Math.min(10000, Math.max(0, Math.floor(s.stock))),
+        sku: `${slug}-${s.size}-${idx + 1}`.toUpperCase().replace(/[^A-Z0-9-]/g, "-"),
+        storeId: targetStoreId,
+      }));
+
+      await prisma.product.create({
+        data: {
+          name: cleanName,
+          slug,
+          category: item.category?.trim() || "Calzado",
+          description: item.description?.trim() || null,
+          price: discountPrice ?? item.basePrice,
+          basePrice: item.basePrice,
+          discountPrice,
+          imageUrl: item.imageUrl?.trim() || null,
+          variants: {
+            create: variantData,
+          },
+        },
+      });
+
+      createdCount++;
+    }
+
+    revalidatePath("/products");
+    revalidatePath("/dashboard/products");
+    revalidatePath("/dashboard/inventory");
+
+    return { success: true, count: createdCount };
+  } catch (error) {
+    console.error("Error en importación masiva:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Error durante la importación masiva.",
+    };
+  }
+}
+
