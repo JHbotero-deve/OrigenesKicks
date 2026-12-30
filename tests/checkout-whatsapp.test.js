@@ -13,8 +13,15 @@ const order = {
   paymentMethod: "TRANSFERENCIA",
 };
 
-test("no genera un enlace de WhatsApp cuando no existe un número de tienda configurado", () => {
-  assert.equal(buildOrderWhatsAppMessage(order), undefined);
+test("no genera un enlace de WhatsApp si no existe un teléfono de tienda configurado", () => {
+  const previousPhone = process.env.NEXT_PUBLIC_STORE_PHONE;
+  process.env.NEXT_PUBLIC_STORE_PHONE = "";
+  try {
+    assert.equal(buildOrderWhatsAppMessage(order), undefined);
+  } finally {
+    if (previousPhone === undefined) delete process.env.NEXT_PUBLIC_STORE_PHONE;
+    else process.env.NEXT_PUBLIC_STORE_PHONE = previousPhone;
+  }
 });
 
 test("genera un enlace manual con teléfono y documento de facturación", () => {
@@ -27,4 +34,8 @@ test("genera un enlace manual con teléfono y documento de facturación", () => 
   assert.match(message, /3001234567/);
   assert.match(message, /CC 1234567890/);
   assert.match(message, /OK-ABC123/);
+});
+
+test("rechaza números de WhatsApp que no tienen formato colombiano válido", () => {
+  assert.equal(buildOrderWhatsAppMessage({ ...order, storePhone: "123" }), undefined);
 });

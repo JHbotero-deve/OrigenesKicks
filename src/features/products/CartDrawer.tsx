@@ -230,7 +230,7 @@ export const CartDrawer: React.FC = () => {
                   <p className="text-[10px] font-black uppercase tracking-widest text-emerald-700">Pedido Creado con Éxito</p>
                   <p className="text-2xl font-black tracking-widest text-slate-950">{lastTrackingCode}</p>
                   <p className="text-xs font-medium text-emerald-950 leading-relaxed">
-                    Tu reserva de 24h quedó registrada. Envía los detalles directamente a nuestro WhatsApp para agilizar la entrega.
+                    Tu reserva de 24h quedó registrada. {lastWhatsAppLink ? "Abre WhatsApp para enviar los datos del pedido a la tienda." : "El WhatsApp de la tienda aún no está configurado; conserva tu código para consultarlo."}
                   </p>
                   <div className="pt-2 flex flex-col sm:flex-row gap-2 justify-center">
                     {lastWhatsAppLink && (
