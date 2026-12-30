@@ -100,7 +100,7 @@ export default function OrderCard({ order, role }: { order: Order; role: Role | 
     setLoading(true);
     setError('');
     try {
-      const result = await confirmNationalShippingQuote(order.envio?.id ?? '', amount);
+      const result = await confirmNationalShippingQuote(order.envio?.id ?? '', amount, customerAcceptedQuote);
       if (!result.success) {
         setError(result.error || 'No se pudo guardar la cotización.');
         return;
