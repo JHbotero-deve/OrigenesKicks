@@ -290,7 +290,7 @@ export const CartDrawer: React.FC = () => {
                         <p className="text-sm font-black uppercase text-emerald-950">Transportadora preferida</p>
                         <p className="mt-1 text-xs leading-relaxed text-emerald-900">Selecciona una preferencia. Orígenes Kicks verificará cobertura, disponibilidad del recaudo y tarifa antes de autorizar el despacho.</p>
                       </div>
-                      <select value={carrierPreference} onChange={(e) => setCarrierPreference(e.target.value)} className="w-full rounded-xl border border-emerald-300 bg-white p-3 text-sm font-bold text-slate-950 outline-none focus:border-emerald-600">
+                      <select value={carrierPreference} onChange={(e) => setCarrierPreference(e.target.value as "COORDINADORA" | "SERVIENTREGA" | "TCC" | "SIN_PREFERENCIA")} className="w-full rounded-xl border border-emerald-300 bg-white p-3 text-sm font-bold text-slate-950 outline-none focus:border-emerald-600">
                         <option value="SIN_PREFERENCIA">La que tenga cobertura y contraentrega</option>
                         <option value="COORDINADORA">Coordinadora</option>
                         <option value="SERVIENTREGA">Servientrega</option>
