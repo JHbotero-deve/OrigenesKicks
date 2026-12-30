@@ -31,6 +31,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
           basePrice: fallback.basePrice,
           discountPrice: fallback.discountPrice,
           imageUrl: fallback.imageUrl,
+          galleryUrls: fallback.galleryUrls ?? [],
           model3dUrl: getProductModel3dUrl(fallback.model3dUrl),
           variants: (fallback.variants ?? []).map((variant) => ({
             id: variant.id,
@@ -54,6 +55,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
         basePrice: product.basePrice ?? product.price,
         discountPrice: product.discountPrice,
         imageUrl: product.imageUrl,
+        galleryUrls: product.galleryUrls ?? [],
         model3dUrl: getProductModel3dUrl(product.model3dUrl),
         variants: product.variants.map((variant) => ({
           id: variant.id,

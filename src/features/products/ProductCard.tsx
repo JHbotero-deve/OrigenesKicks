@@ -97,7 +97,7 @@ export const ProductCard: React.FC<Props> = ({
     () => (isGlb3d ? isCard3DActive(slotId) : false),
     () => false,
   );
-  const [forcePhoto, setForcePhoto] = useState(false);
+  const [showInteractive, setShowInteractive] = useState(false);
   const [videoVisible, setVideoVisible] = useState(previewMode);
 
   useEffect(() => {
@@ -202,13 +202,9 @@ export const ProductCard: React.FC<Props> = ({
     setTimeout(() => setAdded(false), 2200);
   };
 
-  const activate3D = () => {
-    if (!isGlb3d) return;
-    setForcePhoto(false);
-    prioritizeCard(slotId);
-  };
 
-  const showLive3D = !forcePhoto && ((isVideo360 && (videoVisible || previewMode || typeof IntersectionObserver === "undefined")) || (isGlb3d && slotActive));
+
+  const showLive3D = showInteractive && ((isVideo360 && (videoVisible || previewMode || typeof IntersectionObserver === "undefined")) || (isGlb3d && slotActive));
 
   return (
     <article
@@ -249,11 +245,13 @@ export const ProductCard: React.FC<Props> = ({
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                setForcePhoto((prev) => !prev);
+                const next = !showInteractive;
+                setShowInteractive(next);
+                if (next && isGlb3d) prioritizeCard(slotId);
               }}
-              aria-label="Alternar vista 3D / Foto"
+              aria-label={showInteractive ? "Ver fotografía" : isGlb3d ? "Ver modelo 3D real" : "Reproducir video 360"}
               className="flex h-7 px-2 items-center justify-center gap-1 rounded-full border border-cyan-400/40 bg-slate-950/85 text-[10px] font-black text-cyan-300 backdrop-blur-md transition hover:bg-cyan-400 hover:text-slate-950 shadow"
-              title={forcePhoto ? "Activar 360°" : "Ver foto"}
+              title={showInteractive ? "Ver fotografía" : isGlb3d ? "Ver modelo 3D real" : "Reproducir video 360°"}
             >
               <Rotate3d size={12} /> {forcePhoto ? "Foto" : isVideo360 ? "360°" : "3D"}
             </button>
@@ -282,7 +280,14 @@ export const ProductCard: React.FC<Props> = ({
             className="!h-full !min-h-0"
           />
         ) : (
-          <div className="relative flex h-full w-full items-center justify-center overflow-hidden">
+          <div
+            onPointerDown={handleCardPointerDown}
+            onPointerMove={handleCardPointerMove}
+            onPointerUp={handleCardPointerUp}
+            onPointerCancel={handleCardPointerUp}
+            className="relative flex h-full w-full items-center justify-center overflow-hidden cursor-grab active:cursor-grabbing touch-pan-y select-none"
+            style={{ touchAction: cardZoom > 1 ? "none" : "pan-y" }}
+          >
             <TransparentProductImage
               src={product.imageUrl || "/placeholder-shoe.svg"}
               alt={product.name}

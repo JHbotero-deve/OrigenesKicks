@@ -72,7 +72,7 @@ export async function createPosSale(input: {
           trackingCode,
           customerName: input.customerName?.trim() || "Cliente Presencial (Caja)",
           customerEmail: "pos@origeneskicks.com",
-          status: "CONFIRMADO",
+          status: "RECIBIDO",
           paymentStatus: "APPROVED",
           paymentMethod: input.paymentMethod,
           totalAmount,

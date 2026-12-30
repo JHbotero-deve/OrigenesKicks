@@ -94,6 +94,7 @@ export const Product3DViewer: React.FC<Product3DViewerProps> = ({
           src={resolvedModelUrl}
           poster={resolvedImage !== "/placeholder-shoe.svg" ? resolvedImage : undefined}
           autoPlay
+          preload="metadata"
           loop
           muted
           playsInline
