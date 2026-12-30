@@ -219,6 +219,7 @@ export const InventoryKardexView = ({ initialProducts }: { initialProducts: Inve
                 {filteredProducts.slice(0, visibleCount).map((product) => {
                   const stock = product.variants.reduce((sum, variant) => sum + variant.stock, 0);
                   const low = product.variants.filter((variant) => variant.stock > 0 && variant.stock <= 2).length;
+                  const out = product.variants.filter((variant) => variant.stock <= 0).length;
                   return (
                     <button key={product.id} type="button" onClick={() => setSelectedProductId(product.id)} className="group min-w-0 rounded-2xl border border-slate-800 bg-[#0e1525] p-2.5 text-left transition hover:border-[#b6f23a]/60 hover:bg-[#111d31] focus:outline-none focus:ring-2 focus:ring-[#b6f23a]">
                       <div className="relative mb-2 flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-[radial-gradient(circle_at_top,#1b2a43,#080d18)] p-2">
@@ -228,7 +229,7 @@ export const InventoryKardexView = ({ initialProducts }: { initialProducts: Inve
                       <p className="truncate text-xs font-black uppercase text-white" title={product.name}>{product.name}</p>
                       <p className="mt-1 text-[10px] text-slate-400">{product.variants.length} tallas / variantes</p>
                       <div className="mt-2 flex items-center justify-between gap-1 text-[10px]">
-                        <span className={stock <= 0 ? "text-rose-300" : low ? "text-amber-300" : "text-emerald-300"}>{stock <= 0 ? "Agotado" : low ? "Revisar stock" : "Disponible"}</span>
+                        <span className={stock <= 0 ? "text-rose-300" : low || out ? "text-amber-300" : "text-emerald-300"}>{stock <= 0 ? "Agotado" : low || out ? "Revisar stock" : "Disponible"}</span>
                         <ChevronRight size={14} className="text-slate-500 group-hover:text-[#b6f23a]" />
                       </div>
                     </button>
