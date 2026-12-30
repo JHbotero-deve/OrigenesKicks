@@ -48,7 +48,7 @@ export function ShoeShowcase3D({ products }: ShoeShowcase3DProps) {
   return (
     <section
       aria-label="Exhibición de calzado en 3D"
-      className="relative isolate mb-8 h-[270px] w-full overflow-hidden rounded-[1.75rem] bg-[#05070b] sm:mb-10 sm:h-[360px] sm:rounded-[2rem] lg:h-[430px]"
+      className="relative isolate mb-0 h-[280px] w-full overflow-hidden rounded-[1.5rem] bg-[#05070b] sm:h-[390px] sm:rounded-[2rem] lg:h-[460px]"
     >
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_44%,rgba(94,116,137,0.22),transparent_48%),linear-gradient(180deg,#080b11_0%,#030509_100%)]" />
       <div className="pointer-events-none absolute left-1/2 top-[76%] h-12 w-[42%] -translate-x-1/2 rounded-full bg-cyan-100/10 blur-3xl" />
