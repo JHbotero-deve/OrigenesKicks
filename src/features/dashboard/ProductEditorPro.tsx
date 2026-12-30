@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import NextImage from "next/image";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -494,16 +494,20 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
         setProcessedVideoUrl("");
         if (videoPreviewUrl) URL.revokeObjectURL(videoPreviewUrl);
         setVideoPreviewUrl("");
-        const result: CompressionResult = await compressImageToWebP(file, 1200, 0.84);
-        if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
+        const result: CompressionResult = await compressImageToWebP(file, 1400, 0.86);
+        if (localObjectUrl && localObjectUrl !== result.previewUrl) {
+          URL.revokeObjectURL(localObjectUrl);
+        }
         setLocalObjectUrl(result.previewUrl);
+
         const detectedColor = await detectDominantShoeColor(result.previewUrl);
         if (detectedColor) {
           handleMainColorChange(detectedColor);
         }
 
+        const fileToUpload = result.compressedFile || file;
         const formData = new FormData();
-        const webpBlob = "blob" in result && result.blob instanceof Blob ? result.blob : await (await fetch(result.previewUrl)).blob(); formData.append("file", new File([webpBlob], "product.webp", { type: "image/webp" }));
+        formData.append("file", fileToUpload, fileToUpload.name || "product.webp");
         const uploadRes = await uploadProductImage(formData);
 
         if (!uploadRes.success || !uploadRes.url) {
@@ -511,9 +515,15 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
         }
 
         setImageUrl(uploadRes.url);
-        setMediaStatus(
-          `Foto lista y optimizada (${result.originalSizeKb} KB → ${result.compressedSizeKb} KB).`,
-        );
+        if (result.usedFallback || file.size < 20_480) {
+          setMediaStatus(
+            `Foto cargada con baja resolución (${result.originalSizeKb} KB); puede verse pixelada en la tienda.`,
+          );
+        } else {
+          setMediaStatus(
+            `Foto lista y optimizada (${result.originalSizeKb} KB → ${result.compressedSizeKb} KB).`,
+          );
+        }
       }
     } catch (error) {
       setMessage({
@@ -1261,4 +1271,5 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
 </div>
 );
 };
+
 
