@@ -13,6 +13,7 @@ export const CartDrawer: React.FC = () => {
   const { user, dbUser } = useAuth();
   const [isOpen, setIsOpen] = React.useState(false);
   const [paymentMethod, setPaymentMethod] = React.useState("TRANSFERENCIA");
+  const [carrierPreference, setCarrierPreference] = React.useState("SIN_PREFERENCIA");
   const [address, setAddress] = React.useState("");
   const [phone, setPhone] = React.useState("");
   const [city, setCity] = React.useState("Medellín");
@@ -36,6 +37,7 @@ export const CartDrawer: React.FC = () => {
     setPhone("");
     setCity("Medellín");
     setNeighborhood("");
+    setCarrierPreference("SIN_PREFERENCIA");
     setNotes("");
     setAcceptedTerms(false);
     setCustomerName("");
@@ -73,6 +75,7 @@ export const CartDrawer: React.FC = () => {
         customerEmail: finalEmail,
         items: items.map((item) => ({ variantId: item.variantId, quantity: item.quantity, unitPrice: item.price })),
         paymentMethod,
+        carrierPreference: paymentMethod === "CONTRA_ENTREGA_NACIONAL" ? carrierPreference : undefined,
         totalAmount: totalPrice,
         shippingAddress,
         notes: notes.trim() || undefined,
@@ -275,10 +278,27 @@ export const CartDrawer: React.FC = () => {
                     <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm font-bold text-slate-950 outline-none transition focus:border-emerald-600">
                       <option value="WOMPI">Wompi — tarjeta / PSE / Nequi online</option>
                       <option value="TRANSFERENCIA">Transferencia directa — Nequi / Daviplata</option>
-                      <option value="CONTRA_ENTREGA_MEDELLIN">Contra-entrega — Medellín y Valle de Aburrá</option>
+                      <option value="CONTRA_ENTREGA_MEDELLIN">Contraentrega — Medellín y Valle de Aburrá</option>
+                      <option value="CONTRA_ENTREGA_NACIONAL">Contraentrega nacional — paga al recibir</option>
                       <option value="EFECTIVO">Pago en tienda física</option>
                     </select>
                   </div>
+
+                  {paymentMethod === "CONTRA_ENTREGA_NACIONAL" && (
+                    <div className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+                      <div>
+                        <p className="text-sm font-black uppercase text-emerald-950">Transportadora preferida</p>
+                        <p className="mt-1 text-xs leading-relaxed text-emerald-900">Selecciona una preferencia. Orígenes Kicks verificará cobertura, disponibilidad del recaudo y tarifa antes de autorizar el despacho.</p>
+                      </div>
+                      <select value={carrierPreference} onChange={(e) => setCarrierPreference(e.target.value)} className="w-full rounded-xl border border-emerald-300 bg-white p-3 text-sm font-bold text-slate-950 outline-none focus:border-emerald-600">
+                        <option value="SIN_PREFERENCIA">La que tenga cobertura y contraentrega</option>
+                        <option value="COORDINADORA">Coordinadora</option>
+                        <option value="SERVIENTREGA">Servientrega</option>
+                        <option value="TCC">TCC</option>
+                      </select>
+                      <p className="text-xs font-semibold leading-relaxed text-emerald-950">El envío se cotiza según el destino. Te confirmaremos el valor total por WhatsApp. No despacharemos sin tu confirmación.</p>
+                    </div>
+                  )}
 
                   <div>
                     <label className="mb-2 block text-[10px] font-black uppercase tracking-widest text-slate-500">Observaciones (Opcional)</label>
@@ -302,7 +322,7 @@ export const CartDrawer: React.FC = () => {
             {items.length > 0 && (
               <footer className="shrink-0 border-t border-slate-200 bg-white p-4 shadow-[0_-8px_20px_rgba(0,0,0,0.08)] sm:p-5">
                 <div className="mb-3 flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase text-slate-500">Total a Pagar</span>
+                  <span className="text-xs font-bold uppercase text-slate-500">{paymentMethod === "CONTRA_ENTREGA_NACIONAL" ? "Subtotal zapatos · envío por cotizar" : "Total a Pagar"}</span>
                   <span className="text-2xl font-black text-slate-950">${totalPrice.toLocaleString("es-CO")}</span>
                 </div>
 
