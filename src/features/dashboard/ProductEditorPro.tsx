@@ -672,7 +672,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
         uploaded.push(result.url);
       }
       setGalleryUrls((current) => [...current, ...uploaded].slice(0, 5));
-      setMediaStatus(\`\${uploaded.length} fotografía(s) adicional(es) cargada(s).\`);
+      setMediaStatus(`\${uploaded.length} fotografía(s) adicional(es) cargada(s).`);
     } catch (error) {
       if (uploaded.length) setGalleryUrls((current) => [...current, ...uploaded].slice(0, 5));
       setMessage({ text: error instanceof Error ? error.message : "No se pudieron subir las vistas adicionales.", ok: false });
@@ -1001,8 +1001,8 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
                 <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
                   {galleryUrls.map((url, index) => (
                     <div key={url} className="relative">
-                      <NextImage src={url} alt={\`Vista adicional \${index + 1}\`} width={120} height={120} unoptimized className="aspect-square w-full rounded-lg bg-slate-900 object-contain" />
-                      <button type="button" onClick={() => removeGalleryImage(url)} aria-label={\`Eliminar vista \${index + 1}\`} className="absolute right-1 top-1 rounded-full bg-black/80 p-1 text-rose-300">
+                      <NextImage src={url} alt={`Vista adicional \${index + 1}`} width={120} height={120} unoptimized className="aspect-square w-full rounded-lg bg-slate-900 object-contain" />
+                      <button type="button" onClick={() => removeGalleryImage(url)} aria-label={`Eliminar vista \${index + 1}`} className="absolute right-1 top-1 rounded-full bg-black/80 p-1 text-rose-300">
                         <Trash2 size={12} />
                       </button>
                     </div>
