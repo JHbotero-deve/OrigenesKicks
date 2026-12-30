@@ -125,8 +125,8 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
           {!view3d && galleryImages.length > 1 && (
             <div className="mt-3 grid grid-cols-5 gap-2 sm:gap-3" aria-label="Fotografías del producto">
               {galleryImages.map((url, index) => (
-                <button key={url} type="button" onClick={() => setSelectedImageUrl(url)} aria-label={\`Ver fotografía \${index + 1}\`} aria-pressed={selectedImageUrl === url} className={\`overflow-hidden rounded-xl border-2 bg-[#0e1525] p-1 transition \${selectedImageUrl === url ? "border-[#b6f23a]" : "border-slate-700 hover:border-slate-500"}\`}>
-                  <TransparentProductImage src={url} alt={\`\${product.name}, vista \${index + 1}\`} className="aspect-square w-full" />
+                <button key={url} type="button" onClick={() => setSelectedImageUrl(url)} aria-label={`Ver fotografía \${index + 1}`} aria-pressed={selectedImageUrl === url} className={`overflow-hidden rounded-xl border-2 bg-[#0e1525] p-1 transition \${selectedImageUrl === url ? "border-[#b6f23a]" : "border-slate-700 hover:border-slate-500"}`}>
+                  <TransparentProductImage src={url} alt={`\${product.name}, vista \${index + 1}`} className="aspect-square w-full" />
                 </button>
               ))}
             </div>
