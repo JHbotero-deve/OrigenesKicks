@@ -173,8 +173,9 @@ async function composeProductBackground(
   const width = cutout.naturalWidth || 1200;
   const height = cutout.naturalHeight || 1200;
   const canvas = document.createElement("canvas");
-  canvas.width = Math.min(width, 1800);
-  canvas.height = Math.round(height * (canvas.width / width));
+  const scale = Math.min(1, 1800 / Math.max(width, height));
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
   const context = canvas.getContext("2d");
   if (!context) throw new Error("No se pudo preparar el fondo del producto.");
 
