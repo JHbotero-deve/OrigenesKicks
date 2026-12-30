@@ -314,6 +314,7 @@ export async function createOrder(data: {
         })),
         totalAmount: Number(createdOrder?.totalAmount ?? 0),
         paymentMethod: data.paymentMethod,
+        carrierPreference: data.carrierPreference,
         shippingAddress: data.shippingAddress,
         storePhone: createdOrder?.store?.phone || undefined,
       });
