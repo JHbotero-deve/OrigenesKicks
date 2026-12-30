@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Flame, ShieldCheck, Sparkles, ShoppingBag, Truck } from "lucide-react";
 import { TransparentProductImage } from "@/components/ui/TransparentProductImage";
 import type { Product } from "@/types/product";
 
@@ -11,150 +11,144 @@ interface PromoBannerProps {
 }
 
 export const PromoBanner: React.FC<PromoBannerProps> = ({ featuredProducts = [] }) => {
-  const showcaseItems = featuredProducts.slice(0, 3);
+  const showcaseItems = featuredProducts.slice(0, 4);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const activeItem = showcaseItems[selectedIndex] ?? showcaseItems[0] ?? null;
 
   const cleanName = (name?: string) =>
     (name || "Orígenes Barrio 01").replace(/^DEMO\s*-\s*/i, "").trim();
 
-  return (
-    <section className="relative mb-10 overflow-hidden rounded-[2rem] border border-cyan-300/15 bg-[radial-gradient(circle_at_72%_45%,_#0b4a6f_0%,_#06273d_42%,_#03101c_100%)] px-6 py-8 shadow-[0_30px_80px_rgba(2,10,20,0.75)] sm:px-10 sm:py-12 lg:px-14 lg:py-14">
-      {/* Iluminación radial azul petróleo */}
-      <div className="pointer-events-none absolute -right-24 -top-24 h-[460px] w-[460px] rounded-full bg-cyan-400/15 blur-3xl" />
-      <div className="pointer-events-none absolute bottom-0 left-1/3 h-64 w-96 rounded-full bg-sky-500/10 blur-3xl" />
+  const basePrice = Number(activeItem?.basePrice || 249900);
+  const discountNum = activeItem?.discountPrice ? Number(activeItem.discountPrice) : null;
+  const hasDiscount =
+    discountNum !== null &&
+    Number.isFinite(discountNum) &&
+    Number.isFinite(basePrice) &&
+    discountNum > 0 &&
+    discountNum < basePrice;
+  const price = hasDiscount && discountNum !== null ? discountNum : basePrice;
+  const pctOff = hasDiscount && basePrice > 0 ? Math.round(((basePrice - price) / basePrice) * 100) : 15;
 
-      <div className="relative z-10 grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10">
-        {/* Columna izquierda */}
-        <div className="flex flex-col justify-between">
+  return (
+    <section className="relative isolate overflow-hidden rounded-[2rem] border border-cyan-500/25 bg-gradient-to-br from-[#070d1a] via-[#09152b] to-[#040812] px-5 py-7 text-white shadow-[0_30px_90px_rgba(2,10,25,0.85)] backdrop-blur-2xl sm:px-8 sm:py-10 lg:px-12 lg:py-12">
+      {/* Glow Effects */}
+      <div className="pointer-events-none absolute -right-20 -top-20 h-96 w-96 rounded-full bg-cyan-400/15 blur-[120px]" />
+      <div className="pointer-events-none absolute -left-20 -bottom-20 h-96 w-96 rounded-full bg-[#b6f23a]/10 blur-[120px]" />
+
+      <div className="relative z-10 grid items-center gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:gap-10">
+        {/* Columna Izquierda: Información de Alto Impacto */}
+        <div className="flex flex-col justify-between space-y-6">
           <div>
-            <h1 className="font-['Space_Grotesk'] text-4xl font-black leading-[1.02] tracking-tight text-white sm:text-5xl lg:text-[3.6rem]">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#b6f23a]/40 bg-[#b6f23a]/15 px-3.5 py-1 text-[10px] font-black uppercase tracking-widest text-[#b6f23a]">
+                <Flame size={12} /> Tendencia Medellín
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/40 bg-cyan-400/15 px-3.5 py-1 text-[10px] font-black uppercase tracking-widest text-cyan-300">
+                <ShieldCheck size={12} /> Reserva 24h Garantizada
+              </span>
+            </div>
+
+            <h1 className="mt-4 font-['Space_Grotesk'] text-3xl font-black leading-[1.05] tracking-tight text-white sm:text-5xl lg:text-[3.4rem]">
               Estilo Real
-              <span className="block">en Cada</span>
-              <span className="block">Paso</span>
+              <span className="block text-transparent bg-clip-text bg-gradient-to-r from-white via-cyan-200 to-[#b6f23a]">
+                en Cada Paso
+              </span>
             </h1>
 
-            <p className="mt-4 max-w-md text-sm leading-relaxed text-slate-200/85 sm:text-[15px]">
-              Nuestros últimos diseños combinan amortiguación superior, confort urbano y acabado impecable. Creados para caminar Medellín con identidad propia.
+            <p className="mt-3 max-w-lg text-xs leading-relaxed text-slate-300 sm:text-sm">
+              Diseños urbanos con amortiguación superior, confort anatómico y acabados de alta gama. Listos para enviar o retirar en tienda física.
             </p>
 
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <a
-                href="#catalogo-kicks"
-                className="inline-flex items-center gap-2 rounded-full bg-[#b6f23a] px-6 py-3 text-xs font-black tracking-wide text-slate-950 shadow-[0_10px_28px_rgba(182,242,58,0.28)] transition hover:brightness-105"
-              >
-                Comprar ahora <ArrowRight size={14} />
-              </a>
-              <Link
-                href="/posventa"
-                className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-5 py-3 text-xs font-bold text-slate-100 backdrop-blur-md transition hover:border-white/30 hover:bg-white/10"
-              >
-                Rastrear pedido
-              </Link>
+            {/* Precio & Acciones */}
+            <div className="mt-6 flex flex-wrap items-center gap-4">
+              <div className="flex items-baseline gap-2.5">
+                <span className="text-3xl font-black text-[#b6f23a]">
+                  ${price.toLocaleString("es-CO")}
+                </span>
+                {hasDiscount && (
+                  <span className="text-sm font-bold text-slate-400 line-through">
+                    ${basePrice.toLocaleString("es-CO")}
+                  </span>
+                )}
+                {hasDiscount && (
+                  <span className="rounded-full bg-rose-500/20 px-2 py-0.5 text-[10px] font-black uppercase text-rose-300">
+                    -{pctOff}% OFF
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <a
+                  href="#catalogo-kicks"
+                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#b6f23a] to-emerald-400 px-6 py-3.5 text-xs font-black uppercase tracking-wider text-slate-950 shadow-[0_8px_24px_rgba(182,242,58,0.3)] transition hover:brightness-105 active:scale-95"
+                >
+                  <ShoppingBag size={16} /> Comprar Ahora
+                </a>
+                <Link
+                  href="/posventa"
+                  className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/80 px-5 py-3.5 text-xs font-bold uppercase text-slate-200 backdrop-blur-md transition hover:border-slate-500 hover:text-white"
+                >
+                  <Truck size={15} /> Rastrear Pedido
+                </Link>
+              </div>
             </div>
           </div>
 
-          {/* 2 Tarjetas translúcidas inferiores */}
+          {/* Mini-Tarjetas Seleccionables de Modelos Destacados */}
           {showcaseItems.length > 0 && (
-            <div className="mt-9 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-              {showcaseItems.slice(0, 2).map((item, idx) => {
-                const base = Number(item.basePrice);
-                const disc = item.discountPrice ? Number(item.discountPrice) : null;
-                const pctOff =
-                  disc && disc < base && base > 0
-                    ? Math.round(((base - disc) / base) * 100)
-                    : 15;
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {showcaseItems.map((item, idx) => {
+                const itemPrice = Number(item.discountPrice ?? item.basePrice);
                 const isSelected = selectedIndex === idx;
 
                 return (
-                  <div
+                  <button
                     key={item.id}
+                    type="button"
                     onClick={() => setSelectedIndex(idx)}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") setSelectedIndex(idx);
-                    }}
-                    className={`group flex cursor-pointer items-center gap-3.5 rounded-2xl border p-3.5 backdrop-blur-md transition-all ${
+                    className={`group flex items-center gap-3 rounded-2xl border p-2.5 text-left transition-all ${
                       isSelected
-                        ? "border-white/25 bg-white/[0.11] shadow-[0_12px_32px_rgba(0,0,0,0.28)]"
-                        : "border-white/10 bg-white/[0.06] hover:border-white/20 hover:bg-white/[0.09]"
+                        ? "border-[#b6f23a] bg-[#b6f23a]/15 shadow-[0_0_18px_rgba(182,242,58,0.25)] ring-1 ring-[#b6f23a]"
+                        : "border-slate-800 bg-[#090e1a]/80 hover:border-slate-700 hover:bg-slate-900"
                     }`}
                   >
-                    <div className="relative flex h-16 w-16 shrink-0 items-center justify-center">
+                    <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-950/60 p-1">
                       <TransparentProductImage
                         src={item.imageUrl || "/placeholder-shoe.svg"}
                         alt={cleanName(item.name)}
-                        
-                        className="h-full w-full object-contain drop-shadow-[0_10px_14px_rgba(0,0,0,0.55)] transition-transform duration-300 group-hover:scale-110"
-                        />
+                        className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-110"
+                      />
                     </div>
-
                     <div className="min-w-0 flex-1">
-                      <p className="line-clamp-2 text-xs font-bold leading-snug text-white">
+                      <p className={`truncate text-xs font-black ${isSelected ? "text-[#b6f23a]" : "text-white"}`}>
                         {cleanName(item.name)}
                       </p>
-                      <p className="mt-1 text-xs font-extrabold italic text-[#b6f23a]">
-                        {pctOff}% OFF
+                      <p className="text-[10px] font-bold text-slate-300">
+                        ${itemPrice.toLocaleString("es-CO")}
                       </p>
-                      <a
-                        href="#catalogo-kicks"
-                        onClick={(e) => e.stopPropagation()}
-                        className="mt-1.5 inline-block rounded-full bg-[#b6f23a] px-3 py-0.5 text-[10px] font-black text-slate-950 transition hover:brightness-105"
-                      >
-                        Comprar
-                      </a>
                     </div>
-                  </div>
+                  </button>
                 );
               })}
             </div>
           )}
         </div>
 
-        {/* Columna derecha: Producto flotando directamente sobre el fondo azul petróleo (sin cajas) */}
+        {/* Columna Derecha: Zapato Flotante Transparente Impecable (Sin cajas/fondos feos) */}
         <div className="flex flex-col items-center justify-center">
-          <div className="relative flex h-[290px] w-full max-w-[460px] items-center justify-center sm:h-[370px]">
-            <div className="pointer-events-none absolute h-72 w-72 rounded-full bg-cyan-300/20 blur-3xl" />
+          <div className="relative flex aspect-square w-full max-w-[420px] items-center justify-center p-4">
+            {/* Sombra de suelo realista */}
+            <div className="pointer-events-none absolute bottom-6 h-10 w-[75%] rounded-full bg-black/80 blur-xl" />
+            <div className="pointer-events-none absolute bottom-8 h-6 w-[55%] rounded-full bg-cyan-400/25 blur-lg" />
 
             {activeItem ? (
               <TransparentProductImage
                 src={activeItem.imageUrl || "/placeholder-shoe.svg"}
                 alt={cleanName(activeItem.name)}
-                
-                className="relative z-10 max-h-full max-w-full object-contain drop-shadow-[0_32px_38px_rgba(0,0,0,0.75)] transition-transform duration-500 hover:scale-105"
-                />
+                className="relative z-10 max-h-full max-w-full object-contain drop-shadow-[0_28px_38px_rgba(0,0,0,0.85)] transition-all duration-500 hover:scale-105"
+              />
             ) : null}
           </div>
-
-          {/* 3 Miniaturas inferiores flotantes */}
-          {showcaseItems.length > 1 && (
-            <div className="mt-4 flex items-center justify-center gap-3">
-              {showcaseItems.map((item, idx) => {
-                const active = selectedIndex === idx;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setSelectedIndex(idx)}
-                    aria-label={`Ver ${cleanName(item.name)}`}
-                    className={`flex h-16 w-16 items-center justify-center rounded-2xl border p-1.5 backdrop-blur-md transition-all sm:h-[72px] sm:w-[72px] ${
-                      active
-                        ? "scale-105 border-white/40 bg-white/15 shadow-lg"
-                        : "border-white/10 bg-white/[0.06] opacity-75 hover:opacity-100"
-                    }`}
-                  >
-                    <TransparentProductImage
-                      src={item.imageUrl || "/placeholder-shoe.svg"}
-                      alt={cleanName(item.name)}
-                      
-                      className="h-full w-full object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,0.5)]"
-                      />
-                  </button>
-                );
-              })}
-            </div>
-          )}
         </div>
       </div>
     </section>
