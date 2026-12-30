@@ -6,7 +6,6 @@ import { useCartStore } from "@/stores/useCartStore";
 import { Product3DViewer } from "@/components/products/Product3DViewer";
 import { ShoppingBag, ChevronLeft, MessageCircle, X, Rotate3d, Eye, ShieldCheck, Truck } from "lucide-react";
 import Link from "next/link";
-import { InteractiveShoe360 } from "@/components/products/InteractiveShoe360";
 import { getProductModel3dUrl } from "@/lib/product-media";
 import { getColorHexForUi } from "@/lib/utils";
 
@@ -84,8 +83,7 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.15fr_0.85fr] lg:gap-12">
         <div className="relative">
-          <div className="relative w-full overflow-hidden rounded-[2rem] border border-cyan-400/25 product-media-stage shadow-[0_24px_60px_rgba(0,0,0,0.6)]">
-            <div className="pointer-events-none absolute inset-x-10 bottom-5 h-10 rounded-full bg-cyan-400/15 blur-2xl" />
+          <div className="relative w-full overflow-hidden rounded-[2rem] border border-white/10 bg-[#f1f0ec] shadow-[0_24px_60px_rgba(0,0,0,0.35)]">
             {hasValidDiscount && discountPercent > 0 && (
               <span className="absolute left-4 top-4 z-20 rounded-full bg-[#b6f23a] px-3 py-1 text-xs font-black uppercase text-slate-950 shadow">
                 -{discountPercent}% OFF
@@ -102,8 +100,9 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
                 className="h-[340px] sm:h-[460px] lg:h-[580px]"
               />
             ) : (
-              <div className="relative h-[320px] w-full sm:h-[440px] lg:h-[580px]">
-                <InteractiveShoe360 imageUrl={product.imageUrl || "/placeholder-shoe.svg"} productName={product.name} />
+              <div className="flex h-[320px] w-full items-center justify-center p-5 sm:h-[440px] sm:p-8 lg:h-[580px]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={product.imageUrl || "/placeholder-shoe.svg"} alt={product.name} className="h-full w-full object-contain" />
               </div>
             )}
 
