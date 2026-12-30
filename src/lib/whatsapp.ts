@@ -13,6 +13,7 @@ export function buildOrderWhatsAppMessage(params: {
   items: { name: string; size?: string | null; color?: string | null; quantity: number; price: number }[];
   totalAmount: number;
   paymentMethod: string;
+  carrierPreference?: string | null;
   shippingAddress?: { address: string; city: string; phone: string };
   storePhone?: string;
 }) {
@@ -24,7 +25,8 @@ export function buildOrderWhatsAppMessage(params: {
   const paymentLabels: Record<string, string> = {
     WOMPI: "Wompi",
     TRANSFERENCIA: "Transferencia",
-    CONTRA_ENTREGA_MEDELLIN: "Contra-entrega",
+    CONTRA_ENTREGA_MEDELLIN: "Contraentrega local",
+    CONTRA_ENTREGA_NACIONAL: "Contraentrega nacional (envío por cotizar)",
     EFECTIVO: "En tienda",
   };
 
@@ -41,15 +43,19 @@ export function buildOrderWhatsAppMessage(params: {
   const addressText = params.shippingAddress
     ? `📍 ${params.shippingAddress.address}, ${params.shippingAddress.city}`
     : "📍 Retiro en tienda";
+  const carrierText = params.paymentMethod === "CONTRA_ENTREGA_NACIONAL"
+    ? `\n🚚 *Transportadora preferida:* ${params.carrierPreference === "SIN_PREFERENCIA" ? "La que tenga cobertura y contraentrega" : params.carrierPreference || "Por definir"}\n📦 *Envío:* pendiente de cotización y confirmación antes del despacho.`
+    : "";
 
+  const totalLabel = params.paymentMethod === "CONTRA_ENTREGA_NACIONAL" ? "Subtotal calzado" : "Total";
   const message = `👟 *Pedido #${params.trackingCode}*
 👤 *Cliente:* ${params.customerName} (${verifiedCustomerPhone})
-${addressText}
+${addressText}${carrierText}
 
 *Kicks:*
 ${itemsList}
 
-💰 *Total:* $${params.totalAmount.toLocaleString("es-CO")} (${paymentText})
+💰 *${totalLabel}:* ${params.totalAmount.toLocaleString("es-CO")} (${paymentText})
 ¡Confirmo mis datos y pedido!`;
 
   return generateWhatsAppLink(targetPhone, message);
