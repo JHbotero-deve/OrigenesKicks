@@ -12,15 +12,13 @@ interface BeforeInstallPromptEvent extends Event {
 export const InstallStaffAppButton: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(false);
-  const [isStandalone, setIsStandalone] = useState(false);
+  const [isStandalone] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.matchMedia("(display-mode: standalone)").matches || (navigator as any).standalone === true;
+  });
   const [showGuide, setShowGuide] = useState(false);
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as any).standalone === true;
-      setIsStandalone(standalone);
-    }
-
     // Cambiar el manifest activo a /admin-manifest.json en pantallas internas del equipo
     const manifestLink = document.querySelector("link[rel=\"manifest\"]");
     if (manifestLink) manifestLink.setAttribute("href", "/admin-manifest.json");
