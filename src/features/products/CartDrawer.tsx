@@ -13,7 +13,7 @@ export const CartDrawer: React.FC = () => {
   const { user, dbUser } = useAuth();
   const [isOpen, setIsOpen] = React.useState(false);
   const [paymentMethod, setPaymentMethod] = React.useState("TRANSFERENCIA");
-  const [carrierPreference, setCarrierPreference] = React.useState("SIN_PREFERENCIA");
+  const [carrierPreference, setCarrierPreference] = React.useState<"COORDINADORA" | "SERVIENTREGA" | "TCC" | "SIN_PREFERENCIA">("SIN_PREFERENCIA");
   const [address, setAddress] = React.useState("");
   const [phone, setPhone] = React.useState("");
   const [city, setCity] = React.useState("Medellín");
