@@ -194,9 +194,10 @@ export async function updateOrderStatus(orderId: string, status: OrderStatus) {
   }
 }
 
-export async function confirmNationalShippingQuote(shippingId: string, shippingCost: number) {
+export async function confirmNationalShippingQuote(shippingId: string, shippingCost: number, customerAccepted: boolean) {
   const auth = await requireRole(ROLES_APPROVE_ORDERS);
   if (!auth.ok) return { success: false, error: "No tienes permisos para confirmar la cotización." };
+  if (customerAccepted !== true) return { success: false, error: "Debes confirmar que el cliente aceptó el valor total." };
   if (!shippingId || !Number.isFinite(shippingCost) || shippingCost <= 0 || shippingCost > 500000) {
     return { success: false, error: "Ingresa un costo de envío válido." };
   }
