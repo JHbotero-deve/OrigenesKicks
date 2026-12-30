@@ -7,8 +7,7 @@ import { useCartStore } from "@/stores/useCartStore";
 import { Product3DViewer } from "@/components/products/Product3DViewer";
 import { ShoppingBag, ChevronLeft, MessageCircle, X, Rotate3d, Eye, ShieldCheck, Truck } from "lucide-react";
 import Link from "next/link";
-import { InteractiveShoe360 } from "@/components/products/InteractiveShoe360";
-import { getProductModel3dUrl } from "@/lib/product-media";
+import { getProductModel3dUrl, isProductGlbUrl, isProductVideoUrl } from "@/lib/product-media";
 import { getColorHexForUi } from "@/lib/utils";
 
 interface ProductVariant {
@@ -106,20 +105,18 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
                 className="h-[340px] sm:h-[460px] lg:h-[580px]"
               />
             ) : (
-              <div className="relative h-[320px] w-full sm:h-[440px] lg:h-[580px]">
-                <InteractiveShoe360 imageUrl={selectedImageUrl} productName={product.name} />
-              </div>
+              <div className="relative flex h-[320px] w-full items-center justify-center sm:h-[440px] lg:h-[580px]"><NextImage src={selectedImageUrl} alt={product.name} width={1200} height={1200} unoptimized className="h-full w-full object-contain p-5"/></div>
             )}
 
             {model3dUrl && (
               <button
                 type="button"
-                aria-label={view3d ? "Ver fotografía del producto" : "Activar visor 360 o 3D"}
+                aria-label={view3d ? "Ver fotografías del producto" : isProductGlbUrl(model3dUrl) ? "Activar modelo 3D real" : isProductVideoUrl(model3dUrl) ? "Reproducir video 360" : "Ver producto"}
                 onClick={() => setView3d(!view3d)}
                 className="absolute right-4 top-4 z-20 inline-flex items-center gap-2 rounded-full border border-cyan-400/40 bg-slate-950/85 px-4 py-2 text-xs font-black uppercase tracking-wider text-cyan-300 shadow-xl backdrop-blur-md transition hover:bg-cyan-400 hover:text-slate-950 sm:right-5 sm:top-5"
               >
                 {view3d ? <Eye size={15} /> : <Rotate3d size={15} />}
-                {view3d ? "Ver foto" : "Vista 360° / 3D"}
+                {view3d ? "Ver fotos" : isProductGlbUrl(model3dUrl) ? "Modelo 3D real" : isProductVideoUrl(model3dUrl) ? "Video 360°" : "Ver producto"}
               </button>
             )}
           </div>
