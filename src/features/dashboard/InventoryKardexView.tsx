@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   Package, AlertTriangle, ArrowUpRight, ArrowDownLeft, Search, PlusCircle, MinusCircle,
-  History, Boxes, RefreshCw, User, Clock, CheckCircle2, X, ChevronRight,
+  History, Boxes, RefreshCw, User, Clock, X, ChevronRight,
 } from "lucide-react";
 import { PublicImage } from "@/components/ui/PublicImage";
 import { adjustInventory, getInventoryLogs } from "@/lib/actions/inventory";
@@ -219,7 +219,6 @@ export const InventoryKardexView = ({ initialProducts }: { initialProducts: Inve
                 {filteredProducts.slice(0, visibleCount).map((product) => {
                   const stock = product.variants.reduce((sum, variant) => sum + variant.stock, 0);
                   const low = product.variants.filter((variant) => variant.stock > 0 && variant.stock <= 2).length;
-                  const out = product.variants.filter((variant) => variant.stock <= 0).length;
                   return (
                     <button key={product.id} type="button" onClick={() => setSelectedProductId(product.id)} className="group min-w-0 rounded-2xl border border-slate-800 bg-[#0e1525] p-2.5 text-left transition hover:border-[#b6f23a]/60 hover:bg-[#111d31] focus:outline-none focus:ring-2 focus:ring-[#b6f23a]">
                       <div className="relative mb-2 flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-[radial-gradient(circle_at_top,#1b2a43,#080d18)] p-2">
