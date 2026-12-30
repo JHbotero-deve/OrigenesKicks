@@ -1,8 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
-import { ArrowRight, Flame, ShieldCheck, Sparkles, ShoppingBag, Truck } from "lucide-react";
 import { TransparentProductImage } from "@/components/ui/TransparentProductImage";
 import type { Product } from "@/types/product";
 
@@ -16,89 +14,33 @@ export const PromoBanner: React.FC<PromoBannerProps> = ({ featuredProducts = [] 
   const activeItem = showcaseItems[selectedIndex] ?? showcaseItems[0] ?? null;
 
   const cleanName = (name?: string) =>
-    (name || "Orígenes Barrio 01").replace(/^DEMO\s*-\s*/i, "").trim();
-
-  const basePrice = Number(activeItem?.basePrice || 249900);
-  const discountNum = activeItem?.discountPrice ? Number(activeItem.discountPrice) : null;
-  const hasDiscount =
-    discountNum !== null &&
-    Number.isFinite(discountNum) &&
-    Number.isFinite(basePrice) &&
-    discountNum > 0 &&
-    discountNum < basePrice;
-  const price = hasDiscount && discountNum !== null ? discountNum : basePrice;
-  const pctOff = hasDiscount && basePrice > 0 ? Math.round(((basePrice - price) / basePrice) * 100) : 15;
+    (name || "Orígenes Kicks").replace(/^DEMO\s*-\s*/i, "").trim();
 
   return (
-    <section className="relative isolate overflow-hidden rounded-[2rem] border border-cyan-500/25 bg-gradient-to-br from-[#070d1a] via-[#09152b] to-[#040812] px-5 py-7 text-white shadow-[0_30px_90px_rgba(2,10,25,0.85)] backdrop-blur-2xl sm:px-8 sm:py-10 lg:px-12 lg:py-12">
+    <section className="relative isolate overflow-hidden rounded-[2rem] border border-cyan-500/25 bg-gradient-to-br from-[#070d1a] via-[#09152b] to-[#040812] px-6 py-8 text-white shadow-[0_30px_90px_rgba(2,10,25,0.85)] backdrop-blur-2xl sm:px-10 sm:py-12 lg:px-14 lg:py-14">
       {/* Glow Effects */}
       <div className="pointer-events-none absolute -right-20 -top-20 h-96 w-96 rounded-full bg-cyan-400/15 blur-[120px]" />
       <div className="pointer-events-none absolute -left-20 -bottom-20 h-96 w-96 rounded-full bg-[#b6f23a]/10 blur-[120px]" />
 
-      <div className="relative z-10 grid items-center gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:gap-10">
-        {/* Columna Izquierda: Información de Alto Impacto */}
+      <div className="relative z-10 grid items-center gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:gap-12">
+        {/* Columna Izquierda: Identidad de Marca y Selector Elegante */}
         <div className="flex flex-col justify-between space-y-6">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#b6f23a]/40 bg-[#b6f23a]/15 px-3.5 py-1 text-[10px] font-black uppercase tracking-widest text-[#b6f23a]">
-                <Flame size={12} /> Tendencia Medellín
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/40 bg-cyan-400/15 px-3.5 py-1 text-[10px] font-black uppercase tracking-widest text-cyan-300">
-                <ShieldCheck size={12} /> Reserva 24h Garantizada
-              </span>
-            </div>
-
-            <h1 className="mt-4 font-['Space_Grotesk'] text-3xl font-black leading-[1.05] tracking-tight text-white sm:text-5xl lg:text-[3.4rem]">
-              Estilo Real
-              <span className="block text-transparent bg-clip-text bg-gradient-to-r from-white via-cyan-200 to-[#b6f23a]">
-                en Cada Paso
-              </span>
-            </h1>
-
-            <p className="mt-3 max-w-lg text-xs leading-relaxed text-slate-300 sm:text-sm">
-              Diseños urbanos con amortiguación superior, confort anatómico y acabados de alta gama. Listos para enviar o retirar en tienda física.
+          <div className="space-y-3">
+            <span className="inline-block rounded-full border border-[#b6f23a]/30 bg-[#b6f23a]/15 px-3.5 py-1 text-[10px] font-black uppercase tracking-[0.25em] text-[#b6f23a]">
+              Orígenes Kicks · Estilo Urbano
+            </span>
+            <h2 className="font-['Space_Grotesk'] text-3xl font-black uppercase tracking-tight text-white sm:text-4xl lg:text-5xl leading-tight">
+              Ingeniería y Confort en Cada Pisada
+            </h2>
+            <p className="text-xs font-medium text-slate-300 sm:text-sm leading-relaxed max-w-lg">
+              Explora nuestra selección exclusiva de siluetas urbanas. Diseños con amortiguación superior, materiales de alta resistencia y acabados impecables para cualquier ocasión.
             </p>
-
-            {/* Precio & Acciones */}
-            <div className="mt-6 flex flex-wrap items-center gap-4">
-              <div className="flex items-baseline gap-2.5">
-                <span className="text-3xl font-black text-[#b6f23a]">
-                  ${price.toLocaleString("es-CO")}
-                </span>
-                {hasDiscount && (
-                  <span className="text-sm font-bold text-slate-400 line-through">
-                    ${basePrice.toLocaleString("es-CO")}
-                  </span>
-                )}
-                {hasDiscount && (
-                  <span className="rounded-full bg-rose-500/20 px-2 py-0.5 text-[10px] font-black uppercase text-rose-300">
-                    -{pctOff}% OFF
-                  </span>
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2.5">
-                <a
-                  href="#catalogo-kicks"
-                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#b6f23a] to-emerald-400 px-6 py-3.5 text-xs font-black uppercase tracking-wider text-slate-950 shadow-[0_8px_24px_rgba(182,242,58,0.3)] transition hover:brightness-105 active:scale-95"
-                >
-                  <ShoppingBag size={16} /> Comprar Ahora
-                </a>
-                <Link
-                  href="/posventa"
-                  className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/80 px-5 py-3.5 text-xs font-bold uppercase text-slate-200 backdrop-blur-md transition hover:border-slate-500 hover:text-white"
-                >
-                  <Truck size={15} /> Rastrear Pedido
-                </Link>
-              </div>
-            </div>
           </div>
 
-          {/* Mini-Tarjetas Seleccionables de Modelos Destacados */}
+          {/* Selector de Modelos Destacados (Limpio y sin precios/botones de compra) */}
           {showcaseItems.length > 0 && (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 pt-2">
               {showcaseItems.map((item, idx) => {
-                const itemPrice = Number(item.discountPrice ?? item.basePrice);
                 const isSelected = selectedIndex === idx;
 
                 return (
@@ -106,7 +48,7 @@ export const PromoBanner: React.FC<PromoBannerProps> = ({ featuredProducts = [] 
                     key={item.id}
                     type="button"
                     onClick={() => setSelectedIndex(idx)}
-                    className={`group flex items-center gap-3 rounded-2xl border p-2.5 text-left transition-all ${
+                    className={`group flex items-center gap-3 rounded-2xl border p-3 text-left transition-all ${
                       isSelected
                         ? "border-[#b6f23a] bg-[#b6f23a]/15 shadow-[0_0_18px_rgba(182,242,58,0.25)] ring-1 ring-[#b6f23a]"
                         : "border-slate-800 bg-[#090e1a]/80 hover:border-slate-700 hover:bg-slate-900"
@@ -123,8 +65,8 @@ export const PromoBanner: React.FC<PromoBannerProps> = ({ featuredProducts = [] 
                       <p className={`truncate text-xs font-black ${isSelected ? "text-[#b6f23a]" : "text-white"}`}>
                         {cleanName(item.name)}
                       </p>
-                      <p className="text-[10px] font-bold text-slate-300">
-                        ${itemPrice.toLocaleString("es-CO")}
+                      <p className="text-[10px] font-bold text-slate-400">
+                        {item.category || "Calzado"}
                       </p>
                     </div>
                   </button>
@@ -134,18 +76,18 @@ export const PromoBanner: React.FC<PromoBannerProps> = ({ featuredProducts = [] 
           )}
         </div>
 
-        {/* Columna Derecha: Zapato Flotante Transparente Impecable (Sin cajas/fondos feos) */}
+        {/* Columna Derecha: Exposición Visual Limpia del Calzado */}
         <div className="flex flex-col items-center justify-center">
-          <div className="relative flex aspect-square w-full max-w-[420px] items-center justify-center p-4">
+          <div className="relative flex aspect-square w-full max-w-[440px] items-center justify-center p-4">
             {/* Sombra de suelo realista */}
-            <div className="pointer-events-none absolute bottom-6 h-10 w-[75%] rounded-full bg-black/80 blur-xl" />
-            <div className="pointer-events-none absolute bottom-8 h-6 w-[55%] rounded-full bg-cyan-400/25 blur-lg" />
+            <div className="pointer-events-none absolute bottom-6 h-12 w-[80%] rounded-full bg-black/85 blur-xl" />
+            <div className="pointer-events-none absolute bottom-8 h-8 w-[60%] rounded-full bg-cyan-400/20 blur-lg" />
 
             {activeItem ? (
               <TransparentProductImage
                 src={activeItem.imageUrl || "/placeholder-shoe.svg"}
                 alt={cleanName(activeItem.name)}
-                className="relative z-10 max-h-full max-w-full object-contain drop-shadow-[0_28px_38px_rgba(0,0,0,0.85)] transition-all duration-500 hover:scale-105"
+                className="relative z-10 max-h-full max-w-full object-contain drop-shadow-[0_30px_40px_rgba(0,0,0,0.9)] transition-all duration-500 hover:scale-105"
               />
             ) : null}
           </div>
