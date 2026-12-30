@@ -1,10 +1,12 @@
 "use server";
 import prisma from "@/lib/db";
 import { revalidatePath } from "next/cache";
+
 function normalizePhone(value: string) {
   const digits = value.replace(/\D/g, "");
   return digits.startsWith("57") && digits.length === 12 ? digits.slice(2) : digits;
 }
+
 export async function submitVerifiedOrderReviews(input: {
   trackingCode: string;
   phone: string;
@@ -23,15 +25,29 @@ export async function submitVerifiedOrderReviews(input: {
   const ids = input.productReviews.map((item) => item.productId);
   if (new Set(ids).size !== ids.length) return { success: false, error: "Hay productos repetidos en la evaluación." };
   if (input.productReviews.some((item) => !item.productId || !Number.isInteger(item.rating) || item.rating < 1 || item.rating > 5 || !["GOOD", "REGULAR", "BAD"].includes(item.quality) || (item.comment?.length || 0) > 1000)) return { success: false, error: "Revisa las calificaciones y comentarios de los productos." };
+
   try {
     const order = await prisma.pedido.findUnique({
       where: { trackingCode },
-      include: { envio: { select: { phone: true } }, items: { include: { variant: { select: { productId: true, product: { select: { slug: true } } } } } },
+      include: {
+        envio: { select: { phone: true } },
+        items: {
+          include: {
+            variant: {
+              select: {
+                productId: true,
+                product: { select: { slug: true } },
+              },
+            },
+          },
+        },
+      },
     });
     const orderPhone = normalizePhone(order?.customerPhone || order?.envio?.phone || "");
     if (!order || order.status !== "ENTREGADO" || !orderPhone || orderPhone !== phone) return { success: false, error: "No fue posible verificar una compra entregada con esos datos." };
     const purchased = new Map(order.items.map((item) => [item.variant.productId, item.variant.product.slug] as const));
     if (input.productReviews.some((item) => !purchased.has(item.productId))) return { success: false, error: "Solo puedes calificar productos incluidos en este pedido." };
+
     await prisma.$transaction(async (tx) => {
       for (const item of input.productReviews) {
         await tx.productReview.upsert({
