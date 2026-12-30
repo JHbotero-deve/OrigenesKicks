@@ -13,12 +13,10 @@ export default async function CashierRegisterPage({ searchParams }: { searchPara
   }
 
   const { dbUser } = auth;
-  const [{ storeId: requestedStoreId }] = await Promise.all([searchParams]);
+  const params = await searchParams;
   const isOwner = dbUser.role === "OWNER";
 
-  if (!isOwner && !dbUser.workStoreId) {
-    return <div>Tu usuario no tiene una tienda asignada.</div>;
-  }
+  if (!isOwner && !dbUser.workStoreId) return <div>Tu usuario no tiene una tienda asignada.</div>;
 
   let stores: Array<{ id: string; name: string }> = [];
   try {
@@ -32,7 +30,7 @@ export default async function CashierRegisterPage({ searchParams }: { searchPara
   }
 
   const selectedStore = isOwner
-    ? stores.find((s) => s.id === requestedStoreId) ?? stores.find((s) => s.id === dbUser.workStoreId) ?? stores[0] ?? null
+    ? stores.find((s) => s.id === params.storeId) ?? stores.find((s) => s.id === dbUser.workStoreId) ?? stores[0] ?? null
     : stores.find((s) => s.id === dbUser.workStoreId) ?? null;
   const storeId = selectedStore?.id ?? "";
 
