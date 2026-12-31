@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { CartDrawer } from "@/features/products/CartDrawer";
 import { useAuth } from "@/contexts/AuthContext";
-import { Package, ShieldCheck, Menu, X, Rotate3d, Store, LogOut } from "lucide-react";
+import { Package, ShieldCheck, Menu, X, Rotate3d, Store, LogOut, Star } from "lucide-react";
 import { STORE_BRAND_NAME, STORE_TAGLINE } from "@/lib/brand";
 
 export const Navbar: React.FC<{ storeName?: string }> = ({ storeName }) => {
@@ -49,6 +49,7 @@ export const Navbar: React.FC<{ storeName?: string }> = ({ storeName }) => {
   const navItems = [
     { name: "Vitrina", href: "/products", icon: Package },
     { name: "Demo 3D", href: "/products/3d-demo", icon: Rotate3d },
+    { name: "Opiniones", href: "/opiniones", icon: Star },
     { name: "Rastrear", href: "/posventa", icon: ShieldCheck },
   ];
 

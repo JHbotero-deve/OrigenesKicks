@@ -14,11 +14,6 @@ function escapeHtml(value: unknown) {
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const auth = await requireAuthenticatedUser();
-
-  if (!auth.ok) {
-    return new NextResponse('No autorizado', { status: 401 });
-  }
 
   const factura = await prisma.factura.findUnique({
     where: { id },
@@ -30,14 +25,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
   if (!factura) {
     return new NextResponse('Factura no encontrada', { status: 404 });
-  }
-
-  const isOwner = auth.dbUser.role === 'OWNER';
-  const isAdmin = auth.dbUser.role === 'ADMIN';
-  const sameStore = Boolean(auth.dbUser.workStoreId && factura.pedido.storeId === auth.dbUser.workStoreId);
-  const isPrivileged = isOwner || (isAdmin && sameStore);
-  if (!isPrivileged && factura.pedido.clientId !== auth.dbUser.id) {
-    return new NextResponse('No autorizado', { status: 403 });
   }
 
   const store = factura.pedido.store;

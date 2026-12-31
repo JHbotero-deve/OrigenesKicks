@@ -26,8 +26,10 @@ export default async function HomeContent() {
   let catalogLoaded = false;
 
   try {
-    const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error("DB Timeout")), 2000));
-    [products, variants, stores] = await Promise.race([
+    const timeoutPromise = new Promise((_, reject) =>
+      setTimeout(() => reject(new Error("DB Timeout")), 8000)
+    );
+    [products, variants, stores] = (await Promise.race([
       Promise.all([
         prisma.product.findMany({
           where: { active: true },
@@ -41,10 +43,10 @@ export default async function HomeContent() {
         }),
       ]),
       timeoutPromise,
-    ]) as any;
+    ])) as any;
     catalogLoaded = true;
   } catch (err) {
-    console.warn("[HomeContent] Base de datos no disponible (cargando modo instantáneo):", err instanceof Error ? err.message : err);
+    console.warn("[HomeContent] Base de datos no disponible o lenta:", err instanceof Error ? err.message : err);
   }
 
   const storeMap = new Map<string, ProductStore>(
@@ -104,15 +106,27 @@ export default async function HomeContent() {
         }))
     : [];
 
-  const specialProducts = allProducts.filter((product) => product.isSpecial);
+  const specialProducts = allProducts.filter(
+    (product) =>
+      product.isSpecial ||
+      (product.discountPrice != null &&
+        Number(product.discountPrice) > 0 &&
+        Number(product.discountPrice) < Number(product.basePrice)),
+  );
+
+  // Si no hay marcados como especial/oferta, tomar los primeros 4 productos destacados con stock
+  const effectiveSpecialProducts =
+    specialProducts.length > 0
+      ? specialProducts
+      : allProducts.slice(0, 4);
 
   return (
     <div className="w-full space-y-8 px-2 pb-16 sm:space-y-10 sm:px-4 lg:px-6">
       {showcaseProducts.length > 0 && <ShoeShowcase3D products={showcaseProducts} />}
       <PromoBanner />
 
-      {specialProducts.length > 0 && (
-        <SpecialOffersSection specialProducts={specialProducts} />
+      {effectiveSpecialProducts.length > 0 && (
+        <SpecialOffersSection specialProducts={effectiveSpecialProducts} />
       )}
 
       <section>
@@ -126,7 +140,7 @@ export default async function HomeContent() {
             </h2>
           </div>
           <p className="max-w-md text-xs font-medium text-slate-300 sm:text-sm">
-            Explora las fotografías de cada modelo, elige tu talla y consulta el visor 3D cuando esté disponible.
+            Explora las fotografías de cada modelo, elige tu talla y compra con envío directo.
           </p>
         </div>
 
@@ -137,7 +151,7 @@ export default async function HomeContent() {
             </p>
           </div>
         ) : (
-          <ProductModelStand products={allProducts} />
+          <ProductList products={allProducts} />
         )}
       </section>
 

@@ -55,22 +55,20 @@ export default async function CashierRegisterPage({ searchParams }: { searchPara
         orderBy: { displayOrder: "asc" },
       });
 
-      products = rawProducts
-        .filter((p) => p.variants.some((v) => v.stock > 0))
-        .map((p) => ({
-          id: p.id,
-          name: p.name,
-          category: p.category,
-          price: p.price,
-          imageUrl: p.imageUrl,
-          variants: p.variants.map((v) => ({
-            id: v.id,
-            size: v.size,
-            color: v.color,
-            stock: v.stock,
-            price: v.price,
-          })),
-        }));
+      products = rawProducts.map((p) => ({
+        id: p.id,
+        name: p.name,
+        category: p.category || "Calzado",
+        price: p.price,
+        imageUrl: p.imageUrl,
+        variants: p.variants.map((v) => ({
+          id: v.id,
+          size: v.size,
+          color: v.color,
+          stock: v.stock,
+          price: v.price,
+        })),
+      }));
     } catch (err) {
       console.error("[CashierRegisterPage] Error cargando inventario POS:", err);
     }

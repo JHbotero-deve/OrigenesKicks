@@ -77,7 +77,7 @@ export async function confirmOrderAsSale(
       fullNumber,
       customerName: order.customerName || order.client.name || "Cliente Orígenes Kicks",
       customerEmail: order.customerEmail || order.client.email,
-      customerId: order.client.id,
+      customerId: order.notes ? order.notes.replace(/^Cédula \/ NIT:\s*/, "") : order.client.id,
       paymentMethod: order.paymentMethod || "PENDIENTE",
       subtotal,
       taxAmount,

@@ -16,11 +16,22 @@ export type PosItemInput = {
 
 export type PosSaleResponse =
   | { success: false; error: string }
-  | { success: true; pedidoId: string; trackingCode: string; totalAmount: number; invoiceId: string };
+  | {
+      success: true;
+      pedidoId: string;
+      trackingCode: string;
+      totalAmount: number;
+      invoiceId: string;
+      customerName: string;
+      customerPhone: string;
+      customerDocument: string;
+    };
 
 export async function createPosSale(input: {
   storeId: string;
-  customerName?: string;
+  customerName: string;
+  customerPhone: string;
+  customerDocument: string;
   paymentMethod: string;
   items: PosItemInput[];
 }): Promise<PosSaleResponse> {
@@ -29,6 +40,20 @@ export async function createPosSale(input: {
 
   if (!input.storeId || !input.items || input.items.length === 0) {
     return { success: false, error: "La caja requiere una tienda activa y al menos un producto en el ticket." };
+  }
+
+  const name = input.customerName?.trim();
+  const phone = input.customerPhone?.trim().replace(/\D/g, "");
+  const doc = input.customerDocument?.trim();
+
+  if (!name || name.length < 2) {
+    return { success: false, error: "Ingresa el nombre del cliente para respaldar la venta y cambios." };
+  }
+  if (!phone || phone.length < 7 || phone.length > 15) {
+    return { success: false, error: "Ingresa un número de celular/WhatsApp válido para enviar la factura." };
+  }
+  if (!doc || doc.length < 5) {
+    return { success: false, error: "Ingresa la Cédula o NIT del cliente para cambios y garantía." };
   }
 
   try {
@@ -69,8 +94,10 @@ export async function createPosSale(input: {
           clientId: client.id,
           storeId: input.storeId,
           trackingCode,
-          customerName: input.customerName?.trim() || "Cliente Presencial (Caja)",
+          customerName: name,
+          customerPhone: phone,
           customerEmail: "pos@origeneskicks.com",
+          notes: `Cédula / NIT: ${doc}`,
           status: "RECIBIDO",
           paymentStatus: "APPROVED",
           paymentMethod: input.paymentMethod,
@@ -87,7 +114,15 @@ export async function createPosSale(input: {
 
       const confirmation = await confirmOrderAsSale(tx, pedido.id, auth.dbUser.id);
 
-      return { pedidoId: pedido.id, trackingCode, totalAmount, invoiceId: confirmation.invoiceId };
+      return {
+        pedidoId: pedido.id,
+        trackingCode,
+        totalAmount,
+        invoiceId: confirmation.invoiceId,
+        customerName: name,
+        customerPhone: phone,
+        customerDocument: doc,
+      };
     });
 
     revalidatePath("/dashboard/store");

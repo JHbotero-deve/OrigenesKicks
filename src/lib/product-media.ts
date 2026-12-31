@@ -1,3 +1,7 @@
+// src/lib/product-media.ts
+
+import { NextResponse } from 'next/server';
+
 const VIDEO_EXTENSIONS = /\.(mp4|webm|mov|m4v)$/i;
 const GLB_EXTENSIONS = /\.(glb|gltf)$/i;
 const IMAGE_EXTENSIONS = /\.(avif|gif|jpe?g|png|webp)$/i;
@@ -39,3 +43,17 @@ export function getProductModel3dUrl(value?: string | null): string | null {
     return null;
   }
 }
+
+// Función para verificar si es un URL de modelo 3D
+export function isProductGlbUrl(model3dUrl: string | null | undefined): boolean {
+  return model3dUrl && GLB_EXTENSIONS.test(model3dUrl);
+}
+
+// Función para verificar si es un URL de video 360
+export function isProductVideoUrl(model3dUrl: string | null | undefined): boolean {
+  return model3dUrl && (VIDEO_EXTENSIONS.test(model3dUrl) || IMAGE_EXTENSIONS.test(model3dUrl));
+}
+
+
+
+
