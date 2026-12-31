@@ -116,13 +116,13 @@ export const CartDrawer: React.FC = () => {
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="relative flex h-10 items-center gap-2 rounded-2xl border border-slate-700/80 bg-[#0e1525] px-3 text-white shadow-lg transition-all hover:border-[#b6f23a]/60 hover:bg-slate-800 active:scale-95 sm:px-5"
+        className="relative flex h-10 items-center gap-2 rounded-2xl border border-slate-700/80 bg-[#0e1525] px-3 text-white shadow-lg transition-all hover:border-[#cca758]/60 hover:bg-slate-800 active:scale-95 sm:px-5"
         aria-label={"Abrir carrito" + (totalCount ? ", " + totalCount + " productos" : "")}
       >
-        <ShoppingBag size={17} className="text-[#b6f23a]" />
+        <ShoppingBag size={17} className="text-[#cca758]" />
         <span className="hidden text-xs font-extrabold uppercase tracking-wide sm:inline">Carrito</span>
         {totalCount > 0 && (
-          <span className="flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-[#b6f23a] px-1 text-[10px] font-black text-slate-950 shadow">
+          <span className="flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-[#cca758] px-1 text-[10px] font-black text-slate-950 shadow">
             {totalCount}
           </span>
         )}
@@ -136,11 +136,11 @@ export const CartDrawer: React.FC = () => {
             {/* Header Profesional con botón de cierre claro */}
             <header className="flex shrink-0 items-center justify-between border-b border-slate-200 bg-slate-950 px-4 py-4 text-white sm:px-6">
               <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#b6f23a] text-slate-950 font-black">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#cca758] text-slate-950 font-black">
                   <ShoppingBag size={20} />
                 </div>
                 <div>
-                  <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#b6f23a]">Orígenes Kicks</p>
+                  <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#cca758]">Orígenes Kicks</p>
                   <h2 className="text-base font-black uppercase italic tracking-tight text-white sm:text-lg">
                     Carrito de Compras
                   </h2>
@@ -182,7 +182,7 @@ export const CartDrawer: React.FC = () => {
                         <Link
                           href="/products"
                           onClick={() => setIsOpen(false)}
-                          className="inline-flex items-center gap-2 rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-black uppercase text-[#b6f23a] hover:bg-slate-800"
+                          className="inline-flex items-center gap-2 rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-black uppercase text-[#cca758] hover:bg-slate-800"
                         >
                           Ir a la Tienda <ArrowRight size={14} />
                         </Link>
@@ -236,7 +236,7 @@ export const CartDrawer: React.FC = () => {
                     )}
                     <a
                       href="/posventa"
-                      className="inline-flex items-center justify-center rounded-xl bg-slate-950 px-5 py-3 text-xs font-black uppercase text-[#b6f23a] hover:bg-slate-800"
+                      className="inline-flex items-center justify-center rounded-xl bg-slate-950 px-5 py-3 text-xs font-black uppercase text-[#cca758] hover:bg-slate-800"
                     >
                       Rastrear Pedido
                     </a>
@@ -331,7 +331,7 @@ export const CartDrawer: React.FC = () => {
                 <div className="flex flex-col gap-2">
                   <Button
                     disabled={submitting}
-                    className="w-full rounded-2xl bg-gradient-to-r from-[#b6f23a] to-emerald-400 py-4 text-sm font-black uppercase tracking-wider text-slate-950 shadow-lg hover:brightness-105 active:scale-[0.99] disabled:opacity-50"
+                    className="w-full rounded-2xl bg-gradient-to-r from-[#cca758] to-emerald-400 py-4 text-sm font-black uppercase tracking-wider text-slate-950 shadow-lg hover:brightness-105 active:scale-[0.99] disabled:opacity-50"
                     onClick={handleCheckout}
                   >
                     {submitting ? "Procesando Pedido..." : paymentMethod === "CONTRA_ENTREGA_NACIONAL" ? "SOLICITAR CONTRAENTREGA" : "🛒 CONFIRMAR COMPRA Y PAGAR"}

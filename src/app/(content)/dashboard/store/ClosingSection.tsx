@@ -63,7 +63,7 @@ export default function ClosingSection({
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
             <div>
               <h3 className="text-lg font-black uppercase text-white flex items-center gap-2">
-                <DollarSign size={20} className="text-[#b6f23a]" /> Cierre Diario de Caja
+                <DollarSign size={20} className="text-[#cca758]" /> Cierre Diario de Caja
               </h3>
               <p className="text-xs text-slate-400 mt-0.5">
                 Regístralo al finalizar la jornada para cuadrar efectivo, transferencias y ventas del sistema.
@@ -73,7 +73,7 @@ export default function ClosingSection({
               type="button"
               onClick={() => setIsOpen(true)}
               disabled={!storeId}
-              className="rounded-xl bg-gradient-to-r from-[#b6f23a] to-emerald-400 px-6 py-3.5 text-xs font-black uppercase text-slate-950 hover:brightness-105 disabled:opacity-40 shadow-md"
+              className="rounded-xl bg-gradient-to-r from-[#cca758] to-emerald-400 px-6 py-3.5 text-xs font-black uppercase text-slate-950 hover:brightness-105 disabled:opacity-40 shadow-md"
             >
               Hacer Arqueo y Cierre de Caja
             </button>
@@ -83,7 +83,7 @@ export default function ClosingSection({
         <form onSubmit={handleClose} className="space-y-5">
           <div className="flex items-center justify-between border-b border-slate-800 pb-3">
             <h3 className="text-xl font-black uppercase text-white flex items-center gap-2">
-              <DollarSign size={22} className="text-[#b6f23a]" /> Formulario de Arqueo y Cierre
+              <DollarSign size={22} className="text-[#cca758]" /> Formulario de Arqueo y Cierre
             </h3>
             <button
               type="button"
@@ -108,7 +108,7 @@ export default function ClosingSection({
                 placeholder="0"
                 value={formData.cashAmount}
                 onChange={(e) => setFormData({ ...formData, cashAmount: e.target.value })}
-                className="w-full rounded-xl border border-slate-800 bg-[#090e1a] p-3 text-lg font-black text-white outline-none focus:border-[#b6f23a]"
+                className="w-full rounded-xl border border-slate-800 bg-[#090e1a] p-3 text-lg font-black text-white outline-none focus:border-[#cca758]"
               />
             </div>
 
@@ -125,7 +125,7 @@ export default function ClosingSection({
                 placeholder="0"
                 value={formData.transferAmount}
                 onChange={(e) => setFormData({ ...formData, transferAmount: e.target.value })}
-                className="w-full rounded-xl border border-slate-800 bg-[#090e1a] p-3 text-lg font-black text-white outline-none focus:border-[#b6f23a]"
+                className="w-full rounded-xl border border-slate-800 bg-[#090e1a] p-3 text-lg font-black text-white outline-none focus:border-[#cca758]"
               />
             </div>
           </div>
@@ -140,7 +140,7 @@ export default function ClosingSection({
               placeholder="Detalles sobre entregas pendientes, vales o notas del turno..."
               value={formData.observations}
               onChange={(e) => setFormData({ ...formData, observations: e.target.value })}
-              className="w-full rounded-xl border border-slate-800 bg-[#090e1a] p-3 text-xs text-white outline-none focus:border-[#b6f23a] resize-none"
+              className="w-full rounded-xl border border-slate-800 bg-[#090e1a] p-3 text-xs text-white outline-none focus:border-[#cca758] resize-none"
             />
           </div>
 
@@ -175,7 +175,7 @@ export default function ClosingSection({
           <button
             type="submit"
             disabled={loading || !storeId}
-            className="w-full rounded-xl bg-gradient-to-r from-[#b6f23a] to-emerald-400 py-4 text-xs font-black uppercase text-slate-950 hover:brightness-105 disabled:opacity-40 shadow-lg"
+            className="w-full rounded-xl bg-gradient-to-r from-[#cca758] to-emerald-400 py-4 text-xs font-black uppercase text-slate-950 hover:brightness-105 disabled:opacity-40 shadow-lg"
           >
             {loading ? "Guardando Cierre..." : "🔒 Confirmar y Cerrar Jornada de Caja"}
           </button>

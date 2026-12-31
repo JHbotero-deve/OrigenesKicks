@@ -85,7 +85,7 @@ export const Product3DViewer: React.FC<Product3DViewerProps> = ({
       <div className="pointer-events-none absolute inset-x-0 top-[56%] h-px bg-gradient-to-r from-transparent via-cyan-400/50 to-transparent" />
       <div className="pointer-events-none absolute inset-x-10 top-[56%] h-12 -translate-y-1/2 rounded-full bg-cyan-400/10 blur-2xl" />
       {!compact && (
-        <div className="pointer-events-none absolute inset-x-14 bottom-12 h-5 rounded-full border border-cyan-300/25 bg-[#b6f23a]/5 blur-[1px]" />
+        <div className="pointer-events-none absolute inset-x-14 bottom-12 h-5 rounded-full border border-cyan-300/25 bg-[#cca758]/5 blur-[1px]" />
       )}
 
       {isVideo360 && resolvedModelUrl ? (
@@ -129,7 +129,7 @@ export const Product3DViewer: React.FC<Product3DViewerProps> = ({
         <div className="absolute bottom-3 left-3 right-3 z-20 flex items-center justify-between gap-2">
           {hasInteractive360 ? (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/30 bg-[#070d19]/85 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-cyan-200 backdrop-blur-md">
-              <MoveHorizontal size={13} className="text-[#b6f23a]" />
+              <MoveHorizontal size={13} className="text-[#cca758]" />
               Desliza para girar 360°
             </span>
           ) : (
@@ -146,7 +146,7 @@ export const Product3DViewer: React.FC<Product3DViewerProps> = ({
                 setZoomLevel((z) => Math.max(0.85, Number((z - 0.15).toFixed(2))));
               }}
               aria-label="Alejar"
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-700 bg-[#070d19]/85 text-slate-200 transition hover:border-[#b6f23a] hover:text-[#b6f23a]"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-700 bg-[#070d19]/85 text-slate-200 transition hover:border-[#cca758] hover:text-[#cca758]"
             >
               <ZoomOut size={14} />
             </button>
@@ -157,7 +157,7 @@ export const Product3DViewer: React.FC<Product3DViewerProps> = ({
                 setZoomLevel((z) => Math.min(1.6, Number((z + 0.15).toFixed(2))));
               }}
               aria-label="Acercar"
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-700 bg-[#070d19]/85 text-slate-200 transition hover:border-[#b6f23a] hover:text-[#b6f23a]"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-700 bg-[#070d19]/85 text-slate-200 transition hover:border-[#cca758] hover:text-[#cca758]"
             >
               <ZoomIn size={14} />
             </button>
@@ -169,7 +169,7 @@ export const Product3DViewer: React.FC<Product3DViewerProps> = ({
                   setZoomLevel(1);
                 }}
                 aria-label="Restablecer zoom"
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-700 bg-[#070d19]/85 text-[#b6f23a]"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-700 bg-[#070d19]/85 text-[#cca758]"
               >
                 <RotateCcw size={13} />
               </button>

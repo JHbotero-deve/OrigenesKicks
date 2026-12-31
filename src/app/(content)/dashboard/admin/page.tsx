@@ -28,7 +28,7 @@ const ROLE_LABELS: Record<StaffRole, string> = {
 };
 
 const ROLE_BADGE: Record<StaffRole, string> = {
-  OWNER: "bg-[#17271a] text-[#b6f23a]",
+  OWNER: "bg-[#17271a] text-[#cca758]",
   ADMIN: "bg-[#142733] text-[#37d7ff]",
   SELLER: "bg-[#2b2113] text-[#ffb84a]",
   DELIVERY: "bg-[#211d3d] text-[#8d78ff]",
@@ -138,7 +138,7 @@ export default function AdminStaffPage() {
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.08em]">
             <span className="text-[#5f6978]">Commerce OS</span>
             <span className="text-[#5f6978]">/</span>
-            <span className="text-[#b6f23a]">Administración</span>
+            <span className="text-[#cca758]">Administración</span>
           </div>
           <h1 className="mt-1 font-['Space_Grotesk'] text-[26px] text-[#f5f7fa]">
             Equipo y accesos rápidos
@@ -157,7 +157,7 @@ export default function AdminStaffPage() {
 
       <section className="dashboard-card p-5 sm:p-6">
         <div className="flex items-center gap-2 mb-4">
-          <UserPlus size={18} className="text-[#b6f23a]" />
+          <UserPlus size={18} className="text-[#cca758]" />
           <h2 className="dashboard-title">Registrar o actualizar acceso</h2>
         </div>
 
@@ -174,7 +174,7 @@ export default function AdminStaffPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="empleado@correo.com"
-                className="h-[42px] w-full rounded-[10px] border border-[#2c3747] bg-[#0e121a] pl-10 pr-3 text-xs text-[#f5f7fa] outline-none focus:border-[#b6f23a]"
+                className="h-[42px] w-full rounded-[10px] border border-[#2c3747] bg-[#0e121a] pl-10 pr-3 text-xs text-[#f5f7fa] outline-none focus:border-[#cca758]"
               />
             </div>
           </div>
@@ -188,7 +188,7 @@ export default function AdminStaffPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Ej. Carlos Pérez"
-              className="h-[42px] w-full rounded-[10px] border border-[#2c3747] bg-[#0e121a] px-3 text-xs text-[#f5f7fa] outline-none focus:border-[#b6f23a]"
+              className="h-[42px] w-full rounded-[10px] border border-[#2c3747] bg-[#0e121a] px-3 text-xs text-[#f5f7fa] outline-none focus:border-[#cca758]"
             />
           </div>
 
@@ -199,7 +199,7 @@ export default function AdminStaffPage() {
             <select
               value={role}
               onChange={(e) => setRole(e.target.value as "ADMIN" | "SELLER" | "DELIVERY")}
-              className="h-[42px] w-full rounded-[10px] border border-[#2c3747] bg-[#0e121a] px-3 text-xs text-[#f5f7fa] outline-none focus:border-[#b6f23a]"
+              className="h-[42px] w-full rounded-[10px] border border-[#2c3747] bg-[#0e121a] px-3 text-xs text-[#f5f7fa] outline-none focus:border-[#cca758]"
             >
               <option value="ADMIN">Administrador</option>
               <option value="SELLER">Cajero</option>
@@ -214,7 +214,7 @@ export default function AdminStaffPage() {
             <select
               value={workStoreId}
               onChange={(e) => setWorkStoreId(e.target.value)}
-              className="h-[42px] w-full rounded-[10px] border border-[#2c3747] bg-[#0e121a] px-3 text-xs text-[#f5f7fa] outline-none focus:border-[#b6f23a]"
+              className="h-[42px] w-full rounded-[10px] border border-[#2c3747] bg-[#0e121a] px-3 text-xs text-[#f5f7fa] outline-none focus:border-[#cca758]"
             >
               <option value="">Todas / Sin asignar</option>
               {stores.map((store) => (
@@ -228,12 +228,12 @@ export default function AdminStaffPage() {
           <div className="md:col-span-2 xl:col-span-5 flex flex-wrap items-center justify-between gap-3 pt-1">
             <div className="text-xs">
               {error && <span className="font-semibold text-[#ff6b6b]">{error}</span>}
-              {message && <span className="font-semibold text-[#b6f23a]">{message}</span>}
+              {message && <span className="font-semibold text-[#cca758]">{message}</span>}
             </div>
             <button
               type="submit"
               disabled={saving}
-              className="flex h-[40px] items-center gap-2 rounded-[10px] bg-[#b6f23a] px-5 text-xs font-bold text-black disabled:opacity-50"
+              className="flex h-[40px] items-center gap-2 rounded-[10px] bg-[#cca758] px-5 text-xs font-bold text-black disabled:opacity-50"
             >
               <ShieldCheck size={15} />
               {saving ? "Guardando..." : "Guardar acceso"}

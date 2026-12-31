@@ -221,12 +221,12 @@ export const ProductCard: React.FC<Props> = ({
             </span>
           )}
           {hasDiscount && discountPercent > 0 && (
-            <span className="rounded-full bg-[#b6f23a] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wide text-slate-950 shadow-[0_0_16px_rgba(182,242,58,0.4)]">
+            <span className="rounded-full bg-[#cca758] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wide text-slate-950 shadow-[0_0_16px_rgba(182,242,58,0.4)]">
               -{discountPercent}% OFF
             </span>
           )}
           {product.salesCount > 10 && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-slate-950/75 px-2.5 py-0.5 text-[10px] font-black uppercase text-[#b6f23a] backdrop-blur-md">
+            <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-slate-950/75 px-2.5 py-0.5 text-[10px] font-black uppercase text-[#cca758] backdrop-blur-md">
               <Flame size={11} /> Top
             </span>
           )}
@@ -260,7 +260,7 @@ export const ProductCard: React.FC<Props> = ({
               type="button"
               onClick={() => onQuickView(product)}
               aria-label={`Vista rápida de ${product.name}`}
-              className="flex h-7 w-7 items-center justify-center rounded-full border border-white/15 bg-slate-950/75 text-slate-200 backdrop-blur-md transition hover:border-[#b6f23a] hover:text-[#b6f23a]"
+              className="flex h-7 w-7 items-center justify-center rounded-full border border-white/15 bg-slate-950/75 text-slate-200 backdrop-blur-md transition hover:border-[#cca758] hover:text-[#cca758]"
               title="Vista rápida"
             >
               <Eye size={14} />
@@ -300,7 +300,7 @@ export const ProductCard: React.FC<Props> = ({
 
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
-            <span className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#b6f23a]">
+            <span className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#cca758]">
               {product.category || "Streetwear"}
             </span>
             {previewMode || isDemo ? (
@@ -309,7 +309,7 @@ export const ProductCard: React.FC<Props> = ({
               </h3>
             ) : (
               <Link href={`/products/${product.id}`} className="group/link block">
-                <h3 className="mt-0.5 line-clamp-1 font-['Space_Grotesk'] text-sm font-black uppercase tracking-tight text-white transition group-hover/link:text-[#b6f23a] sm:text-base">
+                <h3 className="mt-0.5 line-clamp-1 font-['Space_Grotesk'] text-sm font-black uppercase tracking-tight text-white transition group-hover/link:text-[#cca758] sm:text-base">
                   {product.name}
                 </h3>
               </Link>
@@ -322,7 +322,7 @@ export const ProductCard: React.FC<Props> = ({
                 ${basePrice.toLocaleString("es-CO")}
               </p>
             )}
-            <p className="font-['Space_Grotesk'] text-sm font-black leading-none text-[#b6f23a] sm:text-lg">
+            <p className="font-['Space_Grotesk'] text-sm font-black leading-none text-[#cca758] sm:text-lg">
               ${(Number.isFinite(price) ? price : 0).toLocaleString("es-CO")}
             </p>
           </div>
@@ -341,7 +341,7 @@ export const ProductCard: React.FC<Props> = ({
                   onClick={() => handleSelectColor(color)}
                   className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-bold transition ${
                     active
-                      ? "border-[#b6f23a] bg-[#b6f23a]/15 text-white"
+                      ? "border-[#cca758] bg-[#cca758]/15 text-white"
                       : "border-white/10 bg-white/5 text-slate-300 hover:border-white/30"
                   } ${!colorHasStock ? "opacity-45" : ""}`}
                 >
@@ -383,7 +383,7 @@ export const ProductCard: React.FC<Props> = ({
                     }}
                     className={`h-8 min-w-[2rem] rounded-lg border px-1.5 text-xs font-black transition disabled:cursor-not-allowed disabled:opacity-25 ${
                       active
-                        ? "border-[#b6f23a] bg-[#b6f23a] text-slate-950 shadow-[0_0_12px_rgba(182,242,58,0.35)]"
+                        ? "border-[#cca758] bg-[#cca758] text-slate-950 shadow-[0_0_12px_rgba(182,242,58,0.35)]"
                         : isAvailable
                           ? "border-white/10 bg-white/5 text-slate-200 hover:border-cyan-400/50"
                           : "border-white/5 bg-white/5 text-slate-500 line-through"
@@ -412,7 +412,7 @@ export const ProductCard: React.FC<Props> = ({
         {/* CTA Footer */}
         <div className="mt-auto flex items-center gap-2 pt-3">
           {added ? (
-            <div className="flex-1 rounded-xl border border-[#b6f23a]/50 bg-[#b6f23a]/20 py-2.5 text-center text-xs font-black uppercase text-[#b6f23a]">
+            <div className="flex-1 rounded-xl border border-[#cca758]/50 bg-[#cca758]/20 py-2.5 text-center text-xs font-black uppercase text-[#cca758]">
               {previewMode ? "¡Así se añade!" : "¡En el carrito!"}
             </div>
           ) : (
@@ -420,7 +420,7 @@ export const ProductCard: React.FC<Props> = ({
               type="button"
               disabled={!previewMode && (!selectedVariant || selectedVariant.stock <= 0 || totalStock <= 0)}
               onClick={handleAdd}
-              className="flex-1 rounded-xl bg-[#b6f23a] px-2 py-2.5 text-[10px] font-black uppercase text-[#10140b] transition hover:bg-[#c8ff50] disabled:opacity-40 sm:px-4 sm:text-xs sm:tracking-wide"
+              className="flex-1 rounded-xl bg-[#cca758] px-2 py-2.5 text-[10px] font-black uppercase text-[#10140b] transition hover:bg-[#c8ff50] disabled:opacity-40 sm:px-4 sm:text-xs sm:tracking-wide"
             >
               <ShoppingBag size={14} className="mr-1.5 shrink-0" />
               {previewMode
@@ -435,7 +435,7 @@ export const ProductCard: React.FC<Props> = ({
             <Link
               href={`/products/${product.id}`}
               aria-label={`Ver detalles de ${product.name}`}
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-slate-200 transition hover:border-[#b6f23a] hover:text-[#b6f23a]"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-slate-200 transition hover:border-[#cca758] hover:text-[#cca758]"
               title="Ver ficha completa"
             >
               <ArrowUpRight size={16} />

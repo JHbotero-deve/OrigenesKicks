@@ -104,7 +104,7 @@ export const CyberShoeShowcase: React.FC<CyberShoeShowcaseProps> = ({ products }
     <section className="relative isolate overflow-hidden rounded-[2rem] border border-cyan-500/20 bg-gradient-to-b from-[#070c18] via-[#0b1329] to-[#050914] p-4 text-white shadow-[0_30px_90px_rgba(0,0,0,0.8)] backdrop-blur-2xl sm:p-7 lg:p-9">
       {/* Background Cyber Neon Lighting */}
       <div className="pointer-events-none absolute -left-20 top-1/4 h-80 w-80 rounded-full bg-cyan-500/15 blur-[120px]" />
-      <div className="pointer-events-none absolute -right-20 bottom-1/4 h-80 w-80 rounded-full bg-[#b6f23a]/10 blur-[120px]" />
+      <div className="pointer-events-none absolute -right-20 bottom-1/4 h-80 w-80 rounded-full bg-[#cca758]/10 blur-[120px]" />
 
       {/* Top Header Bar */}
       <header className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
@@ -113,7 +113,7 @@ export const CyberShoeShowcase: React.FC<CyberShoeShowcaseProps> = ({ products }
             <Zap size={22} />
           </div>
           <div>
-            <span className="text-[10px] font-black uppercase tracking-[0.25em] text-[#b6f23a]">Vitrina interactiva Orígenes</span>
+            <span className="text-[10px] font-black uppercase tracking-[0.25em] text-[#cca758]">Vitrina interactiva Orígenes</span>
             <h2 className="font-['Space_Grotesk'] text-xl font-black uppercase tracking-tight text-white sm:text-2xl">
               Modelos de Alta Gama
             </h2>
@@ -148,10 +148,10 @@ export const CyberShoeShowcase: React.FC<CyberShoeShowcaseProps> = ({ products }
           </div>
 
           <div className="pointer-events-none absolute right-6 bottom-16 z-10 hidden sm:block">
-            <div className="flex items-center gap-2 rounded-xl border border-[#b6f23a]/40 bg-[#090e1a]/90 px-3 py-1.5 text-[11px] font-bold text-[#b6f23a] backdrop-blur-md shadow-lg">
+            <div className="flex items-center gap-2 rounded-xl border border-[#cca758]/40 bg-[#090e1a]/90 px-3 py-1.5 text-[11px] font-bold text-[#cca758] backdrop-blur-md shadow-lg">
               <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#b6f23a] opacity-75" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-[#b6f23a]" />
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#cca758] opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-[#cca758]" />
               </span>
               Amortiguación Superior
             </div>
@@ -207,7 +207,7 @@ export const CyberShoeShowcase: React.FC<CyberShoeShowcaseProps> = ({ products }
             </h3>
 
             <div className="mt-2 flex items-baseline gap-3">
-              <span className="text-3xl font-black text-[#b6f23a]">
+              <span className="text-3xl font-black text-[#cca758]">
                 ${price.toLocaleString("es-CO")}
               </span>
               {hasDiscount && (
@@ -239,7 +239,7 @@ export const CyberShoeShowcase: React.FC<CyberShoeShowcaseProps> = ({ products }
                     }}
                     className={`rounded-xl border px-3 py-1.5 text-xs font-black uppercase transition ${
                       effectiveColor === color
-                        ? "border-[#b6f23a] bg-[#b6f23a] text-slate-950 shadow-[0_0_12px_rgba(182,242,58,0.3)]"
+                        ? "border-[#cca758] bg-[#cca758] text-slate-950 shadow-[0_0_12px_rgba(182,242,58,0.3)]"
                         : "border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500"
                     }`}
                   >
@@ -257,7 +257,7 @@ export const CyberShoeShowcase: React.FC<CyberShoeShowcaseProps> = ({ products }
                 Talla disponible
               </label>
               {selectedVariant && (
-                <span className="text-[10px] font-bold text-[#b6f23a]">
+                <span className="text-[10px] font-bold text-[#cca758]">
                   {selectedVariant.stock > 0 ? `${selectedVariant.stock} en stock` : "Agotado"}
                 </span>
               )}
@@ -306,7 +306,7 @@ export const CyberShoeShowcase: React.FC<CyberShoeShowcaseProps> = ({ products }
             className={`flex w-full items-center justify-center gap-2 rounded-2xl py-4 text-xs font-black uppercase tracking-wider transition-all duration-300 ${
               added
                 ? "bg-emerald-500 text-white shadow-[0_0_20px_rgba(16,185,129,0.5)]"
-                : "bg-gradient-to-r from-[#b6f23a] to-emerald-400 text-slate-950 shadow-[0_8px_24px_rgba(16,185,129,0.25)] hover:brightness-110 active:scale-[0.99]"
+                : "bg-gradient-to-r from-[#cca758] to-emerald-400 text-slate-950 shadow-[0_8px_24px_rgba(16,185,129,0.25)] hover:brightness-110 active:scale-[0.99]"
             } disabled:cursor-not-allowed disabled:opacity-40`}
           >
             {added ? (
@@ -325,10 +325,10 @@ export const CyberShoeShowcase: React.FC<CyberShoeShowcaseProps> = ({ products }
         <div className="hidden flex-col justify-between rounded-[1.75rem] border border-slate-800 bg-[#070b14]/90 p-5 shadow-xl xl:flex">
           <div>
             <div className="mb-4 flex items-center justify-between border-b border-slate-800 pb-3">
-              <span className="text-xs font-black uppercase tracking-widest text-[#b6f23a] flex items-center gap-1.5">
+              <span className="text-xs font-black uppercase tracking-widest text-[#cca758] flex items-center gap-1.5">
                 <ShoppingBag size={14} /> Tu Carrito
               </span>
-              <span className="rounded-full bg-[#b6f23a] px-2 py-0.5 text-[10px] font-black text-slate-950">
+              <span className="rounded-full bg-[#cca758] px-2 py-0.5 text-[10px] font-black text-slate-950">
                 {totalCartCount}
               </span>
             </div>
@@ -349,7 +349,7 @@ export const CyberShoeShowcase: React.FC<CyberShoeShowcaseProps> = ({ products }
                     <div className="min-w-0 flex-1 text-xs">
                       <p className="truncate font-black text-white">{item.name}</p>
                       <p className="text-[10px] text-slate-400">T.{item.size} · x{item.quantity}</p>
-                      <p className="font-bold text-[#b6f23a]">${(item.price * item.quantity).toLocaleString("es-CO")}</p>
+                      <p className="font-bold text-[#cca758]">${(item.price * item.quantity).toLocaleString("es-CO")}</p>
                     </div>
                   </div>
                 ))}
@@ -408,7 +408,7 @@ export const CyberShoeShowcase: React.FC<CyberShoeShowcaseProps> = ({ products }
                     <PublicImage src={product.imageUrl} alt={product.name} width={48} height={48} className="h-full w-full object-contain" sizes="48px" />
                   </div>
                 ) : (
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-800 text-[#b6f23a]">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-800 text-[#cca758]">
                     <Rotate3d size={20} />
                   </div>
                 )}
@@ -416,7 +416,7 @@ export const CyberShoeShowcase: React.FC<CyberShoeShowcaseProps> = ({ products }
                   <p className={`truncate text-xs font-black ${isSelected ? "text-cyan-300" : "text-white"}`}>
                     {product.name}
                   </p>
-                  <p className="text-[11px] font-bold text-[#b6f23a]">${pPrice.toLocaleString("es-CO")}</p>
+                  <p className="text-[11px] font-bold text-[#cca758]">${pPrice.toLocaleString("es-CO")}</p>
                 </div>
               </button>
             );

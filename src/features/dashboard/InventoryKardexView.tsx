@@ -169,7 +169,7 @@ export const InventoryKardexView = ({ initialProducts }: { initialProducts: Inve
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
         <div className="rounded-2xl border border-slate-800 bg-[#0e1525] p-4">
-          <div className="flex items-center gap-2 text-slate-400"><Boxes size={18} className="text-[#b6f23a]" /><span className="text-[11px] font-bold uppercase">Total existencias</span></div>
+          <div className="flex items-center gap-2 text-slate-400"><Boxes size={18} className="text-[#cca758]" /><span className="text-[11px] font-bold uppercase">Total existencias</span></div>
           <p className="mt-2 text-2xl font-black text-white sm:text-3xl">{totalStock} <span className="text-xs font-normal text-slate-400">pares</span></p>
         </div>
         <div className="rounded-2xl border border-slate-800 bg-[#0e1525] p-4">
@@ -188,10 +188,10 @@ export const InventoryKardexView = ({ initialProducts }: { initialProducts: Inve
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => setActiveTab("stock")} className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-black uppercase tracking-wider transition ${activeTab === "stock" ? "bg-[#b6f23a] text-slate-950" : "border border-slate-800 bg-[#0e1525] text-slate-300 hover:border-slate-700"}`}><Boxes size={15} /> Modelos</button>
-          <button type="button" onClick={() => { if (activeTab !== "kardex") setLoadingLogs(true); setActiveTab("kardex"); }} className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-black uppercase tracking-wider transition ${activeTab === "kardex" ? "bg-[#b6f23a] text-slate-950" : "border border-slate-800 bg-[#0e1525] text-slate-300 hover:border-slate-700"}`}><History size={15} /> Kardex / Historial</button>
+          <button type="button" onClick={() => setActiveTab("stock")} className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-black uppercase tracking-wider transition ${activeTab === "stock" ? "bg-[#cca758] text-slate-950" : "border border-slate-800 bg-[#0e1525] text-slate-300 hover:border-slate-700"}`}><Boxes size={15} /> Modelos</button>
+          <button type="button" onClick={() => { if (activeTab !== "kardex") setLoadingLogs(true); setActiveTab("kardex"); }} className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-black uppercase tracking-wider transition ${activeTab === "kardex" ? "bg-[#cca758] text-slate-950" : "border border-slate-800 bg-[#0e1525] text-slate-300 hover:border-slate-700"}`}><History size={15} /> Kardex / Historial</button>
         </div>
-        {activeTab === "kardex" && <button type="button" onClick={fetchLogs} disabled={loadingLogs} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-[#0e1525] px-3 py-1.5 text-xs text-slate-300 disabled:opacity-50"><RefreshCw size={14} className={loadingLogs ? "animate-spin text-[#b6f23a]" : ""} /> Actualizar</button>}
+        {activeTab === "kardex" && <button type="button" onClick={fetchLogs} disabled={loadingLogs} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-[#0e1525] px-3 py-1.5 text-xs text-slate-300 disabled:opacity-50"><RefreshCw size={14} className={loadingLogs ? "animate-spin text-[#cca758]" : ""} /> Actualizar</button>}
       </div>
 
       {activeTab === "stock" && (
@@ -199,7 +199,7 @@ export const InventoryKardexView = ({ initialProducts }: { initialProducts: Inve
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-[#090e1a] p-3">
             <div className="relative min-w-[220px] max-w-sm flex-1">
               <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input type="search" placeholder="Buscar modelo, talla, color o SKU..." value={searchTerm} onChange={(event) => { setSearchTerm(event.target.value); setVisibleCount(24); }} className="w-full rounded-xl border border-slate-800 bg-[#0e1525] py-2 pl-9 pr-3 text-xs text-white placeholder-slate-500 focus:border-[#b6f23a] focus:outline-none" />
+              <input type="search" placeholder="Buscar modelo, talla, color o SKU..." value={searchTerm} onChange={(event) => { setSearchTerm(event.target.value); setVisibleCount(24); }} className="w-full rounded-xl border border-slate-800 bg-[#0e1525] py-2 pl-9 pr-3 text-xs text-white placeholder-slate-500 focus:border-[#cca758] focus:outline-none" />
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" onClick={() => { setFilterStatus("ALL"); setVisibleCount(24); }} className={`rounded-lg px-3 py-1.5 text-[10px] font-bold uppercase ${filterStatus === "ALL" ? "bg-slate-700 text-white" : "text-slate-400"}`}>Todos ({initialProducts.length})</button>
@@ -218,7 +218,7 @@ export const InventoryKardexView = ({ initialProducts }: { initialProducts: Inve
                   const low = product.variants.filter((variant) => variant.stock > 0 && variant.stock <= 2).length;
                   const out = product.variants.filter((variant) => variant.stock <= 0).length;
                   return (
-                    <button key={product.id} type="button" onClick={() => setSelectedProductId(product.id)} className="group min-w-0 rounded-2xl border border-slate-800 bg-[#0e1525] p-2.5 text-left transition hover:border-[#b6f23a]/60 hover:bg-[#111d31] focus:outline-none focus:ring-2 focus:ring-[#b6f23a]">
+                    <button key={product.id} type="button" onClick={() => setSelectedProductId(product.id)} className="group min-w-0 rounded-2xl border border-slate-800 bg-[#0e1525] p-2.5 text-left transition hover:border-[#cca758]/60 hover:bg-[#111d31] focus:outline-none focus:ring-2 focus:ring-[#cca758]">
                       <div className="relative mb-2 flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-[radial-gradient(circle_at_top,#1b2a43,#080d18)] p-2">
                         <PublicImage src={product.imageUrl || "/placeholder-shoe.svg"} alt={product.name} width={320} height={320} className="h-full w-full object-contain transition duration-300 group-hover:scale-105" sizes="(max-width: 640px) 50vw, 20vw" />
                         <span className="absolute bottom-1.5 right-1.5 rounded-full bg-black/75 px-2 py-1 text-[10px] font-black text-white">{stock} pares</span>
@@ -227,13 +227,13 @@ export const InventoryKardexView = ({ initialProducts }: { initialProducts: Inve
                       <p className="mt-1 text-[10px] text-slate-400">{product.variants.length} tallas / variantes</p>
                       <div className="mt-2 flex items-center justify-between gap-1 text-[10px]">
                         <span className={stock <= 0 ? "text-rose-300" : low || out ? "text-amber-300" : "text-emerald-300"}>{stock <= 0 ? "Agotado" : low || out ? "Revisar stock" : "Disponible"}</span>
-                        <ChevronRight size={14} className="text-slate-500 group-hover:text-[#b6f23a]" />
+                        <ChevronRight size={14} className="text-slate-500 group-hover:text-[#cca758]" />
                       </div>
                     </button>
                   );
                 })}
               </div>
-              {visibleCount < filteredProducts.length && <div className="text-center"><button type="button" onClick={() => setVisibleCount((count) => count + 24)} className="rounded-xl border border-slate-700 px-4 py-2 text-xs font-bold text-slate-300 hover:border-[#b6f23a] hover:text-[#b6f23a]">Cargar más modelos ({filteredProducts.length - visibleCount} restantes)</button></div>}
+              {visibleCount < filteredProducts.length && <div className="text-center"><button type="button" onClick={() => setVisibleCount((count) => count + 24)} className="rounded-xl border border-slate-700 px-4 py-2 text-xs font-bold text-slate-300 hover:border-[#cca758] hover:text-[#cca758]">Cargar más modelos ({filteredProducts.length - visibleCount} restantes)</button></div>}
             </>
           )}
         </div>
@@ -242,7 +242,7 @@ export const InventoryKardexView = ({ initialProducts }: { initialProducts: Inve
       {activeTab === "kardex" && (
         <div className="overflow-hidden rounded-2xl border border-slate-800 bg-[#0e1525]">
           <div className="flex items-center justify-between border-b border-slate-800 bg-[#090e1a] px-4 py-3">
-            <h3 className="flex items-center gap-2 text-xs font-black uppercase text-white"><History size={16} className="text-[#b6f23a]" /> Registros de entradas, ventas y ajustes</h3>
+            <h3 className="flex items-center gap-2 text-xs font-black uppercase text-white"><History size={16} className="text-[#cca758]" /> Registros de entradas, ventas y ajustes</h3>
             <span className="text-[10px] font-bold uppercase text-slate-400">Total: {logs.length}</span>
           </div>
           <div className="overflow-x-auto">
@@ -281,7 +281,7 @@ export const InventoryKardexView = ({ initialProducts }: { initialProducts: Inve
                 const item: InventoryVariantItem = { id: variant.id, productId: selectedProduct.id, productName: selectedProduct.name, imageUrl: selectedProduct.imageUrl, size: variant.size, color: variant.color, sku: variant.sku, stock: variant.stock };
                 return <div key={variant.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-[#090e1a] p-3">
                   <div className="min-w-[130px] flex-1"><p className="text-sm font-black">Talla {variant.size || "Única"} <span className="font-normal text-slate-400">{variant.color ? `· ${variant.color}` : ""}</span></p><p className="text-[10px] text-slate-500">SKU: {variant.sku || "N/A"}</p></div>
-                  <div className="min-w-[70px] text-right"><p className={variant.stock <= 0 ? "font-black text-rose-300" : variant.stock <= 2 ? "font-black text-amber-300" : "font-black text-[#b6f23a]"}>{variant.stock} und.</p><p className="text-[10px] text-slate-500">{variant.stock <= 0 ? "Agotado" : variant.stock <= 2 ? "Reponer" : "Disponible"}</p></div>
+                  <div className="min-w-[70px] text-right"><p className={variant.stock <= 0 ? "font-black text-rose-300" : variant.stock <= 2 ? "font-black text-amber-300" : "font-black text-[#cca758]"}>{variant.stock} und.</p><p className="text-[10px] text-slate-500">{variant.stock <= 0 ? "Agotado" : variant.stock <= 2 ? "Reponer" : "Disponible"}</p></div>
                   <div className="flex gap-1.5">
                     <button type="button" onClick={() => handleOpenAdjust(item, "IN")} className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/40 px-2 py-1.5 text-[10px] font-bold text-emerald-300 hover:bg-emerald-500/10"><PlusCircle size={12} /> Entrada</button>
                     <button type="button" disabled={variant.stock <= 0} onClick={() => handleOpenAdjust(item, "OUT")} className="inline-flex items-center gap-1 rounded-lg border border-rose-500/40 px-2 py-1.5 text-[10px] font-bold text-rose-300 hover:bg-rose-500/10 disabled:opacity-30"><MinusCircle size={12} /> Retiro</button>
@@ -300,7 +300,7 @@ export const InventoryKardexView = ({ initialProducts }: { initialProducts: Inve
               <h3 id="inventory-adjust-title" className="text-sm font-black uppercase">{adjustType === "IN" ? "Registrar entrada de stock" : "Registrar retiro de stock"}</h3>
               <button type="button" onClick={() => setModalVariant(null)} className="text-slate-400 hover:text-white" aria-label="Cerrar"><X size={18} /></button>
             </div>
-            <div className="rounded-xl border border-slate-800 bg-[#090e1a] p-3 text-xs"><p className="font-bold uppercase">{modalVariant.productName}</p><p className="text-slate-400">Talla: {modalVariant.size || "Única"} · SKU: {modalVariant.sku || "N/A"}</p><p className="mt-1 text-[#b6f23a]">Stock actual: {modalVariant.stock}</p></div>
+            <div className="rounded-xl border border-slate-800 bg-[#090e1a] p-3 text-xs"><p className="font-bold uppercase">{modalVariant.productName}</p><p className="text-slate-400">Talla: {modalVariant.size || "Única"} · SKU: {modalVariant.sku || "N/A"}</p><p className="mt-1 text-[#cca758]">Stock actual: {modalVariant.stock}</p></div>
             <form onSubmit={handleConfirmAdjust} className="space-y-3">
               <label className="block text-[11px] font-bold uppercase text-slate-300">Cantidad
                 <input type="number" min={1} max={adjustType === "OUT" ? modalVariant.stock : 100000} value={adjustQuantity} onChange={(event) => setAdjustQuantity(Number(event.target.value))} className="mt-1 w-full rounded-xl border border-slate-800 bg-[#090e1a] p-3 text-sm font-black text-white" required />
@@ -309,7 +309,7 @@ export const InventoryKardexView = ({ initialProducts }: { initialProducts: Inve
                 <textarea value={adjustReason} onChange={(event) => setAdjustReason(event.target.value)} minLength={3} maxLength={500} rows={3} required className="mt-1 w-full resize-none rounded-xl border border-slate-800 bg-[#090e1a] p-3 text-xs text-white" />
               </label>
               {adjustMessage && <p role="status" className={adjustMessage.ok ? "rounded-lg bg-emerald-500/10 p-2 text-xs text-emerald-300" : "rounded-lg bg-rose-500/10 p-2 text-xs text-rose-300"}>{adjustMessage.text}</p>}
-              <button type="submit" disabled={submittingAdjust} className="w-full rounded-xl bg-[#b6f23a] px-4 py-3 text-xs font-black uppercase text-slate-950 disabled:opacity-50">{submittingAdjust ? "Registrando..." : "Confirmar movimiento"}</button>
+              <button type="submit" disabled={submittingAdjust} className="w-full rounded-xl bg-[#cca758] px-4 py-3 text-xs font-black uppercase text-slate-950 disabled:opacity-50">{submittingAdjust ? "Registrando..." : "Confirmar movimiento"}</button>
             </form>
           </div>
         </div>

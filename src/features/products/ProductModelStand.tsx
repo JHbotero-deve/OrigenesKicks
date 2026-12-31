@@ -28,7 +28,7 @@ export const ProductModelStand: React.FC<ProductModelStandProps> = ({ products }
           >
             {/* Category Badge */}
             <div className="absolute left-4 top-4 z-20 flex items-center gap-1.5">
-              <span className="rounded-full border border-[#b6f23a]/30 bg-[#b6f23a]/15 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#b6f23a]">
+              <span className="rounded-full border border-[#cca758]/30 bg-[#cca758]/15 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#cca758]">
                 {product.category || "Streetwear"}
               </span>
             </div>
@@ -72,7 +72,7 @@ export const ProductModelStand: React.FC<ProductModelStandProps> = ({ products }
             {/* Product Info (Name & Category Only - No Prices, No Sizes, No Cart Buttons) */}
             <div className="mt-auto pt-3 text-center">
               <Link href={`/products/${product.id}`} className="block group/link">
-                <h3 className="font-['Space_Grotesk'] text-base font-black uppercase tracking-tight text-white transition group-hover/link:text-[#b6f23a]">
+                <h3 className="font-['Space_Grotesk'] text-base font-black uppercase tracking-tight text-white transition group-hover/link:text-[#cca758]">
                   {product.name}
                 </h3>
               </Link>
@@ -83,7 +83,7 @@ export const ProductModelStand: React.FC<ProductModelStandProps> = ({ products }
               <div className="mt-4 flex items-center justify-center gap-2">
                 <Link
                   href={`/products/${product.id}`}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-black uppercase text-slate-200 transition hover:border-[#b6f23a] hover:bg-[#b6f23a]/15 hover:text-[#b6f23a]"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-black uppercase text-slate-200 transition hover:border-[#cca758] hover:bg-[#cca758]/15 hover:text-[#cca758]"
                 >
                   <Eye size={14} /> Ver Modelo
                 </Link>

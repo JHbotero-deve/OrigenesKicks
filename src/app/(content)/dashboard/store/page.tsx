@@ -75,7 +75,7 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
           <select id="storeId" name="storeId" defaultValue={storeId ?? ""} className="min-h-10 flex-1 rounded-lg border border-slate-700 bg-[#090c12] px-3 text-sm text-white">
             {stores.map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}
           </select>
-          <button type="submit" className="min-h-10 rounded-lg bg-[#b6f23a] px-4 text-xs font-black uppercase text-black">Ver tienda</button>
+          <button type="submit" className="min-h-10 rounded-lg bg-[#cca758] px-4 text-xs font-black uppercase text-black">Ver tienda</button>
         </form>
       )}
 

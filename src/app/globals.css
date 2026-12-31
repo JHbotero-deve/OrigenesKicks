@@ -92,7 +92,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     @apply mb-1.5 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-300;
   }
   .field-input {
-    @apply w-full rounded-xl border border-slate-700/80 bg-[#090d16] px-3.5 py-2.5 text-sm font-medium text-slate-100 placeholder:text-slate-500 outline-none transition focus:border-[#b6f23a] focus:ring-2 focus:ring-[#b6f23a]/20;
+    @apply w-full rounded-xl border border-slate-700/80 bg-[#090d16] px-3.5 py-2.5 text-sm font-medium text-slate-100 placeholder:text-slate-500 outline-none transition focus:border-[#cca758] focus:ring-2 focus:ring-[#cca758]/20;
   }
   .no-scrollbar {
     -ms-overflow-style: none;

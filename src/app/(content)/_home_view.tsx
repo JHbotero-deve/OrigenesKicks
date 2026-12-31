@@ -118,7 +118,7 @@ export default async function HomeContent() {
       <section>
         <div className="mb-6 flex flex-col gap-2 border-b border-slate-800/80 pb-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <span className="inline-block rounded-full border border-[#b6f23a]/30 bg-[#b6f23a]/10 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#b6f23a]">
+            <span className="inline-block rounded-full border border-[#cca758]/30 bg-[#cca758]/10 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#cca758]">
               Catálogo en vivo
             </span>
             <h2 className="mt-2 font-['Space_Grotesk'] text-2xl font-black uppercase tracking-tight text-white sm:text-3xl">

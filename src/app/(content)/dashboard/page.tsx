@@ -36,7 +36,7 @@ const dateRange = (date: Date) => {
 const initials = (name?: string | null) => (name || "CL").split(" ").slice(0, 2).map((part) => part[0]).join("").toUpperCase();
 
 const statusStyle = (status: string) => {
-  if (status === "ENTREGADO") return "bg-[#17271a] text-[#b6f23a]";
+  if (status === "ENTREGADO") return "bg-[#17271a] text-[#cca758]";
   if (status === "DESPACHADO") return "bg-[#142733] text-[#37d7ff]";
   if (status === "PROCESANDO" || status === "CONFIRMADO") return "bg-[#2b2113] text-[#ffb84a]";
   return "bg-[#1a1f29] text-[#8c97a8]";
@@ -180,7 +180,7 @@ export default async function DashboardPage() {
   }
   const channelData = [...channels.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4);
   const channelTotal = channelData.reduce((sum, [, value]) => sum + value, 0);
-  const channelColors = ["#b6f23a", "#37d7ff", "#8d78ff", "#ffb84a"];
+  const channelColors = ["#cca758", "#37d7ff", "#8d78ff", "#ffb84a"];
   let channelStart = 0;
   const channelGradient = channelTotal
     ? `conic-gradient(${channelData.map(([, value], index) => {
@@ -203,7 +203,7 @@ export default async function DashboardPage() {
   }));
 
   const stats = [
-    { label: "Ingresos netos", value: money(currentSales), change: pct(salesChange), icon: CircleDollarSign, accent: "text-[#b6f23a]" },
+    { label: "Ingresos netos", value: money(currentSales), change: pct(salesChange), icon: CircleDollarSign, accent: "text-[#cca758]" },
     { label: "Pedidos", value: currentOrders.length.toLocaleString("es-CO"), change: pct(ordersChange), icon: ShoppingCart, accent: "text-[#37d7ff]" },
     { label: "Ticket promedio", value: compactMoney(ticket), change: pct(ticketChange), icon: ReceiptText, accent: "text-[#8d78ff]" },
     { label: "Clientes nuevos", value: newClients.toLocaleString("es-CO"), change: pct(clientChange), icon: MousePointerClick, accent: "text-[#ffb84a]" },
@@ -214,13 +214,13 @@ export default async function DashboardPage() {
       <header className="flex min-h-[104px] flex-col justify-between gap-5 border-b border-[#202936] px-5 py-6 sm:px-8 lg:flex-row lg:items-center lg:py-0">
         <div>
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.08em]">
-            <span className="text-[#5f6978]">Commerce OS</span><span className="text-[#5f6978]">/</span><span className="text-[#b6f23a]">Resumen</span>
+            <span className="text-[#5f6978]">Commerce OS</span><span className="text-[#5f6978]">/</span><span className="text-[#cca758]">Resumen</span>
           </div>
           <h1 className="mt-1 font-['Space_Grotesk'] text-[26px] text-[#f5f7fa]">Centro de ventas</h1>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex h-[38px] items-center gap-2 rounded-[10px] border border-[#2c3747] bg-[#0e121a] px-4 text-xs text-[#f5f7fa]"><CalendarDays size={15} />{dateRange(now)}</div>
-          {canManageCatalog && <Link href="/dashboard/products" className="flex h-[38px] items-center gap-2 rounded-[10px] bg-[#b6f23a] px-4 text-xs font-bold text-black"><Plus size={15} />Nuevo producto</Link>}
+          {canManageCatalog && <Link href="/dashboard/products" className="flex h-[38px] items-center gap-2 rounded-[10px] bg-[#cca758] px-4 text-xs font-bold text-black"><Plus size={15} />Nuevo producto</Link>}
         </div>
       </header>
 
@@ -228,7 +228,7 @@ export default async function DashboardPage() {
         <section className="space-y-4">
           <div className="flex items-center justify-between">
             <p className="text-sm text-[#8c97a8]">Rendimiento de la tienda · todos los canales</p>
-            <p className="hidden items-center gap-2 text-[10px] text-[#8c97a8] sm:flex"><span className="size-[7px] rounded-full bg-[#b6f23a]" />Datos consultados al cargar</p>
+            <p className="hidden items-center gap-2 text-[10px] text-[#8c97a8] sm:flex"><span className="size-[7px] rounded-full bg-[#cca758]" />Datos consultados al cargar</p>
           </div>
           <div className="grid gap-4 xl:grid-cols-4">
             {stats.map((stat) => {
@@ -264,7 +264,7 @@ export default async function DashboardPage() {
               {chart.map((item, index) => (
                 <div key={item.label + index} className="group flex h-full flex-1 flex-col justify-end">
                   <div className="relative flex h-full items-end">
-                    <div className={`w-full rounded-t-[7px] ${index === chart.length - 1 ? "bg-[#b6f23a]" : "bg-[#2c3747]"} transition-opacity group-hover:opacity-80`} style={{ height: `${Math.max((item.value / maxChart) * 100, item.value ? 4 : 1)}%` }}>
+                    <div className={`w-full rounded-t-[7px] ${index === chart.length - 1 ? "bg-[#cca758]" : "bg-[#2c3747]"} transition-opacity group-hover:opacity-80`} style={{ height: `${Math.max((item.value / maxChart) * 100, item.value ? 4 : 1)}%` }}>
                       <span className="absolute -top-8 left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded bg-[#f5f7fa] px-2 py-1 text-[9px] font-bold text-black group-hover:block">{money(item.value)}</span>
                     </div>
                   </div>
@@ -272,7 +272,7 @@ export default async function DashboardPage() {
                 </div>
               ))}
             </div>
-            <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-[10px] text-[#8c97a8]"><span className="flex items-center gap-2"><i className="size-2 rounded-full bg-[#b6f23a]" />Este mes</span><span className="flex items-center gap-2"><i className="size-2 rounded-full bg-[#2c3747]" />Histórico</span></div>
+            <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-[10px] text-[#8c97a8]"><span className="flex items-center gap-2"><i className="size-2 rounded-full bg-[#cca758]" />Este mes</span><span className="flex items-center gap-2"><i className="size-2 rounded-full bg-[#2c3747]" />Histórico</span></div>
           </div>
 
           <div className="dashboard-card p-5 sm:p-6">
@@ -299,7 +299,7 @@ export default async function DashboardPage() {
               </div>
               <div className="space-y-4">
                 {channelData.length ? channelData.map(([name, value], index) => {
-                  const colors = ["bg-[#b6f23a]", "bg-[#37d7ff]", "bg-[#8d78ff]", "bg-[#ffb84a]"];
+                  const colors = ["bg-[#cca758]", "bg-[#37d7ff]", "bg-[#8d78ff]", "bg-[#ffb84a]"];
                   return <div key={name} className="flex items-center justify-between text-[10px]"><span className="flex items-center gap-2 text-[#8c97a8]"><i className={`size-[6px] rounded-full ${colors[index]}`} />{name}</span><span className="text-[#f5f7fa]">{compactMoney(value)} · {channelTotal ? Math.round((value / channelTotal) * 100) : 0}%</span></div>;
                 }) : <p className="text-xs text-[#5f6978]">Sin pagos registrados.</p>}
               </div>
@@ -318,7 +318,7 @@ export default async function DashboardPage() {
                       <span className="text-[#f5f7fa]">{count.toLocaleString("es-CO")}</span>
                     </div>
                     <div className="h-1.5 overflow-hidden rounded-full bg-[#202936]">
-                      <div className="h-full rounded-full bg-[#b6f23a]" style={{ width: `${progress}%` }} />
+                      <div className="h-full rounded-full bg-[#cca758]" style={{ width: `${progress}%` }} />
                     </div>
                   </div>
                 );
@@ -331,7 +331,7 @@ export default async function DashboardPage() {
           <div className="dashboard-card overflow-x-auto">
             <div className="flex items-center justify-between p-5 sm:p-6">
               <div><h2 className="dashboard-title">Pedidos recientes</h2><p className="mt-1 text-xs text-[#5f6978]">Últimas operaciones registradas</p></div>
-              <Link href="/dashboard/orders" className="flex items-center gap-1 text-[10px] font-bold text-[#b6f23a]">Ver todos <ArrowUpRight size={13} /></Link>
+              <Link href="/dashboard/orders" className="flex items-center gap-1 text-[10px] font-bold text-[#cca758]">Ver todos <ArrowUpRight size={13} /></Link>
             </div>
             <div className="min-w-[700px] px-5 pb-4 sm:px-6">
               <div className="grid grid-cols-[92px_1.1fr_1.1fr_100px_110px] border-b border-[#202936] py-3 text-[9px] font-bold uppercase text-[#5f6978]"><span>Pedido</span><span>Cliente</span><span>Producto</span><span>Total</span><span>Estado</span></div>
@@ -363,7 +363,7 @@ export default async function DashboardPage() {
         </section>
 
         <div className="flex flex-wrap gap-3 border-t border-[#202936] pt-5 text-[10px] text-[#5f6978]">
-          <span className="flex items-center gap-2"><Check size={12} className="text-[#b6f23a]" />Consulta directa a la base de datos</span>
+          <span className="flex items-center gap-2"><Check size={12} className="text-[#cca758]" />Consulta directa a la base de datos</span>
           <span>·</span>
           <span>{globalRole ? "Vista global" : "Vista de tienda asignada"}</span>
           <span>·</span>

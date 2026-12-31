@@ -98,7 +98,7 @@ export const ProductList: React.FC<ProductListProps> = ({ products, isDemo = fal
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Busca por nombre, color o estilo..."
             aria-label="Buscar tenis"
-            className="w-full rounded-xl border border-white/10 bg-[#10151d] py-3 pl-10 pr-3 text-sm text-white placeholder:text-slate-500 outline-none transition focus:border-[#b6f23a]"
+            className="w-full rounded-xl border border-white/10 bg-[#10151d] py-3 pl-10 pr-3 text-sm text-white placeholder:text-slate-500 outline-none transition focus:border-[#cca758]"
           />
         </div>
 
@@ -112,7 +112,7 @@ export const ProductList: React.FC<ProductListProps> = ({ products, isDemo = fal
                 onClick={() => setActiveFilter(cat)}
                 className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-extrabold uppercase tracking-wide transition ${
                   active
-                    ? "border-[#b6f23a] bg-[#b6f23a] text-slate-950 shadow-[0_0_16px_rgba(182,242,58,0.25)]"
+                    ? "border-[#cca758] bg-[#cca758] text-slate-950 shadow-[0_0_16px_rgba(182,242,58,0.25)]"
                     : "border-white/10 bg-[#10151d] text-slate-300 hover:border-white/30 hover:text-white"
                 }`}
               >
@@ -135,7 +135,7 @@ export const ProductList: React.FC<ProductListProps> = ({ products, isDemo = fal
               setSearch("");
               setActiveFilter("Todos");
             }}
-            className="mt-4 rounded-xl bg-[#b6f23a] px-4 py-2 text-xs font-black uppercase text-slate-950"
+            className="mt-4 rounded-xl bg-[#cca758] px-4 py-2 text-xs font-black uppercase text-slate-950"
           >
             Ver todos los tenis
           </button>
@@ -193,7 +193,7 @@ export const ProductList: React.FC<ProductListProps> = ({ products, isDemo = fal
                       <p className="mt-1 text-[10px] text-slate-400">
                         Talla {item.size} · {item.color} · Cant. {item.quantity}
                       </p>
-                      <p className="mt-1 text-sm font-black text-[#b6f23a]">${(item.price * item.quantity).toLocaleString("es-CO")}</p>
+                      <p className="mt-1 text-sm font-black text-[#cca758]">${(item.price * item.quantity).toLocaleString("es-CO")}</p>
                     </div>
                     <button
                       type="button"
@@ -210,7 +210,7 @@ export const ProductList: React.FC<ProductListProps> = ({ products, isDemo = fal
             <div className="border-t border-slate-800 pt-4">
               <div className="mb-3 flex items-center justify-between">
                 <span className="text-xs font-bold uppercase text-slate-400">Total simulado</span>
-                <span className="text-xl font-black text-[#b6f23a]">${demoTotal.toLocaleString("es-CO")}</span>
+                <span className="text-xl font-black text-[#cca758]">${demoTotal.toLocaleString("es-CO")}</span>
               </div>
               <p className="rounded-xl border border-amber-400/30 bg-amber-400/10 p-3 text-xs font-semibold leading-relaxed text-amber-200">
                 Modo de prueba: este carrito no crea pedidos, no reserva inventario y no permite pagos.
@@ -227,7 +227,7 @@ export const ProductList: React.FC<ProductListProps> = ({ products, isDemo = fal
                 <button
                   type="button"
                   onClick={() => setIsDemoCartOpen(false)}
-                  className="rounded-xl bg-[#b6f23a] px-3 py-3 text-xs font-black uppercase text-slate-950"
+                  className="rounded-xl bg-[#cca758] px-3 py-3 text-xs font-black uppercase text-slate-950"
                 >
                   Seguir viendo
                 </button>
