@@ -57,7 +57,7 @@ export default async function OrderReviewsPage({
               <input
                 name="pedido"
                 type="text"
-                placeholder="Ej. OK-12345678"
+                placeholder="Ej. OK-1A2B3C4D5E"
                 defaultValue={rawCode}
                 className="w-full rounded-xl border border-slate-700 bg-[#090e1a] px-4 py-2.5 text-xs font-bold text-white outline-none focus:border-[#cca758]"
               />
@@ -233,7 +233,7 @@ export default async function OrderReviewsPage({
         <div className="rounded-2xl border border-slate-800 bg-[#0e1525] p-5 text-center shadow-lg">
           <div className="flex items-center justify-center gap-1 text-[#cca758] mb-1">
             {[1, 2, 3, 4, 5].map((s) => (
-              <Star key={s} size={20} className="fill-[#cca758]" />
+              <Star key={s} size={20} className={s <= Math.round(averageRating) ? "fill-[#cca758] text-[#cca758]" : "text-slate-700"} />
             ))}
           </div>
           <p className="font-['Space_Grotesk'] text-2xl font-black text-white">{averageRating} / 5.0</p>
@@ -277,7 +277,8 @@ export default async function OrderReviewsPage({
             <MessageSquare size={32} className="mx-auto text-slate-500" />
             <h3 className="mt-3 text-sm font-black uppercase text-white">Aún no hay opiniones verificadas</h3>
             <p className="mt-1 text-xs text-slate-400">Cuando un comprador califique un pedido entregado, su opinión aparecerá aquí.</p>
-          </div>        ) : (
+          </div>
+        ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {reviews.map((r) => (
               <article key={r.id} className="rounded-2xl border border-slate-800 bg-[#0e1525] p-5 space-y-3 shadow-lg">
