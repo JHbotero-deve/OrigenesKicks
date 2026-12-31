@@ -13,19 +13,21 @@ export default async function OrderReviewsPage({
   searchParams: Promise<{ pedido?: string }>;
 }) {
   const { pedido } = await searchParams;
-  const rawCode = pedido?.trim().toUpperCase() || "";
+  const code = pedido?.trim().toUpperCase() || "";
+  if (!/^OK-[A-F0-9]{10}$/.test(code)) {
+    return (
+      <main className="mx-auto max-w-3xl p-6 text-white">
+        <h1 className="text-2xl font-black">Código de pedido inválido</h1>
+        <p className="mt-2 text-slate-400">Ingresa el código de seguimiento de tu compra para continuar.</p>
+        <Link href="/opiniones" className="mt-4 inline-flex text-sm font-bold text-[#cca758] hover:underline">Volver a opiniones</Link>
+      </main>
+    );
+  }
 
-  // SI SE PROPORCIONÓ UN CÓDIGO DE PEDIDO
-  if (rawCode) {
-    const isFormattedCode = /^OK-[A-F0-9]{10}$/.test(rawCode) || rawCode.startsWith("OK-");
-    const order = await prisma.pedido.findFirst({
-      where: {
-        OR: [
-          { trackingCode: rawCode },
-          { id: rawCode },
-          ...(isFormattedCode ? [] : [{ trackingCode: `OK-${rawCode}` }]),
-        ],
-      },
+  // El código público de seguimiento es el único identificador aceptado; no se exponen pedidos por ID interno.
+  if (code) {
+    const order = await prisma.pedido.findUnique({
+      where: { trackingCode: code },
       include: {
         items: {
           include: {
@@ -47,7 +49,7 @@ export default async function OrderReviewsPage({
               <Search size={32} />
             </div>
             <h1 className="font-['Space_Grotesk'] text-2xl font-black uppercase text-white">
-              No encontramos la compra &quot;{rawCode}&quot;
+              No encontramos la compra &quot;{code}&quot;
             </h1>
             <p className="text-xs text-slate-400 max-w-md mx-auto">
               Verifica que el código ingresado sea idéntico al de tu comprobante de compra o busca usando tu número celular.
@@ -58,7 +60,7 @@ export default async function OrderReviewsPage({
                 name="pedido"
                 type="text"
                 placeholder="Ej. OK-1A2B3C4D5E"
-                defaultValue={rawCode}
+                defaultValue={code}
                 className="w-full rounded-xl border border-slate-700 bg-[#090e1a] px-4 py-2.5 text-xs font-bold text-white outline-none focus:border-[#cca758]"
               />
               <button
