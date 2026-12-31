@@ -1,4 +1,4 @@
-﻿import { ProductList } from "@/features/products/ProductList";
+﻿import { ProductModelStand } from "@/features/products/ProductModelStand";
 import { PromoBanner } from "@/features/products/PromoBanner";
 import { SpecialOffersSection } from "@/features/products/SpecialOffersSection";
 import { ShoeShowcase3D } from "@/features/products/ShoeShowcase3D";
@@ -137,7 +137,7 @@ export default async function HomeContent() {
             </p>
           </div>
         ) : (
-          <ProductList products={allProducts} isDemo={false} />
+          <ProductModelStand products={allProducts} />
         )}
       </section>
 
