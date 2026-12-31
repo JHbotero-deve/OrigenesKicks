@@ -114,19 +114,13 @@ export default async function HomeContent() {
         Number(product.discountPrice) < Number(product.basePrice)),
   );
 
-  // Si no hay marcados como especial/oferta, tomar los primeros 4 productos destacados con stock
-  const effectiveSpecialProducts =
-    specialProducts.length > 0
-      ? specialProducts
-      : allProducts.slice(0, 4);
-
   return (
     <div className="w-full space-y-8 px-2 pb-16 sm:space-y-10 sm:px-4 lg:px-6">
       {showcaseProducts.length > 0 && <ShoeShowcase3D products={showcaseProducts} />}
       <PromoBanner />
 
-      {effectiveSpecialProducts.length > 0 && (
-        <SpecialOffersSection specialProducts={effectiveSpecialProducts} />
+      {specialProducts.length > 0 && (
+        <SpecialOffersSection specialProducts={specialProducts} />
       )}
 
       <section>
