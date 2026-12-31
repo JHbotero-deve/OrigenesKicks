@@ -1,8 +1,7 @@
-import React from "react";
 import Link from "next/link";
 import prisma from "@/lib/db";
 import { OrderReviewForm } from "@/features/products/OrderReviewForm";
-import { Star, ShieldCheck, Search, MessageSquare, Truck, CheckCircle2, ArrowRight, Package } from "lucide-react";
+import { Star, ShieldCheck, Search, MessageSquare, Truck, CheckCircle2, ArrowRight } from "lucide-react";
 import { PublicImage } from "@/components/ui/PublicImage";
 
 export const dynamic = "force-dynamic";
@@ -90,7 +89,7 @@ export default async function OrderReviewsPage({
             </div>
             <div>
               <span className="rounded-full bg-cyan-500/10 border border-cyan-500/30 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-cyan-300">
-                Pedido en Camino · Estado: {order.status}
+                Estado del pedido: {order.status}
               </span>
               <h1 className="mt-3 font-['Space_Grotesk'] text-2xl font-black uppercase text-white">
                 Las opiniones se activan tras la entrega
@@ -170,7 +169,7 @@ export default async function OrderReviewsPage({
 
     if (stats._count._all > 0) {
       totalReviewsCount = stats._count._all;
-      averageRating = Number((stats._avg.rating ?? 4.9).toFixed(1));
+      averageRating = Number((stats._avg.rating ?? 0).toFixed(1));
     }
 
     reviews = rawReviews.map((r) => ({
