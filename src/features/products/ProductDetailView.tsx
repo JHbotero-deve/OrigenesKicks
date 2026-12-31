@@ -81,16 +81,16 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
     <div className="mx-auto max-w-7xl px-1 py-4 sm:px-4 sm:py-6">
       <Link
         href="/products"
-        className="mb-5 inline-flex items-center gap-2 rounded-full border border-slate-700/80 bg-[#0e1525] px-4 py-2 text-xs font-extrabold uppercase tracking-wide text-slate-200 transition-colors hover:border-[#b6f23a] hover:text-[#b6f23a] sm:mb-7"
+        className="mb-5 inline-flex items-center gap-2 rounded-full border border-slate-700/80 bg-[#0e1525] px-4 py-2 text-xs font-extrabold uppercase tracking-wide text-slate-200 transition-colors hover:border-[#cca758] hover:text-[#cca758] sm:mb-7"
       >
         <ChevronLeft size={16} /> Volver a la vitrina
       </Link>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.15fr_0.85fr] lg:gap-12">
         <div className="relative">
-          <div className="relative w-full overflow-hidden rounded-[2rem] border border-white/10 bg-[#f1f0ec] shadow-[0_24px_60px_rgba(0,0,0,0.35)]">
+          <div className="relative w-full overflow-hidden rounded-[2rem] border border-white/10 bg-transparent shadow-[0_24px_60px_rgba(0,0,0,0.35)]">
             {hasValidDiscount && discountPercent > 0 && (
-              <span className="absolute left-4 top-4 z-20 rounded-full bg-[#b6f23a] px-3 py-1 text-xs font-black uppercase text-slate-950 shadow">
+              <span className="absolute left-4 top-4 z-20 rounded-full bg-[#cca758] px-3 py-1 text-xs font-black uppercase text-slate-950 shadow">
                 -{discountPercent}% OFF
               </span>
             )}
@@ -126,7 +126,7 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
           {!view3d && galleryImages.length > 1 && (
             <div className="mt-3 grid grid-cols-5 gap-2 sm:gap-3" aria-label="Fotografías del producto">
               {galleryImages.map((url, index) => (
-                <button key={url} type="button" onClick={() => setSelectedImageUrl(url)} aria-label={`Ver fotografía ${index + 1}`} aria-pressed={selectedImageUrl === url} className={`overflow-hidden rounded-xl border-2 bg-[#0e1525] p-1 transition ${selectedImageUrl === url ? "border-[#b6f23a]" : "border-slate-700 hover:border-slate-500"}`}>
+                <button key={url} type="button" onClick={() => setSelectedImageUrl(url)} aria-label={`Ver fotografía ${index + 1}`} aria-pressed={selectedImageUrl === url} className={`overflow-hidden rounded-xl border-2 bg-[#0e1525] p-1 transition ${selectedImageUrl === url ? "border-[#cca758]" : "border-slate-700 hover:border-slate-500"}`}>
                   <TransparentProductImage src={url} alt={`${product.name}, vista ${index + 1}`} className="aspect-square w-full" />
                 </button>
               ))}
@@ -138,7 +138,7 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
         <div className="flex flex-col rounded-[2rem] border border-slate-800 bg-[#0e1525]/95 p-5 shadow-2xl sm:p-8">
           <div className="mb-6">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-[#b6f23a]/30 bg-[#b6f23a]/15 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#b6f23a]">
+              <span className="rounded-full border border-[#cca758]/30 bg-[#cca758]/15 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#cca758]">
                 Fábrica Nacional
               </span>
               <span className="rounded-full border border-slate-700 bg-slate-900 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-300">
@@ -158,7 +158,7 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
           <div className="mb-6 rounded-2xl border border-slate-800 bg-[#090e1a] p-4">
             <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Precio directo</p>
             <div className="mt-1 flex flex-wrap items-baseline gap-3">
-              <p className="font-['Space_Grotesk'] text-3xl font-black text-[#b6f23a] sm:text-4xl">
+              <p className="font-['Space_Grotesk'] text-3xl font-black text-[#cca758] sm:text-4xl">
                 ${salePrice.toLocaleString("es-CO")}
               </p>
               {hasValidDiscount && (
@@ -196,7 +196,7 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
                         disabled={!hasStock}
                         className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-bold uppercase transition disabled:opacity-35 ${
                           active
-                            ? "border-[#b6f23a] bg-[#b6f23a]/15 text-white"
+                            ? "border-[#cca758] bg-[#cca758]/15 text-white"
                             : "border-slate-700 bg-[#090e1a] text-slate-300 hover:border-slate-500"
                         }`}
                       >
@@ -215,7 +215,7 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
                 <button
                   type="button"
                   onClick={() => setShowSizeGuide(true)}
-                  className="text-xs font-bold text-[#b6f23a] underline underline-offset-4 hover:text-emerald-300"
+                  className="text-xs font-bold text-[#cca758] underline underline-offset-4 hover:text-emerald-300"
                 >
                   Guía de tallas
                 </button>
@@ -243,7 +243,7 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
                       aria-pressed={active}
                       className={`flex h-12 min-w-[3.25rem] flex-col items-center justify-center rounded-xl border px-3 text-sm font-black transition disabled:cursor-not-allowed disabled:opacity-25 ${
                         active
-                          ? "border-[#b6f23a] bg-[#b6f23a] text-slate-950 shadow-[0_0_16px_rgba(182,242,58,0.3)]"
+                          ? "border-[#cca758] bg-[#cca758] text-slate-950 shadow-[0_0_16px_rgba(182,242,58,0.3)]"
                           : "border-slate-700 bg-[#090e1a] text-slate-200 hover:border-emerald-400/60"
                       }`}
                     >
@@ -267,7 +267,7 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
                       aria-pressed={selectedVariant?.id === variant.id}
                       className={`rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-40 ${
                         selectedVariant?.id === variant.id
-                          ? "border-[#b6f23a] bg-[#b6f23a]/15 text-white"
+                          ? "border-[#cca758] bg-[#cca758]/15 text-white"
                           : "border-slate-700 bg-[#090e1a] text-slate-300"
                       }`}
                     >
@@ -285,7 +285,7 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
               <div className="rounded-xl border border-slate-800 bg-[#090e1a] px-3.5 py-2.5 text-xs text-slate-300">
                 Sede <strong className="text-white">{selectedVariant.store?.name || "Principal"}</strong> · Color{" "}
                 <strong className="text-white">{selectedVariant.color}</strong> ·{" "}
-                <strong className="text-[#b6f23a]">{selectedVariant.stock} pares disponibles</strong>
+                <strong className="text-[#cca758]">{selectedVariant.stock} pares disponibles</strong>
               </div>
             ) : (
               <p className="text-sm font-bold text-amber-300">Este producto no tiene tallas disponibles.</p>
@@ -305,7 +305,7 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
             )}
 
             <Button
-              className="w-full rounded-2xl bg-gradient-to-r from-[#b6f23a] to-emerald-400 py-4 text-sm font-black uppercase tracking-wider text-slate-950 shadow-[0_10px_28px_rgba(16,185,129,0.28)] transition hover:brightness-105 sm:py-5 sm:text-base"
+              className="w-full rounded-2xl bg-gradient-to-r from-[#cca758] to-emerald-400 py-4 text-sm font-black uppercase tracking-wider text-slate-950 shadow-[0_10px_28px_rgba(16,185,129,0.28)] transition hover:brightness-105 sm:py-5 sm:text-base"
               onClick={() => {
                 if (!selectedVariant || selectedVariant.stock <= 0 || !Number.isFinite(salePrice) || salePrice <= 0) return;
                 const addedToCart = addItem({
@@ -336,13 +336,13 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
               onClick={handleWhatsApp}
               disabled={!selectedVariant?.store?.phone}
             >
-              <MessageCircle size={18} className="mr-2 text-[#b6f23a]" />
+              <MessageCircle size={18} className="mr-2 text-[#cca758]" />
               Preguntar por WhatsApp
             </Button>
 
             <div className="grid grid-cols-2 gap-2 pt-2 text-[11px] text-slate-400">
               <div className="flex items-center gap-2 rounded-xl bg-[#090e1a] px-3 py-2">
-                <Truck size={14} className="shrink-0 text-[#b6f23a]" />
+                <Truck size={14} className="shrink-0 text-[#cca758]" />
                 <span>Pago al recibir según cobertura</span>
               </div>
               <div className="flex items-center gap-2 rounded-xl bg-[#090e1a] px-3 py-2">
@@ -358,7 +358,7 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
         <section className="mt-10 rounded-3xl border border-slate-800 bg-[#0e1525] p-5 text-slate-100 sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div><h2 className="text-lg font-black uppercase">Opiniones verificadas</h2><p className="mt-1 text-xs text-slate-400">Solo compradores con pedidos entregados pueden calificar.</p></div>
-            <div className="text-right"><p className="text-2xl font-black text-[#b6f23a]">{product.reviewSummary.average.toFixed(1)} / 5</p><p className="text-xs text-slate-400">{"★".repeat(Math.round(product.reviewSummary.average))} · {product.reviewSummary.count} opiniones</p></div>
+            <div className="text-right"><p className="text-2xl font-black text-[#cca758]">{product.reviewSummary.average.toFixed(1)} / 5</p><p className="text-xs text-slate-400">{"★".repeat(Math.round(product.reviewSummary.average))} · {product.reviewSummary.count} opiniones</p></div>
           </div>
           {product.reviewSummary.reviews.length > 0 ? <div className="mt-5 grid gap-3 sm:grid-cols-2">{product.reviewSummary.reviews.map((review, index) => <article key={index} className="rounded-2xl border border-slate-800 bg-[#090e1a] p-4"><p className="text-[#eab308]">{"★".repeat(review.rating)}{"☆".repeat(5-review.rating)}</p><p className="mt-1 text-[10px] font-bold uppercase text-slate-400">Compra verificada · {review.quality === "GOOD" ? "Buena calidad" : review.quality === "REGULAR" ? "Calidad regular" : "Mala calidad"}</p>{review.comment && <p className="mt-2 text-sm text-slate-200">{review.comment}</p>}</article>)}</div> : <p className="mt-5 text-sm text-slate-400">Este producto aún no tiene opiniones. Sé el primero en compartir tu experiencia después de recibir tu compra.</p>}
         </section>
@@ -399,7 +399,7 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
                   ].map((row) => (
                     <tr key={row.talla}>
                       <td className="px-4 py-2.5 font-semibold">{row.cm} cm</td>
-                      <td className="px-4 py-2.5 font-black text-[#b6f23a]">{row.talla}</td>
+                      <td className="px-4 py-2.5 font-black text-[#cca758]">{row.talla}</td>
                     </tr>
                   ))}
                 </tbody>

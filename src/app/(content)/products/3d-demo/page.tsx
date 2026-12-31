@@ -10,7 +10,7 @@ export default function Product3DDemoPage() {
     <div className="mx-auto max-w-7xl py-3 sm:py-6">
       <Link
         href="/products"
-        className="mb-5 inline-flex items-center gap-2 rounded-full border border-slate-700/80 bg-[#0e1525] px-4 py-2 text-xs font-extrabold uppercase tracking-wide text-slate-200 transition hover:border-[#b6f23a] hover:text-[#b6f23a] sm:mb-7"
+        className="mb-5 inline-flex items-center gap-2 rounded-full border border-slate-700/80 bg-[#0e1525] px-4 py-2 text-xs font-extrabold uppercase tracking-wide text-slate-200 transition hover:border-[#cca758] hover:text-[#cca758] sm:mb-7"
       >
         <ArrowLeft size={16} />
         Volver a la vitrina
@@ -26,7 +26,7 @@ export default function Product3DDemoPage() {
         </div>
 
         <div className="rounded-[2rem] border border-slate-800 bg-[#0e1525]/95 p-5 text-slate-100 shadow-xl sm:p-8">
-          <span className="inline-block rounded-full border border-[#b6f23a]/30 bg-[#b6f23a]/15 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#b6f23a]">
+          <span className="inline-block rounded-full border border-[#cca758]/30 bg-[#cca758]/15 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#cca758]">
             Exhibición 3D interactiva
           </span>
           <h1 className="mt-3 font-['Space_Grotesk'] text-3xl font-black uppercase italic tracking-tight text-white sm:text-4xl">
@@ -42,7 +42,7 @@ export default function Product3DDemoPage() {
             </p>
             <ul className="space-y-2.5 text-sm font-medium text-slate-200">
               <li className="flex items-center gap-2.5">
-                <Move3d size={16} className="shrink-0 text-[#b6f23a]" />
+                <Move3d size={16} className="shrink-0 text-[#cca758]" />
                 Arrastra con el dedo o mouse para girar 360°.
               </li>
               <li className="flex items-center gap-2.5">

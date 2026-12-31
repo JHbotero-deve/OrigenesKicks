@@ -56,7 +56,7 @@ export default function CashierRegisterClient({
   const [cashReceived, setCashReceived] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [successReceipt, setSuccessReceipt] = useState<{ trackingCode: string; totalAmount: number } | null>(null);
+  const [successReceipt, setSuccessReceipt] = useState<{ trackingCode: string; totalAmount: number; invoiceId: string } | null>(null);
 
   const categories = useMemo(() => {
     const set = new Set(initialProducts.map((p) => p.category));
@@ -149,7 +149,7 @@ export default function CashierRegisterClient({
       customerName: customerName.trim() || undefined,
       paymentMethod,
       items: itemsInput,
-    })) as { success: true; trackingCode: string; totalAmount: number } | { success: false; error?: string };
+    })) as { success: true; trackingCode: string; totalAmount: number; invoiceId: string } | { success: false; error?: string };
 
     setLoading(false);
 
@@ -161,6 +161,7 @@ export default function CashierRegisterClient({
     setSuccessReceipt({
       trackingCode: res.trackingCode,
       totalAmount: res.totalAmount,
+      invoiceId: res.invoiceId,
     });
   };
 
@@ -178,7 +179,7 @@ export default function CashierRegisterClient({
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-6">
         <div>
           <div className="flex items-center gap-2">
-            <span className="inline-block rounded-full border border-[#b6f23a]/30 bg-[#b6f23a]/15 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-[#b6f23a]">
+            <span className="inline-block rounded-full border border-[#cca758]/30 bg-[#cca758]/15 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-[#cca758]">
               Punto de Venta · Caja Registradora
             </span>
             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 px-3 py-1 text-[10px] font-black uppercase text-emerald-400">
@@ -186,7 +187,7 @@ export default function CashierRegisterClient({
             </span>
           </div>
           <h1 className="mt-2 text-2xl md:text-3xl font-black uppercase tracking-tight text-white flex items-center gap-3">
-            <Receipt className="text-[#b6f23a]" size={32} />
+            <Receipt className="text-[#cca758]" size={32} />
             Terminal de Caja Rápida
           </h1>
           <p className="text-xs text-slate-400 font-medium mt-1">Registra ventas presenciales, controla stock al instante y genera tickets.</p>
@@ -200,7 +201,7 @@ export default function CashierRegisterClient({
               name="storeId"
               defaultValue={selectedStoreId}
               onChange={(e) => e.target.form?.submit()}
-              className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-bold text-white outline-none focus:border-[#b6f23a]"
+              className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-bold text-white outline-none focus:border-[#cca758]"
             >
               {stores.map((s) => (
                 <option key={s.id} value={s.id}>{s.name}</option>
@@ -224,7 +225,7 @@ export default function CashierRegisterClient({
           <div className="rounded-2xl border border-slate-800 bg-[#090e1a] p-4 text-left space-y-2 text-xs">
             <div className="flex justify-between font-bold text-slate-300">
               <span>Total cobrado:</span>
-              <span className="text-base font-black text-[#b6f23a]">
+              <span className="text-base font-black text-[#cca758]">
                 ${successReceipt.totalAmount.toLocaleString("es-CO")} COP
               </span>
             </div>
@@ -238,9 +239,19 @@ export default function CashierRegisterClient({
             </div>
           </div>
 
-          <div className="flex gap-3">
-            <Button type="button" onClick={() => window.print()} className="w-full">Imprimir Ticket</Button>
-            <Button type="button" variant="outline" onClick={resetRegister} className="w-full">Nueva Venta</Button>
+          <div className="space-y-3">
+            <a
+              href={`/api/invoice/${successReceipt.invoiceId}`}
+              target="_blank"
+              rel="noreferrer"
+              className="w-full inline-flex items-center justify-center rounded-xl bg-[#cca758] py-3 text-xs font-black uppercase text-slate-950 hover:brightness-105 transition font-bold"
+            >
+              📄 Ver / Imprimir Factura Oficial
+            </a>
+            <div className="flex gap-3">
+              <Button type="button" onClick={() => window.print()} className="w-full">Imprimir Ticket</Button>
+              <Button type="button" variant="outline" onClick={resetRegister} className="w-full">Nueva Venta</Button>
+            </div>
           </div>
         </div>
       ) : (
@@ -255,7 +266,7 @@ export default function CashierRegisterClient({
                   placeholder="Buscar modelo, color..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-[#090e1a] py-2.5 pl-10 pr-4 text-xs font-bold text-white placeholder:text-slate-500 outline-none focus:border-[#b6f23a]"
+                  className="w-full rounded-xl border border-slate-700 bg-[#090e1a] py-2.5 pl-10 pr-4 text-xs font-bold text-white placeholder:text-slate-500 outline-none focus:border-[#cca758]"
                 />
               </div>
 
@@ -267,7 +278,7 @@ export default function CashierRegisterClient({
                     onClick={() => setSelectedCategory(cat)}
                     className={`rounded-xl px-3 py-1.5 text-[11px] font-black uppercase transition-all ${
                       selectedCategory === cat
-                        ? "bg-[#b6f23a] text-slate-950 shadow-md"
+                        ? "bg-[#cca758] text-slate-950 shadow-md"
                         : "border border-slate-800 bg-[#090e1a] text-slate-400 hover:text-white"
                     }`}
                   >
@@ -295,7 +306,7 @@ export default function CashierRegisterClient({
                         <div className="flex h-28 w-full items-center justify-center rounded-xl bg-slate-900 mb-2 text-slate-600 text-[10px] font-bold uppercase">Sin Foto</div>
                       )}
                       <p className="font-['Space_Grotesk'] text-xs font-black uppercase text-white line-clamp-1">{product.name}</p>
-                      <p className="text-[11px] font-black text-[#b6f23a] mt-0.5">${(product.price).toLocaleString("es-CO")}</p>
+                      <p className="text-[11px] font-black text-[#cca758] mt-0.5">${(product.price).toLocaleString("es-CO")}</p>
                     </div>
 
                     <div className="mt-3 space-y-1.5 border-t border-slate-800/80 pt-2">
@@ -306,7 +317,7 @@ export default function CashierRegisterClient({
                             key={v.id}
                             type="button"
                             onClick={() => addToCart(product, v)}
-                            className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-[10px] font-black text-white hover:border-[#b6f23a] hover:bg-[#b6f23a] hover:text-slate-950 transition"
+                            className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-[10px] font-black text-white hover:border-[#cca758] hover:bg-[#cca758] hover:text-slate-950 transition"
                             title={`Color: ${v.color || "N/A"} · Stock: ${v.stock}`}
                           >
                             {v.size} <span className="text-[9px] opacity-70">({v.stock})</span>
@@ -324,7 +335,7 @@ export default function CashierRegisterClient({
           <div className="flex flex-col rounded-[1.75rem] border border-slate-800 bg-[#0e1525] p-5 shadow-2xl space-y-5">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <h2 className="font-['Space_Grotesk'] text-lg font-black uppercase tracking-tight text-white flex items-center gap-2">
-                <ShoppingCart size={18} className="text-[#b6f23a]" /> Ticket de Caja
+                <ShoppingCart size={18} className="text-[#cca758]" /> Ticket de Caja
               </h2>
               <span className="rounded-full bg-[#131d33] border border-slate-700 px-2.5 py-0.5 text-[10px] font-bold text-slate-300">
                 {cart.reduce((acc, i) => acc + i.quantity, 0)} ítems
@@ -344,7 +355,7 @@ export default function CashierRegisterClient({
                     <div className="min-w-0 flex-1 pr-2">
                       <p className="font-black text-white truncate">{item.name}</p>
                       <p className="text-[10px] text-slate-400">Talla: {item.size} · Color: {item.color}</p>
-                      <p className="text-[10px] font-bold text-[#b6f23a] mt-0.5">${(item.unitPrice * item.quantity).toLocaleString("es-CO")}</p>
+                      <p className="text-[10px] font-bold text-[#cca758] mt-0.5">${(item.unitPrice * item.quantity).toLocaleString("es-CO")}</p>
                     </div>
 
                     <div className="flex items-center gap-2">
@@ -391,7 +402,7 @@ export default function CashierRegisterClient({
                   placeholder="Ej. Juan Pérez"
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-[#090e1a] px-3 py-2 text-xs font-bold text-white outline-none focus:border-[#b6f23a]"
+                  className="w-full rounded-xl border border-slate-700 bg-[#090e1a] px-3 py-2 text-xs font-bold text-white outline-none focus:border-[#cca758]"
                 />
               </label>
 
@@ -403,7 +414,7 @@ export default function CashierRegisterClient({
                     onClick={() => setPaymentMethod("EFECTIVO")}
                     className={`flex flex-col items-center justify-center rounded-xl p-2.5 text-[10px] font-black uppercase transition-all ${
                       paymentMethod === "EFECTIVO"
-                        ? "bg-[#b6f23a] text-slate-950 shadow-md border border-[#b6f23a]"
+                        ? "bg-[#cca758] text-slate-950 shadow-md border border-[#cca758]"
                         : "border border-slate-800 bg-[#090e1a] text-slate-300 hover:bg-slate-900"
                     }`}
                   >
@@ -445,7 +456,7 @@ export default function CashierRegisterClient({
                       placeholder="0"
                       value={cashReceived}
                       onChange={(e) => setCashReceived(e.target.value)}
-                      className="w-28 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-right font-bold text-white outline-none focus:border-[#b6f23a]"
+                      className="w-28 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-right font-bold text-white outline-none focus:border-[#cca758]"
                     />
                   </div>
                   <div className="flex justify-between font-bold text-slate-200 border-t border-slate-800 pt-1.5">
@@ -462,7 +473,7 @@ export default function CashierRegisterClient({
             <div className="space-y-3 border-t border-slate-800 pt-4">
               <div className="flex justify-between items-center text-sm font-bold text-slate-300">
                 <span>Total a Pagar:</span>
-                <span className="font-['Space_Grotesk'] text-2xl font-black text-[#b6f23a]">
+                <span className="font-['Space_Grotesk'] text-2xl font-black text-[#cca758]">
                   ${subtotal.toLocaleString("es-CO")} COP
                 </span>
               </div>
@@ -477,7 +488,7 @@ export default function CashierRegisterClient({
                 type="button"
                 disabled={loading || cart.length === 0}
                 onClick={handleCheckout}
-                className="w-full rounded-2xl bg-gradient-to-r from-[#b6f23a] to-emerald-400 py-4 text-xs font-black uppercase tracking-wider text-slate-950 shadow-xl hover:brightness-105 disabled:opacity-50"
+                className="w-full rounded-2xl bg-gradient-to-r from-[#cca758] to-emerald-400 py-4 text-xs font-black uppercase tracking-wider text-slate-950 shadow-xl hover:brightness-105 disabled:opacity-50"
               >
                 {loading ? <Loader2 className="animate-spin mx-auto" size={18} /> : `💳 COBRAR VENTA ($${subtotal.toLocaleString("es-CO")})`}
               </Button>

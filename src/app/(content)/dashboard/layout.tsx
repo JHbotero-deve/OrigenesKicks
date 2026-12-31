@@ -3,6 +3,7 @@ import { requireAuthenticatedUser } from "@/lib/auth-guard";
 import { redirect } from "next/navigation";
 import prisma from "@/lib/db";
 import { headers } from "next/headers";
+import { getStoreBrandName } from "@/lib/brand-server";
 
 export const dynamic = "force-dynamic";
 
@@ -38,9 +39,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   if (!isStaff) redirect("/products");
 
+  const storeName = await getStoreBrandName();
+
   return (
     <div className="min-h-screen bg-[#07090d] text-[#f5f7fa] md:flex">
-      <AdminSidebar role={auth.dbUser.role} userName={auth.dbUser.name || auth.dbUser.email} />
+      <AdminSidebar role={auth.dbUser.role} userName={auth.dbUser.name || auth.dbUser.email} storeName={storeName} />
       <main className="min-w-0 flex-1 overflow-x-hidden bg-[#07090d]">{children}</main>
     </div>
   );

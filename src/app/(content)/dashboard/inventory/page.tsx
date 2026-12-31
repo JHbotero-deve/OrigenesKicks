@@ -62,7 +62,7 @@ export default async function InventoryPage() {
     <div className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <span className="inline-block rounded-full border border-[#b6f23a]/30 bg-[#b6f23a]/15 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#b6f23a]">
+          <span className="inline-block rounded-full border border-[#cca758]/30 bg-[#cca758]/15 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#cca758]">
             Sistema Kardex & Control de Stock
           </span>
           <h1 className="mt-2 font-['Space_Grotesk'] text-2xl font-black uppercase tracking-tight text-white sm:text-3xl">
@@ -79,7 +79,7 @@ export default async function InventoryPage() {
 
       <div className="text-center pt-4">
         <Link href="/dashboard">
-          <Button variant="outline" size="sm" className="border-slate-700 bg-[#0e1525] text-slate-100 hover:border-[#b6f23a] hover:bg-slate-800 hover:text-[#b6f23a]">
+          <Button variant="outline" size="sm" className="border-slate-700 bg-[#0e1525] text-slate-100 hover:border-[#cca758] hover:bg-slate-800 hover:text-[#cca758]">
             Volver al Dashboard
           </Button>
         </Link>

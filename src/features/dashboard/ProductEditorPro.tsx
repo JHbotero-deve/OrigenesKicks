@@ -631,16 +631,33 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
         }
 
         setImageUrl(uploadRes.url);
-        setCatalogRequired(true);
+        setCatalogRequired(false);
         setCatalogApproved(false);
-        await generateCatalogImage(uploadRes.url);
-        if (result.usedFallback || file.size < 20_480) {
+        setCatalogImageUrl("");
+
+        try {
+          const bgResponse = await fetch("/api/studio/bria/image", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ imageUrl: uploadRes.url }),
+          });
+          const bgResult = await bgResponse.json().catch(() => null);
+          if (bgResponse.ok && bgResult?.imageUrl) {
+            setImageUrl(bgResult.imageUrl);
+            setCutoutImageUrl(bgResult.imageUrl);
+            setMediaStatus(`Foto lista, optimizada y fondo eliminado automáticamente (${result.originalSizeKb} KB).`);
+          } else {
+            setMediaStatus(
+              result.usedFallback || file.size < 20_480
+                ? `Foto cargada con baja resolución (${result.originalSizeKb} KB); puede verse pixelada en la tienda.`
+                : `Foto lista y optimizada (${result.originalSizeKb} KB → ${result.compressedSizeKb} KB).`,
+            );
+          }
+        } catch {
           setMediaStatus(
-            `Foto cargada con baja resolución (${result.originalSizeKb} KB); puede verse pixelada en la tienda.`,
-          );
-        } else {
-          setMediaStatus(
-            `Foto lista y optimizada (${result.originalSizeKb} KB → ${result.compressedSizeKb} KB).`,
+            result.usedFallback || file.size < 20_480
+              ? `Foto cargada con baja resolución (${result.originalSizeKb} KB); puede verse pixelada en la tienda.`
+              : `Foto lista y optimizada (${result.originalSizeKb} KB → ${result.compressedSizeKb} KB).`,
           );
         }
       }
@@ -987,7 +1004,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
             onClick={() => setEditorTab("single")}
             className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black uppercase transition-all active:scale-95 cursor-pointer touch-manipulation ${
               editorTab === "single"
-                ? "bg-[#b6f23a] text-slate-950 shadow-[0_0_16px_rgba(182,242,58,0.25)]"
+                ? "bg-[#cca758] text-slate-950 shadow-[0_0_16px_rgba(182,242,58,0.25)]"
                 : "border border-slate-800 bg-[#090e1a] text-slate-400 hover:text-white"
             }`}
           >
@@ -1060,7 +1077,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
                       <p className="font-black text-white">{item.name}</p>
                       <p className="text-[10px] text-slate-400">Color: {item.color} · Tallas: {item.sizes.map((s) => `${s.size} (${s.stock})`).join(", ")}</p>
                     </div>
-                    <span className="font-black text-[#b6f23a]">${item.basePrice.toLocaleString("es-CO")}</span>
+                    <span className="font-black text-[#cca758]">${item.basePrice.toLocaleString("es-CO")}</span>
                   </div>
                 ))}
               </div>
@@ -1094,7 +1111,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
       <div className="grid grid-cols-1 gap-6 rounded-[1.75rem] border border-slate-800 bg-[#0e1525] p-4 shadow-2xl sm:rounded-[2rem] sm:p-7 xl:grid-cols-[1.15fr_0.85fr] xl:gap-10">
         <div className="space-y-5">
           <div>
-            <span className="inline-block rounded-full border border-[#b6f23a]/30 bg-[#b6f23a]/15 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#b6f23a]">
+            <span className="inline-block rounded-full border border-[#cca758]/30 bg-[#cca758]/15 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#cca758]">
               Publicación Rápida · Sin URLs
             </span>
             <h2 className="mt-2 font-['Space_Grotesk'] text-2xl font-black uppercase tracking-tight text-white">
@@ -1129,12 +1146,12 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
 
           {/* PASO 1: FOTO O VIDEO DIRECTO DESDE CÁMARA O GALERÍA */}
           <div className="space-y-2">
-            <span className="field-label mb-0 flex items-center gap-2 text-[#b6f23a]">
+            <span className="field-label mb-0 flex items-center gap-2 text-[#cca758]">
               1. Foto o video corto del zapato (Cámara o Galería)
             </span>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="space-y-2 rounded-2xl border border-[#b6f23a]/40 bg-[#090e1a] p-3 text-center">
-                <Camera className="mx-auto text-[#b6f23a]" size={28} />
+              <div className="space-y-2 rounded-2xl border border-[#cca758]/40 bg-[#090e1a] p-3 text-center">
+                <Camera className="mx-auto text-[#cca758]" size={28} />
                 <span className="block text-sm font-black uppercase text-white">Foto del par</span>
                 <Button type="button" onClick={() => openCamera("photo")} disabled={uploadingMedia} className="w-full">Abrir cámara</Button>
                 <label className="block cursor-pointer text-xs font-bold text-slate-300 underline">Elegir foto<input type="file" accept="image/*" onChange={handleMediaChange} disabled={uploadingMedia} className="sr-only" /></label>
@@ -1194,7 +1211,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
                     <p className="text-[10px] font-black uppercase tracking-wider text-slate-300">{group === "professional" ? "Fondos profesionales" : "Fondos infantiles"}</p>
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                       {PRODUCT_BACKGROUND_PRESETS.filter((preset) => preset.group === group).map((preset) => (
-                        <button key={preset.id} type="button" onClick={() => { setSelectedProductBackground(preset.id); setCustomProductBackgroundUrl(""); }} aria-pressed={selectedProductBackground === preset.id && !customProductBackgroundUrl} className={`rounded-xl border p-2 text-left transition ${selectedProductBackground === preset.id && !customProductBackgroundUrl ? "border-[#b6f23a] ring-2 ring-[#b6f23a]/25" : "border-slate-700"}`}>
+                        <button key={preset.id} type="button" onClick={() => { setSelectedProductBackground(preset.id); setCustomProductBackgroundUrl(""); }} aria-pressed={selectedProductBackground === preset.id && !customProductBackgroundUrl} className={`rounded-xl border p-2 text-left transition ${selectedProductBackground === preset.id && !customProductBackgroundUrl ? "border-[#cca758] ring-2 ring-[#cca758]/25" : "border-slate-700"}`}>
                           <span className="mb-2 block h-14 rounded-lg bg-cover bg-center" style={{ backgroundImage: `url("${preset.src}")` }} />
                           <span className="block text-[10px] font-bold text-slate-100">{preset.label}</span>
                         </button>
@@ -1215,7 +1232,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
               </section>
             )}
             {uploadingMedia && (
-              <div className="flex items-center justify-center gap-2 rounded-xl bg-[#090e1a] p-3 text-xs font-bold text-[#b6f23a]">
+              <div className="flex items-center justify-center gap-2 rounded-xl bg-[#090e1a] p-3 text-xs font-bold text-[#cca758]">
                 <Loader2 className="animate-spin" size={18} />
                 Subiendo y optimizando archivo...
               </div>
@@ -1365,7 +1382,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
                       },
                     ])
                   }
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#b6f23a]/40 bg-[#b6f23a]/15 px-2.5 py-1 text-[10px] font-black uppercase text-[#b6f23a] transition hover:bg-[#b6f23a]/25"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#cca758]/40 bg-[#cca758]/15 px-2.5 py-1 text-[10px] font-black uppercase text-[#cca758] transition hover:bg-[#cca758]/25"
                 >
                   <Plus size={12} /> Otra talla
                 </button>
@@ -1400,7 +1417,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
                     value={variant.stock}
                     onChange={(e) => updateVariant(index, "stock", e.target.value)}
                     aria-label="Unidades"
-                    className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs font-bold text-[#b6f23a]"
+                    className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs font-bold text-[#cca758]"
                   />
                   <button
                     type="button"
@@ -1514,7 +1531,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
         {/* VISTA PREVIA EXACTA DE LA TARJETA EN VITRINA */}
         <div className="flex flex-col justify-between rounded-[1.5rem] border border-slate-800 bg-[#080d18] p-4 sm:p-6">
           <div className="mb-4 flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-widest text-[#b6f23a]">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-widest text-[#cca758]">
               <Sparkles size={14} /> Así se verá en la tienda
             </span>
             <span className="rounded-full bg-slate-800 px-2.5 py-1 text-[10px] font-bold text-slate-300">
@@ -1559,7 +1576,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
       <Button
         type="submit"
         disabled={loading || uploadingMedia || processingImage || !storeId || stores.length === 0}
-        className="w-full rounded-2xl bg-gradient-to-r from-[#b6f23a] to-emerald-400 py-4 text-sm font-black uppercase tracking-wider text-slate-950 shadow-[0_8px_28px_rgba(16,185,129,0.25)] transition hover:brightness-105 disabled:opacity-40"
+        className="w-full rounded-2xl bg-gradient-to-r from-[#cca758] to-emerald-400 py-4 text-sm font-black uppercase tracking-wider text-slate-950 shadow-[0_8px_28px_rgba(16,185,129,0.25)] transition hover:brightness-105 disabled:opacity-40"
       >
         {loading ? "Publicando en la tienda..." : "⚡ Publicar modelo ahora"}
       </Button>

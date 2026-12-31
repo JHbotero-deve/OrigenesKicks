@@ -6,7 +6,7 @@
       <stop offset="100%" stop-color="#071816"/>
     </linearGradient>
     <linearGradient id="opsNeon" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#B6F23A"/>
+      <stop offset="0%" stop-color="#cca758"/>
       <stop offset="55%" stop-color="#34D399"/>
       <stop offset="100%" stop-color="#22D3EE"/>
     </linearGradient>

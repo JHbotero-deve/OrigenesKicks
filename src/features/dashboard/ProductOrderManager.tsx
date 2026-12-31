@@ -168,7 +168,7 @@ export function ProductOrderManager({ initialProducts, canReorder }: Props) {
                 draggedIndex.current = null;
               }}
               onDragEnd={() => { draggedIndex.current = null; }}
-              className="group rounded-2xl border border-slate-800 bg-[#090e1a] p-3 transition hover:border-[#b6f23a]/50"
+              className="group rounded-2xl border border-slate-800 bg-[#090e1a] p-3 transition hover:border-[#cca758]/50"
             >
               <div className="mb-2 flex items-center justify-between text-slate-400">
                 <GripVertical size={16} className={canReorder ? "cursor-grab active:cursor-grabbing" : "opacity-30"} aria-hidden="true" />
@@ -178,12 +178,12 @@ export function ProductOrderManager({ initialProducts, canReorder }: Props) {
                 <PublicImage src={product.imageUrl || "/placeholder-shoe.svg"} alt={product.name} width={320} height={240} className="h-full w-full object-contain transition duration-300 group-hover:scale-105" sizes="(max-width: 640px) 50vw, 25vw" />
               </div>
               <p className="truncate text-xs font-black uppercase text-white" title={product.name}>{product.name}</p>
-              <p className="mt-1 text-sm font-black text-[#b6f23a]">${product.price.toLocaleString("es-CO")}</p>
+              <p className="mt-1 text-sm font-black text-[#cca758]">${product.price.toLocaleString("es-CO")}</p>
               {product.discountPrice !== null && <p className="text-[10px] text-amber-300">Promoción activa</p>}
               <div className="mt-3 flex items-center justify-between gap-2">
                 <div className="flex gap-1">
-                  <button type="button" disabled={!canReorder || saving || index === 0} onClick={() => moveProduct(index, index - 1)} className="rounded-lg border border-slate-700 p-1.5 text-slate-300 hover:border-[#b6f23a] disabled:opacity-30" aria-label={`Mover ${product.name} arriba`}><ArrowUp size={14} /></button>
-                  <button type="button" disabled={!canReorder || saving || index === products.length - 1} onClick={() => moveProduct(index, index + 1)} className="rounded-lg border border-slate-700 p-1.5 text-slate-300 hover:border-[#b6f23a] disabled:opacity-30" aria-label={`Mover ${product.name} abajo`}><ArrowDown size={14} /></button>
+                  <button type="button" disabled={!canReorder || saving || index === 0} onClick={() => moveProduct(index, index - 1)} className="rounded-lg border border-slate-700 p-1.5 text-slate-300 hover:border-[#cca758] disabled:opacity-30" aria-label={`Mover ${product.name} arriba`}><ArrowUp size={14} /></button>
+                  <button type="button" disabled={!canReorder || saving || index === products.length - 1} onClick={() => moveProduct(index, index + 1)} className="rounded-lg border border-slate-700 p-1.5 text-slate-300 hover:border-[#cca758] disabled:opacity-30" aria-label={`Mover ${product.name} abajo`}><ArrowDown size={14} /></button>
                 </div>
                 <div className="flex gap-1">
                   <button type="button" onClick={() => openEditor(product)} className="inline-flex items-center gap-1 rounded-lg border border-cyan-500/40 px-2 py-1.5 text-[10px] font-bold text-cyan-300 hover:bg-cyan-500/10"><Pencil size={12} /> Editar</button>
@@ -231,7 +231,7 @@ export function ProductOrderManager({ initialProducts, canReorder }: Props) {
             </div>
             <div className="flex justify-end gap-2 border-t border-slate-800 pt-3">
               <button type="button" onClick={() => setEditing(null)} disabled={editSaving} className="rounded-xl border border-slate-700 px-4 py-2 text-xs font-bold text-slate-300">Cancelar</button>
-              <button type="submit" disabled={editSaving} className="rounded-xl bg-[#b6f23a] px-4 py-2 text-xs font-black text-slate-950 disabled:opacity-50">{editSaving ? "Guardando..." : "Guardar cambios"}</button>
+              <button type="submit" disabled={editSaving} className="rounded-xl bg-[#cca758] px-4 py-2 text-xs font-black text-slate-950 disabled:opacity-50">{editSaving ? "Guardando..." : "Guardar cambios"}</button>
             </div>
           </form>
         </div>

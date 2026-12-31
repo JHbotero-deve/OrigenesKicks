@@ -64,7 +64,7 @@ function LoginFormContent() {
             onChange={(event) => setEmail(event.target.value)}
             autoComplete="email"
             required
-            className="w-full rounded-2xl border border-slate-700 bg-[#080d18] p-4 pl-12 text-sm font-bold text-white placeholder:text-slate-500 outline-none transition focus:border-[#b6f23a]"
+            className="w-full rounded-2xl border border-slate-700 bg-[#080d18] p-4 pl-12 text-sm font-bold text-white placeholder:text-slate-500 outline-none transition focus:border-[#cca758]"
             placeholder="usuario@origeneskicks.com"
           />
         </div>
@@ -82,7 +82,7 @@ function LoginFormContent() {
             onChange={(event) => setPassword(event.target.value)}
             autoComplete="current-password"
             required
-            className="w-full rounded-2xl border border-slate-700 bg-[#080d18] p-4 pl-12 text-sm font-bold text-white placeholder:text-slate-500 outline-none transition focus:border-[#b6f23a]"
+            className="w-full rounded-2xl border border-slate-700 bg-[#080d18] p-4 pl-12 text-sm font-bold text-white placeholder:text-slate-500 outline-none transition focus:border-[#cca758]"
             placeholder="••••••••"
           />
         </div>
@@ -97,7 +97,7 @@ function LoginFormContent() {
       <button
         type="submit"
         disabled={loading}
-        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#b6f23a] to-emerald-400 p-4 text-xs font-black uppercase tracking-wider text-slate-950 shadow-[0_8px_24px_rgba(182,242,58,0.25)] transition hover:brightness-105 disabled:opacity-50"
+        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#cca758] to-emerald-400 p-4 text-xs font-black uppercase tracking-wider text-slate-950 shadow-[0_8px_24px_rgba(182,242,58,0.25)] transition hover:brightness-105 disabled:opacity-50"
       >
         {loading ? "Validando acceso..." : "Ingresar al panel"} {!loading && <ArrowRight size={16} />}
       </button>
@@ -110,9 +110,9 @@ export default function LoginPage() {
     <main className="flex min-h-screen items-center justify-center bg-[#060a14] p-4">
       <section className="w-full max-w-[440px] rounded-[2.5rem] border border-slate-800 bg-[#0e1525] p-8 shadow-[0_24px_60px_rgba(0,0,0,0.65)] sm:p-10">
         <div className="mb-8 text-center">
-          <NextImage src="/admin-logo.svg" alt="OK Admin" width={64} height={64} className="mx-auto mb-3 h-16 w-16 rounded-2xl border border-[#b6f23a]/30 shadow-[0_0_24px_rgba(182,242,58,0.2)]" />
+          <NextImage src="/admin-logo.svg" alt="OK Admin" width={64} height={64} className="mx-auto mb-3 h-16 w-16 rounded-2xl border border-[#cca758]/30 shadow-[0_0_24px_rgba(182,242,58,0.2)]" />
           <h1 className="font-['Space_Grotesk'] text-3xl font-black uppercase tracking-tight text-white">
-            Orígenes <span className="text-[#b6f23a]">Kicks</span>
+            Orígenes <span className="text-[#cca758]">Kicks</span>
           </h1>
           <p className="mt-2 text-xs font-bold uppercase tracking-widest text-slate-400">
             Acceso de equipo · Dueño, Admin y Caja
@@ -128,7 +128,7 @@ export default function LoginPage() {
         </div>
 
         <p className="mt-5 text-center text-xs text-slate-400">
-          <Link href="/" className="font-bold text-slate-300 transition hover:text-[#b6f23a]">
+          <Link href="/" className="font-bold text-slate-300 transition hover:text-[#cca758]">
             Volver a la tienda
           </Link>
         </p>

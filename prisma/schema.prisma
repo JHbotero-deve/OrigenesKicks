@@ -59,6 +59,10 @@ model Store {
   invoicePrefix     String         @default("FAC")
   lastInvoiceNumber Int            @default(0)
   active            Boolean        @default(true)
+  brandName         String?        @map("brand_name")
+  brandTagline      String?        @map("brand_tagline")
+  brandColor        String?        @map("brand_color")
+  brandLogoUrl      String?        @map("brand_logo_url")
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
   dailyClosings     DailyClosing[]

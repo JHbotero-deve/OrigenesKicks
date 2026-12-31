@@ -31,7 +31,7 @@ export const StoresShowcase: React.FC<{ stores: Store[] }> = ({ stores }) => {
           {stores.map((store) => (
             <article
               key={store.id}
-              className="flex flex-col justify-between rounded-2xl border border-slate-700/70 bg-[#131d33] p-5 transition hover:border-[#b6f23a]/50"
+              className="flex flex-col justify-between rounded-2xl border border-slate-700/70 bg-[#131d33] p-5 transition hover:border-[#cca758]/50"
             >
               <div>
                 <h3 className="text-base font-black uppercase text-white">
@@ -41,7 +41,7 @@ export const StoresShowcase: React.FC<{ stores: Store[] }> = ({ stores }) => {
                 <div className="mt-4 space-y-2.5 text-xs text-slate-300">
                   {(store.address || store.city) && (
                     <div className="flex items-start gap-2.5">
-                      <MapPin className="mt-0.5 shrink-0 text-[#b6f23a]" size={16} />
+                      <MapPin className="mt-0.5 shrink-0 text-[#cca758]" size={16} />
                       <span>{[store.address, store.city].filter(Boolean).join(", ")}</span>
                     </div>
                   )}
@@ -65,7 +65,7 @@ export const StoresShowcase: React.FC<{ stores: Store[] }> = ({ stores }) => {
                   )}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-gradient-to-r from-[#b6f23a] to-emerald-400 px-4 py-3 text-xs font-black uppercase tracking-wider text-slate-950 shadow-[0_4px_16px_rgba(16,185,129,0.2)] transition hover:brightness-105"
+                  className="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-gradient-to-r from-[#cca758] to-emerald-400 px-4 py-3 text-xs font-black uppercase tracking-wider text-slate-950 shadow-[0_4px_16px_rgba(16,185,129,0.2)] transition hover:brightness-105"
                 >
                   Escribir a la sede
                 </a>

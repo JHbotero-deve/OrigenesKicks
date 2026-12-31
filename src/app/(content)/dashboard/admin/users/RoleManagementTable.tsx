@@ -164,7 +164,7 @@ export function RoleManagementTable({
               {stores.map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}
             </select>
           </div>
-          <button type="submit" disabled={creatingStaff || !isOnline || stores.length === 0} className="rounded-xl bg-[#b6f23a] px-5 py-2.5 text-xs font-black uppercase tracking-wider text-slate-950 transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-40">
+          <button type="submit" disabled={creatingStaff || !isOnline || stores.length === 0} className="rounded-xl bg-[#cca758] px-5 py-2.5 text-xs font-black uppercase tracking-wider text-slate-950 transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-40">
             {creatingStaff ? "Guardando..." : "Crear usuario en base de datos"}
           </button>
           {createFeedback && <p role={createFeedback.error ? "alert" : "status"} className={`text-xs font-bold ${createFeedback.error ? "text-rose-400" : "text-emerald-400"}`}>{createFeedback.message}</p>}
@@ -195,7 +195,7 @@ export function RoleManagementTable({
                   <td className="px-4 py-3 font-semibold text-white">{user.name || "Sin nombre"}</td>
                   <td className="px-4 py-3 text-slate-300">{user.email}</td>
                   <td className="px-4 py-3">
-                    <span className="rounded-full border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-xs font-bold text-[#b6f23a]">
+                    <span className="rounded-full border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-xs font-bold text-[#cca758]">
                       {roleLabels[user.role] ?? user.role}
                     </span>
                   </td>

@@ -144,7 +144,7 @@ export function ProductQuickView({
           type="button"
           onClick={onClose}
           aria-label="Cerrar vista del producto"
-          className="sticky float-right right-4 top-4 z-30 m-3 rounded-full border border-slate-700 bg-slate-900/95 p-2.5 text-white shadow-md transition hover:bg-[#b6f23a] hover:text-slate-950"
+          className="sticky float-right right-4 top-4 z-30 m-3 rounded-full border border-slate-700 bg-slate-900/95 p-2.5 text-white shadow-md transition hover:bg-[#cca758] hover:text-slate-950"
         >
           <X size={18} />
         </button>
@@ -175,7 +175,7 @@ export function ProductQuickView({
             {!show3d && galleryImages.length > 1 && (
               <div className="mt-3 grid grid-cols-5 gap-2">
                 {galleryImages.map((url, index) => (
-                  <button key={url} type="button" onClick={() => setSelectedImageUrl(url)} aria-label={`Ver fotografía ${index + 1}`} aria-pressed={selectedImageUrl === url} className={`overflow-hidden rounded-lg border-2 p-1 ${selectedImageUrl === url ? "border-[#b6f23a]" : "border-slate-700"}`}>
+                  <button key={url} type="button" onClick={() => setSelectedImageUrl(url)} aria-label={`Ver fotografía ${index + 1}`} aria-pressed={selectedImageUrl === url} className={`overflow-hidden rounded-lg border-2 p-1 ${selectedImageUrl === url ? "border-[#cca758]" : "border-slate-700"}`}>
                     <PublicImage src={url} alt={`Vista ${index + 1} de ${product.name}`} width={100} height={100} className="aspect-square w-full object-contain" />
                   </button>
                 ))}
@@ -190,7 +190,7 @@ export function ProductQuickView({
                 <button
                   type="button"
                   onClick={() => setShow3d((current) => !current)}
-                  className="inline-flex items-center gap-2 rounded-full border border-[#b6f23a]/50 bg-[#b6f23a]/15 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wide text-[#b6f23a] transition hover:bg-[#b6f23a] hover:text-slate-950"
+                  className="inline-flex items-center gap-2 rounded-full border border-[#cca758]/50 bg-[#cca758]/15 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wide text-[#cca758] transition hover:bg-[#cca758] hover:text-slate-950"
                 >
                   {show3d ? <Eye size={14} /> : <Rotate3d size={14} />}
                   {show3d ? "Ver foto" : isProductGlbUrl(model3dUrl) ? "Ver modelo 3D" : "Reproducir video 360°"}
@@ -213,7 +213,7 @@ export function ProductQuickView({
               {product.description || "Calzado pensado para acompañarte todos los días."}
             </p>
             <div className="mt-3 flex items-end gap-3">
-              <span className="font-['Space_Grotesk'] text-2xl font-black text-[#b6f23a] sm:text-3xl">
+              <span className="font-['Space_Grotesk'] text-2xl font-black text-[#cca758] sm:text-3xl">
                 ${price.toLocaleString("es-CO")}
               </span>
               {hasDiscount && (
@@ -241,7 +241,7 @@ export function ProductQuickView({
                         onClick={() => chooseColor(color)}
                         className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold uppercase transition ${
                           active
-                            ? "border-[#b6f23a] bg-[#b6f23a]/15 text-white"
+                            ? "border-[#cca758] bg-[#cca758]/15 text-white"
                             : "border-slate-700 bg-[#090e1a] text-slate-300 hover:border-slate-500"
                         } disabled:cursor-not-allowed disabled:opacity-40`}
                       >
@@ -276,7 +276,7 @@ export function ProductQuickView({
                         onClick={() => chooseSize(size)}
                         className={`flex h-10 min-w-[2.75rem] items-center justify-center rounded-xl border px-3 text-sm font-black transition ${
                           active
-                            ? "border-[#b6f23a] bg-[#b6f23a] text-slate-950"
+                            ? "border-[#cca758] bg-[#cca758] text-slate-950"
                             : "border-slate-700 bg-[#090e1a] text-slate-200 hover:border-emerald-400/60"
                         } disabled:cursor-not-allowed disabled:opacity-30`}
                       >
@@ -303,7 +303,7 @@ export function ProductQuickView({
                       onClick={() => chooseStoreVariant(variant)}
                       className={`flex w-full items-center justify-between rounded-xl border p-3 text-left text-xs font-semibold transition ${
                         variant.id === selectedVariant?.id
-                          ? "border-[#b6f23a] bg-[#b6f23a]/15 text-white"
+                          ? "border-[#cca758] bg-[#cca758]/15 text-white"
                           : "border-slate-700 bg-[#090e1a] text-slate-300"
                       } disabled:cursor-not-allowed disabled:opacity-40`}
                     >
@@ -339,7 +339,7 @@ export function ProductQuickView({
                 type="button"
                 onClick={handleAddToCart}
                 disabled={!selectedVariant || selectedVariant.stock <= 0 || !Number.isFinite(price) || price <= 0}
-                className="w-full rounded-2xl bg-gradient-to-r from-[#b6f23a] to-emerald-400 py-3.5 text-xs font-black uppercase tracking-wider text-slate-950 transition hover:brightness-105"
+                className="w-full rounded-2xl bg-gradient-to-r from-[#cca758] to-emerald-400 py-3.5 text-xs font-black uppercase tracking-wider text-slate-950 transition hover:brightness-105"
               >
                 <ShoppingBag size={16} className="mr-2" />
                 {selectedVariant?.stock ? "Añadir al carrito" : "Agotado en esta variante"}
@@ -348,7 +348,7 @@ export function ProductQuickView({
                 <Link
                   href={`/products/${product.id}`}
                   onClick={onClose}
-                  className="mt-3 block text-center text-xs font-bold uppercase tracking-wide text-slate-300 underline underline-offset-4 hover:text-[#b6f23a]"
+                  className="mt-3 block text-center text-xs font-bold uppercase tracking-wide text-slate-300 underline underline-offset-4 hover:text-[#cca758]"
                 >
                   Ver ficha completa del producto
                 </Link>
