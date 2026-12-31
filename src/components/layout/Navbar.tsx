@@ -6,14 +6,18 @@ import { usePathname, useRouter } from "next/navigation";
 import { CartDrawer } from "@/features/products/CartDrawer";
 import { useAuth } from "@/contexts/AuthContext";
 import { Package, ShieldCheck, Menu, X, Rotate3d, Store, LogOut } from "lucide-react";
+import { STORE_BRAND_NAME, STORE_TAGLINE } from "@/lib/brand";
 
-export const Navbar: React.FC = () => {
+export const Navbar: React.FC<{ storeName?: string }> = ({ storeName }) => {
   const pathname = usePathname();
   const router = useRouter();
   const { signOut } = useAuth();
   const [open, setOpen] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const isDashboard = pathname.startsWith("/dashboard");
+
+  const brandName = storeName || STORE_BRAND_NAME;
+  const brandShort = brandName.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
 
   const handleSignOut = async () => {
     if (isSigningOut) return;
@@ -71,14 +75,14 @@ export const Navbar: React.FC = () => {
         <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-2 px-3 py-2.5 sm:px-5 sm:py-3 lg:px-8">
           <Link href="/" className="flex min-w-0 items-center gap-2.5" onClick={() => setOpen(false)}>
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#cca758] via-emerald-400 to-cyan-400 text-sm font-black italic text-slate-950 shadow-[0_0_20px_rgba(182,242,58,0.35)] sm:h-10 sm:w-10 sm:text-base">
-              OK
+              {brandShort}
             </div>
             <div className="min-w-0">
               <p className="truncate font-['Space_Grotesk'] text-base font-black italic tracking-tight text-white sm:text-xl">
-                ORÍGENES<span className="text-[#cca758]">KICKS</span>
+                {brandName}
               </p>
               <p className="hidden text-[9px] font-bold uppercase tracking-[0.18em] text-emerald-300/80 sm:block">
-                Medellín · Street & Urban
+                {STORE_TAGLINE}
               </p>
             </div>
           </Link>

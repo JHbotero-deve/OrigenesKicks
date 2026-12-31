@@ -1,7 +1,7 @@
 "use server";
 
 import prisma from "@/lib/db";
-import { requireRole, ROLES_MANAGE_CATALOG } from "@/lib/auth-guard";
+import { requireRole, ROLES_APPROVE_ORDERS } from "@/lib/auth-guard";
 import { revalidatePath } from "next/cache";
 import { confirmOrderAsSale } from "@/lib/order-confirmation";
 
@@ -16,7 +16,7 @@ export type PosItemInput = {
 
 export type PosSaleResponse =
   | { success: false; error: string }
-  | { success: true; pedidoId: string; trackingCode: string; totalAmount: number };
+  | { success: true; pedidoId: string; trackingCode: string; totalAmount: number; invoiceId: string };
 
 export async function createPosSale(input: {
   storeId: string;
@@ -24,7 +24,7 @@ export async function createPosSale(input: {
   paymentMethod: string;
   items: PosItemInput[];
 }): Promise<PosSaleResponse> {
-  const auth = await requireRole(ROLES_MANAGE_CATALOG);
+  const auth = await requireRole(ROLES_APPROVE_ORDERS);
   if (!auth.ok) return { success: false, error: "No tienes permisos para cobrar en caja" };
 
   if (!input.storeId || !input.items || input.items.length === 0) {
@@ -53,17 +53,16 @@ export async function createPosSale(input: {
         });
       }
 
-      let client = await tx.user.findFirst({ where: { email: "pos-caja@origeneskicks.com" } });
-      if (!client) {
-        client = await tx.user.create({
-          data: {
-            email: "pos-caja@origeneskicks.com",
-            password: "POS_SYSTEM_USER",
-            name: "Cliente en Caja / Tienda Física",
-            role: "CLIENT",
-          },
-        });
-      }
+      const client = await tx.user.upsert({
+        where: { email: "pos-caja@origeneskicks.com" },
+        update: {},
+        create: {
+          email: "pos-caja@origeneskicks.com",
+          password: "POS_SYSTEM_USER",
+          name: "Cliente en Caja / Tienda Física",
+          role: "CLIENT",
+        },
+      });
 
       const pedido = await tx.pedido.create({
         data: {
@@ -86,9 +85,9 @@ export async function createPosSale(input: {
         },
       });
 
-      await confirmOrderAsSale(tx, pedido.id, auth.dbUser.id);
+      const confirmation = await confirmOrderAsSale(tx, pedido.id, auth.dbUser.id);
 
-      return { pedidoId: pedido.id, trackingCode, totalAmount };
+      return { pedidoId: pedido.id, trackingCode, totalAmount, invoiceId: confirmation.invoiceId };
     });
 
     revalidatePath("/dashboard/store");

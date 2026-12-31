@@ -8,16 +8,19 @@ import type { LucideIcon } from "lucide-react";
 import { useState } from "react";
 import type { Role } from "@prisma/client";
 import { InstallStaffAppButton } from "@/components/dashboard/InstallStaffAppButton";
+import { STORE_BRAND_NAME } from "@/lib/brand";
 
-type AdminSidebarProps = { role: Role; userName: string };
+type AdminSidebarProps = { role: Role; userName: string; storeName?: string };
 type NavItem = { name: string; href: string; icon: LucideIcon };
 
-export const AdminSidebar = ({ role, userName }: AdminSidebarProps) => {
+export const AdminSidebar = ({ role, userName, storeName }: AdminSidebarProps) => {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const isOwner = role === "OWNER";
   const canManageCatalog = isOwner || role === "ADMIN";
+
+  const brandName = storeName || STORE_BRAND_NAME;
 
   const principal: NavItem[] = [
     { name: "Resumen", href: "/dashboard", icon: LayoutDashboard },
@@ -64,8 +67,8 @@ export const AdminSidebar = ({ role, userName }: AdminSidebarProps) => {
     <>
       <div className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-[#202936] bg-[#090c12] px-4 md:hidden">
         <Link href="/dashboard" onClick={() => setOpen(false)} className="flex items-center gap-2.5 group">
-          <Image src="/admin-logo.svg" alt="Orígenes Kicks Admin" width={32} height={32} className="h-8 w-8 shrink-0 rounded-lg border border-[#cca758]/30 shadow-[0_0_10px_rgba(182,242,58,0.2)]" />
-          <span className="font-['Space_Grotesk'] text-lg font-bold text-[#f5f7fa] group-hover:text-[#cca758] transition-colors">ORÍGENES KICKS</span>
+          <Image src="/admin-logo.svg" alt={`${brandName} Admin`} width={32} height={32} className="h-8 w-8 shrink-0 rounded-lg border border-[#cca758]/30 shadow-[0_0_10px_rgba(182,242,58,0.2)]" />
+          <span className="font-['Space_Grotesk'] text-lg font-bold text-[#f5f7fa] group-hover:text-[#cca758] transition-colors truncate">{brandName.toUpperCase()}</span>
         </Link>
         <button type="button" onClick={() => setOpen(true)} className="rounded-lg border border-[#202936] p-2 text-[#f5f7fa]" aria-label="Abrir menú"><Menu size={20} /></button>
       </div>
@@ -79,17 +82,17 @@ export const AdminSidebar = ({ role, userName }: AdminSidebarProps) => {
         <div className="flex items-center justify-between px-2">
           {!collapsed && (
             <Link href="/dashboard" onClick={() => setOpen(false)} className="flex items-center gap-3 group min-w-0 flex-1">
-              <Image src="/admin-logo.svg" alt="Orígenes Kicks Admin" width={36} height={36} className="h-9 w-9 shrink-0 rounded-xl border border-[#cca758]/30 shadow-[0_0_12px_rgba(182,242,58,0.25)]" />
+              <Image src="/admin-logo.svg" alt={`${brandName} Admin`} width={36} height={36} className="h-9 w-9 shrink-0 rounded-xl border border-[#cca758]/30 shadow-[0_0_12px_rgba(182,242,58,0.25)]" />
               <div className="min-w-0 flex-1 leading-none">
-                <p className="font-['Space_Grotesk'] text-lg font-bold text-[#f5f7fa] group-hover:text-[#cca758] transition-colors truncate">ORÍGENES KICKS</p>
+                <p className="font-['Space_Grotesk'] text-lg font-bold text-[#f5f7fa] group-hover:text-[#cca758] transition-colors truncate">{brandName.toUpperCase()}</p>
                 <p className="mt-1 text-[9px] font-bold uppercase text-[#5f6978]">Admin &amp; Ops</p>
               </div>
             </Link>
           )}
 
           {collapsed && (
-            <Link href="/dashboard" title="Orígenes Kicks" className="mx-auto">
-              <Image src="/admin-logo.svg" alt="Orígenes Kicks Admin" width={36} height={36} className="h-9 w-9 shrink-0 rounded-xl border border-[#cca758]/30 shadow-[0_0_12px_rgba(182,242,58,0.25)]" />
+            <Link href="/dashboard" title={brandName} className="mx-auto">
+              <Image src="/admin-logo.svg" alt={`${brandName} Admin`} width={36} height={36} className="h-9 w-9 shrink-0 rounded-xl border border-[#cca758]/30 shadow-[0_0_12px_rgba(182,242,58,0.25)]" />
             </Link>
           )}
 

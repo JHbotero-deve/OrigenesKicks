@@ -56,7 +56,7 @@ export default function CashierRegisterClient({
   const [cashReceived, setCashReceived] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [successReceipt, setSuccessReceipt] = useState<{ trackingCode: string; totalAmount: number } | null>(null);
+  const [successReceipt, setSuccessReceipt] = useState<{ trackingCode: string; totalAmount: number; invoiceId: string } | null>(null);
 
   const categories = useMemo(() => {
     const set = new Set(initialProducts.map((p) => p.category));
@@ -149,7 +149,7 @@ export default function CashierRegisterClient({
       customerName: customerName.trim() || undefined,
       paymentMethod,
       items: itemsInput,
-    })) as { success: true; trackingCode: string; totalAmount: number } | { success: false; error?: string };
+    })) as { success: true; trackingCode: string; totalAmount: number; invoiceId: string } | { success: false; error?: string };
 
     setLoading(false);
 
@@ -161,6 +161,7 @@ export default function CashierRegisterClient({
     setSuccessReceipt({
       trackingCode: res.trackingCode,
       totalAmount: res.totalAmount,
+      invoiceId: res.invoiceId,
     });
   };
 
@@ -238,9 +239,19 @@ export default function CashierRegisterClient({
             </div>
           </div>
 
-          <div className="flex gap-3">
-            <Button type="button" onClick={() => window.print()} className="w-full">Imprimir Ticket</Button>
-            <Button type="button" variant="outline" onClick={resetRegister} className="w-full">Nueva Venta</Button>
+          <div className="space-y-3">
+            <a
+              href={`/api/invoice/${successReceipt.invoiceId}`}
+              target="_blank"
+              rel="noreferrer"
+              className="w-full inline-flex items-center justify-center rounded-xl bg-[#cca758] py-3 text-xs font-black uppercase text-slate-950 hover:brightness-105 transition font-bold"
+            >
+              📄 Ver / Imprimir Factura Oficial
+            </a>
+            <div className="flex gap-3">
+              <Button type="button" onClick={() => window.print()} className="w-full">Imprimir Ticket</Button>
+              <Button type="button" variant="outline" onClick={resetRegister} className="w-full">Nueva Venta</Button>
+            </div>
           </div>
         </div>
       ) : (
