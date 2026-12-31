@@ -39,6 +39,7 @@ export async function createPosSale(input: {
   customerPhone: string;
   customerDocument: string;
   paymentMethod: string;
+  cashReceived?: number;
   items: PosItemInput[];
 }): Promise<PosSaleResponse> {
   const auth = await requireRole(ROLES_APPROVE_ORDERS);
@@ -127,6 +128,9 @@ export async function createPosSale(input: {
       }
 
       const totalAmount = validatedItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+      if (input.paymentMethod === "EFECTIVO" && (!Number.isFinite(input.cashReceived) || Number(input.cashReceived) < totalAmount)) {
+        throw new Error("El efectivo recibido es menor al total actualizado de la venta.");
+      }
       const client = await tx.user.upsert({
         where: { email: "pos-caja@origeneskicks.com" },
         update: {},
