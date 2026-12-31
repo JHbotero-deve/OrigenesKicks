@@ -80,6 +80,7 @@ export default async function HomeContent() {
     : products.map((product) => ({
         id: product.id,
         name: product.name,
+        category: product.category ?? "Calzado",
         description: product.description ?? null,
         basePrice: Number(product.basePrice ?? product.price ?? 0),
         discountPrice: product.discountPrice == null ? null : Number(product.discountPrice),
