@@ -196,9 +196,9 @@ export default function CashierRegisterClient({
       setError("Ingresa el nombre del cliente para respaldar la venta y cambios.");
       return;
     }
-    const digits = customerPhone.replace(/\\D/g, "");
+    const digits = customerPhone.replace(/\D/g, "");
     const cleanPhone = digits.startsWith("57") && digits.length === 12 ? digits.slice(2) : digits;
-    if (!/^\\d{10}$/.test(cleanPhone)) {
+    if (!/^\d{10}$/.test(cleanPhone)) {
       setError("Ingresa un celular colombiano válido de 10 dígitos.");
       return;
     }
