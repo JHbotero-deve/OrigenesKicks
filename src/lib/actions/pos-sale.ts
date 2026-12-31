@@ -1,5 +1,6 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import prisma from "@/lib/db";
 import { requireRole, ROLES_APPROVE_ORDERS } from "@/lib/auth-guard";
 import { revalidatePath } from "next/cache";
@@ -27,6 +28,11 @@ export type PosSaleResponse =
       customerDocument: string;
     };
 
+function normalizeColombianPhone(value: string) {
+  const digits = value.replace(/\\D/g, "");
+  return digits.startsWith("57") && digits.length === 12 ? digits.slice(2) : digits;
+}
+
 export async function createPosSale(input: {
   storeId: string;
   customerName: string;
@@ -38,46 +44,89 @@ export async function createPosSale(input: {
   const auth = await requireRole(ROLES_APPROVE_ORDERS);
   if (!auth.ok) return { success: false, error: "No tienes permisos para cobrar en caja" };
 
-  if (!input.storeId || !input.items || input.items.length === 0) {
-    return { success: false, error: "La caja requiere una tienda activa y al menos un producto en el ticket." };
+  if (!input?.storeId || !Array.isArray(input.items) || input.items.length === 0 || input.items.length > 100) {
+    return { success: false, error: "La caja requiere una tienda activa y entre 1 y 100 artículos." };
+  }
+  if (!["EFECTIVO", "NEQUI", "DATAFONO"].includes(input.paymentMethod)) {
+    return { success: false, error: "Selecciona un método de pago válido." };
   }
 
-  const name = input.customerName?.trim();
-  const phone = input.customerPhone?.trim().replace(/\D/g, "");
-  const doc = input.customerDocument?.trim();
+  const name = typeof input.customerName === "string" ? input.customerName.trim() : "";
+  const phone = typeof input.customerPhone === "string" ? normalizeColombianPhone(input.customerPhone) : "";
+  const doc = typeof input.customerDocument === "string" ? input.customerDocument.trim() : "";
 
-  if (!name || name.length < 2) {
-    return { success: false, error: "Ingresa el nombre del cliente para respaldar la venta y cambios." };
+  if (name.length < 2 || name.length > 120) {
+    return { success: false, error: "Ingresa el nombre del cliente (2 a 120 caracteres)." };
   }
-  if (!phone || phone.length < 7 || phone.length > 15) {
-    return { success: false, error: "Ingresa un número de celular/WhatsApp válido para enviar la factura." };
+  if (!/^\\d{10}$/.test(phone)) {
+    return { success: false, error: "Ingresa un celular colombiano válido de 10 dígitos." };
   }
-  if (!doc || doc.length < 5) {
-    return { success: false, error: "Ingresa la Cédula o NIT del cliente para cambios y garantía." };
+  if (doc.length < 5 || doc.length > 30) {
+    return { success: false, error: "Ingresa una Cédula o NIT válido." };
+  }
+
+  const variantIds = input.items.map((item) => item?.variantId);
+  if (variantIds.some((id) => typeof id !== "string" || !id) || new Set(variantIds).size !== variantIds.length) {
+    return { success: false, error: "El ticket contiene artículos inválidos o repetidos." };
   }
 
   try {
-    const trackingCode = `POS-${Date.now().toString().slice(-8)}`;
-    const totalAmount = input.items.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0);
+    const trackingCode = `POS-${randomUUID().replace(/-/g, "").slice(0, 10).toUpperCase()}`;
 
     const result = await prisma.$transaction(async (tx) => {
+      const store = await tx.store.findFirst({
+        where: { id: input.storeId, active: true },
+        select: { id: true },
+      });
+      if (!store) throw new Error("La tienda seleccionada no está activa.");
+
+      const validatedItems: Array<{ variantId: string; quantity: number; unitPrice: number }> = [];
       for (const item of input.items) {
-        const variant = await tx.variant.findUnique({
-          where: { id: item.variantId },
-          select: { id: true, stock: true },
-        });
-        if (!variant || variant.stock < item.quantity) {
-          throw new Error(`Stock insuficiente para uno de los artículos seleccionados.`);
+        if (!Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 100) {
+          throw new Error("La cantidad de uno de los artículos no es válida.");
         }
+
+        const variant = await tx.variant.findFirst({
+          where: {
+            id: item.variantId,
+            storeId: input.storeId,
+            active: true,
+            product: { is: { active: true } },
+          },
+          select: {
+            id: true,
+            stock: true,
+            price: true,
+            product: { select: { price: true } },
+          },
+        });
+
+        if (!variant || variant.stock < item.quantity) {
+          throw new Error("Stock insuficiente o artículo no disponible en la tienda seleccionada.");
+        }
+
+        const unitPrice = Number(variant.price ?? variant.product.price);
+        if (!Number.isFinite(unitPrice) || unitPrice < 0) {
+          throw new Error("El precio de uno de los artículos no es válido.");
+        }
+
+        validatedItems.push({ variantId: variant.id, quantity: item.quantity, unitPrice });
       }
 
-      for (const item of input.items) {
-        await tx.variant.update({
-          where: { id: item.variantId },
+      for (const item of validatedItems) {
+        const updated = await tx.variant.updateMany({
+          where: {
+            id: item.variantId,
+            storeId: input.storeId,
+            active: true,
+            stock: { gte: item.quantity },
+          },
           data: { stock: { decrement: item.quantity } },
         });
+        if (updated.count !== 1) throw new Error("El inventario cambió durante el cobro. Actualiza el catálogo e inténtalo de nuevo.");
       }
 
+      const totalAmount = validatedItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
       const client = await tx.user.upsert({
         where: { email: "pos-caja@origeneskicks.com" },
         update: {},
@@ -103,17 +152,16 @@ export async function createPosSale(input: {
           paymentMethod: input.paymentMethod,
           totalAmount,
           items: {
-            create: input.items.map((i) => ({
-              variantId: i.variantId,
-              quantity: i.quantity,
-              unitPrice: i.unitPrice,
+            create: validatedItems.map((item) => ({
+              variantId: item.variantId,
+              quantity: item.quantity,
+              unitPrice: item.unitPrice,
             })),
           },
         },
       });
 
       const confirmation = await confirmOrderAsSale(tx, pedido.id, auth.dbUser.id);
-
       return {
         pedidoId: pedido.id,
         trackingCode,
