@@ -1,0 +1,12 @@
+ALTER TABLE "products"
+ADD COLUMN IF NOT EXISTS "gallery_urls" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];
+
+ALTER TABLE "pedidos"
+ADD COLUMN IF NOT EXISTS "customer_phone" TEXT,
+ADD COLUMN IF NOT EXISTS "delivered_at" TIMESTAMP(3);
+
+ALTER TABLE "stores"
+ADD COLUMN IF NOT EXISTS "brand_name" TEXT,
+ADD COLUMN IF NOT EXISTS "brand_tagline" TEXT,
+ADD COLUMN IF NOT EXISTS "brand_color" TEXT,
+ADD COLUMN IF NOT EXISTS "brand_logo_url" TEXT;
