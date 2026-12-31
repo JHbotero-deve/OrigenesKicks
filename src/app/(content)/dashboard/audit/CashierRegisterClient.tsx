@@ -391,7 +391,7 @@ export default function CashierRegisterClient({
             const domain = typeof window !== "undefined" ? window.location.origin : "";
             const invoiceUrl = `${domain}/api/invoice/${successReceipt.invoiceId}`;
             const itemsText = cart.map((i) => `${i.quantity}x ${i.name} (Talla ${i.size})`).join(", ");
-            const waMessage = `¡Hola ${successReceipt.customerName}! 👋 Gracias por tu compra en Orígenes Kicks (${selectedStoreName}).\n\n🧾 *Factura / Ticket POS:* ${successReceipt.trackingCode}\n🆔 *Cédula/NIT registrado:* ${successReceipt.customerDocument}\n💰 *Total Cobrado:* $${successReceipt.totalAmount.toLocaleString("es-CO")} COP\n🛍️ *Ítems:* ${itemsText}\n\n📄 *Descarga o consulta tu Factura Oficial aquí:*\n${invoiceUrl}\n\nℹ️ *Garantías y Cambios:* Presenta tu número de cédula (${successReceipt.customerDocument}) o este mensaje en cualquiera de nuestras sedes para cualquier cambio. ¡Gracias por preferirnos!`;
+            const waMessage = `¡Hola ${successReceipt.customerName}! 👋 Gracias por tu compra en Orígenes Kicks (${selectedStoreName}).\n\n🧾 *Comprobante POS:* ${successReceipt.trackingCode}\n🆔 *Cédula/NIT registrado:* ${successReceipt.customerDocument}\n💰 *Total Cobrado:* ${successReceipt.totalAmount.toLocaleString("es-CO")} COP\n🛍️ *Ítems:* ${itemsText}\n\nℹ️ Conserva este mensaje como constancia de tu compra. Para solicitar una copia de la factura, responde a este chat.\n\n*Garantías y Cambios:* Presenta tu número de cédula (${successReceipt.customerDocument}) o este mensaje en cualquiera de nuestras sedes. ¡Gracias por preferirnos!`;
             const waLink = `https://wa.me/57${successReceipt.customerPhone}?text=${encodeURIComponent(waMessage)}`;
 
             return (
@@ -402,7 +402,7 @@ export default function CashierRegisterClient({
                   rel="noreferrer"
                   className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 py-4 text-xs font-black uppercase text-slate-950 hover:brightness-110 transition shadow-xl"
                 >
-                  <Smartphone size={18} /> Enviar Factura a WhatsApp (+57 {successReceipt.customerPhone})
+                  <Smartphone size={18} /> Compartir Comprobante por WhatsApp (+57 {successReceipt.customerPhone})
                 </a>
 
                 <a
@@ -411,7 +411,7 @@ export default function CashierRegisterClient({
                   rel="noreferrer"
                   className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-[#cca758] py-3 text-xs font-black uppercase text-slate-950 hover:brightness-105 transition shadow-lg"
                 >
-                  <FileText size={16} /> Ver / Imprimir Factura PDF
+                  <FileText size={16} /> Ver / Imprimir Factura
                 </a>
 
                 <div className="grid grid-cols-2 gap-3">
