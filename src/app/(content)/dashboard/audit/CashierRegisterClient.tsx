@@ -229,6 +229,7 @@ export default function CashierRegisterClient({
         customerPhone: cleanPhone,
         customerDocument: customerDocument.trim(),
         paymentMethod,
+        cashReceived: paymentMethod === "EFECTIVO" ? cashNum : undefined,
         items: itemsInput,
       });
 
