@@ -14,7 +14,7 @@ export default async function OrderReviewsPage({
 }) {
   const { pedido } = await searchParams;
   const code = pedido?.trim().toUpperCase() || "";
-  if (!/^OK-[A-F0-9]{10}$/.test(code)) {
+  if (code && !/^OK-[A-F0-9]{10}$/.test(code)) {
     return (
       <main className="mx-auto max-w-3xl p-6 text-white">
         <h1 className="text-2xl font-black">Código de pedido inválido</h1>
@@ -52,7 +52,7 @@ export default async function OrderReviewsPage({
               No encontramos la compra &quot;{code}&quot;
             </h1>
             <p className="text-xs text-slate-400 max-w-md mx-auto">
-              Verifica que el código ingresado sea idéntico al de tu comprobante de compra o busca usando tu número celular.
+              Verifica que el código ingresado coincida con el de tu comprobante de compra.
             </p>
 
             <form action="/opiniones" method="get" className="mx-auto max-w-md flex gap-2">
