@@ -149,8 +149,8 @@ export default async function OrderReviewsPage({
     productImageUrl: string | null;
   }> = [];
 
-  let averageRating = 4.9;
-  let totalReviewsCount = 28;
+  let averageRating = 0;
+  let totalReviewsCount = 0;
 
   try {
     const rawReviews = await prisma.productReview.findMany({
@@ -256,7 +256,7 @@ export default async function OrderReviewsPage({
           <div className="flex items-center justify-center text-cyan-400 mb-1">
             <Truck size={28} />
           </div>
-          <p className="font-['Space_Grotesk'] text-2xl font-black text-white">2 - 4 Días</p>
+          <p className="font-['Space_Grotesk'] text-2xl font-black text-white">Seguimiento</p>
           <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mt-0.5">
             Tiempo Promedio de Entrega en Colombia
           </p>
@@ -273,56 +273,11 @@ export default async function OrderReviewsPage({
         </div>
 
         {reviews.length === 0 ? (
-          /* RESEÑAS INICIALES DE EJEMPLO SI AÚN NO HAY EN LA BD */
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {[
-              {
-                id: "sample-1",
-                productName: "Urban Court White",
-                rating: 5,
-                quality: "GOOD",
-                comment: "Llegaron súper rápido a Medellín. El acabado de la suela es firme y son muy cómodos para andar todo el día.",
-                date: "Hace 2 días",
-              },
-              {
-                id: "sample-2",
-                productName: "Street Classic",
-                rating: 5,
-                quality: "GOOD",
-                comment: "Excelente atención y el tallaje es exacto según la guía de centímetros. 100% recomendados.",
-                date: "Hace 4 días",
-              },
-              {
-                id: "sample-3",
-                productName: "Retro Runner",
-                rating: 5,
-                quality: "GOOD",
-                comment: "Muy livianos y el diseño se ve brutal en persona. Llegó bien empacado.",
-                date: "Hace 1 semana",
-              },
-            ].map((r) => (
-              <article key={r.id} className="rounded-2xl border border-slate-800 bg-[#0e1525] p-5 space-y-3 shadow-lg">
-                <div className="flex items-center justify-between">
-                  <div className="flex text-[#cca758] gap-0.5">
-                    {[1, 2, 3, 4, 5].map((s) => (
-                      <Star key={s} size={14} className="fill-[#cca758]" />
-                    ))}
-                  </div>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 text-[9px] font-black uppercase text-emerald-400">
-                    <CheckCircle2 size={10} /> Verificado
-                  </span>
-                </div>
-
-                <p className="font-['Space_Grotesk'] text-xs font-black uppercase text-white">{r.productName}</p>
-                <p className="text-xs text-slate-300 leading-relaxed">&quot;{r.comment}&quot;</p>
-                <div className="flex justify-between text-[10px] text-slate-500 pt-2 border-t border-slate-800/80 font-bold">
-                  <span>Excelente calidad</span>
-                  <span>{r.date}</span>
-                </div>
-              </article>
-            ))}
-          </div>
-        ) : (
+          <div className="rounded-2xl border border-dashed border-slate-700 bg-[#0e1525] p-10 text-center">
+            <MessageSquare size={32} className="mx-auto text-slate-500" />
+            <h3 className="mt-3 text-sm font-black uppercase text-white">Aún no hay opiniones verificadas</h3>
+            <p className="mt-1 text-xs text-slate-400">Cuando un comprador califique un pedido entregado, su opinión aparecerá aquí.</p>
+          </div>        ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {reviews.map((r) => (
               <article key={r.id} className="rounded-2xl border border-slate-800 bg-[#0e1525] p-5 space-y-3 shadow-lg">
