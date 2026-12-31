@@ -1,4 +1,4 @@
-﻿import { ProductModelStand } from "@/features/products/ProductModelStand";
+﻿import { ProductList } from "@/features/products/ProductList";
 import { PromoBanner } from "@/features/products/PromoBanner";
 import { SpecialOffersSection } from "@/features/products/SpecialOffersSection";
 import { ShoeShowcase3D } from "@/features/products/ShoeShowcase3D";
