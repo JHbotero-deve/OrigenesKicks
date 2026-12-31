@@ -195,16 +195,16 @@ export default function CashierRegisterClient({
       setError("Ingresa el nombre del cliente para respaldar la venta y cambios.");
       return;
     }
-    const cleanPhone = customerPhone.replace(/\D/g, "");
-    if (!cleanPhone || cleanPhone.length < 7 || cleanPhone.length > 15) {
-      setError("Ingresa un número de celular/WhatsApp válido de 10 dígitos.");
+    const digits = customerPhone.replace(/\\D/g, "");
+    const cleanPhone = digits.startsWith("57") && digits.length === 12 ? digits.slice(2) : digits;
+    if (!/^\\d{10}$/.test(cleanPhone)) {
+      setError("Ingresa un celular colombiano válido de 10 dígitos.");
       return;
     }
     if (!customerDocument.trim() || customerDocument.trim().length < 5) {
       setError("Ingresa el número de Cédula o NIT del cliente para cambios y garantía.");
       return;
     }
-
     if (paymentMethod === "EFECTIVO" && cashNum < subtotal) {
       setError("El efectivo recibido es menor al total a pagar.");
       return;
@@ -212,41 +212,44 @@ export default function CashierRegisterClient({
 
     setLoading(true);
     setError(null);
+    try {
+      const itemsInput: PosItemInput[] = cart.map((i) => ({
+        variantId: i.variantId,
+        quantity: i.quantity,
+        unitPrice: i.unitPrice,
+        productName: i.name,
+        size: i.size,
+        color: i.color,
+      }));
 
-    const itemsInput: PosItemInput[] = cart.map((i) => ({
-      variantId: i.variantId,
-      quantity: i.quantity,
-      unitPrice: i.unitPrice,
-      productName: i.name,
-      size: i.size,
-      color: i.color,
-    }));
+      const res = await createPosSale({
+        storeId: selectedStoreId,
+        customerName: customerName.trim(),
+        customerPhone: cleanPhone,
+        customerDocument: customerDocument.trim(),
+        paymentMethod,
+        items: itemsInput,
+      });
 
-    const res = await createPosSale({
-      storeId: selectedStoreId,
-      customerName: customerName.trim(),
-      customerPhone: cleanPhone,
-      customerDocument: customerDocument.trim(),
-      paymentMethod,
-      items: itemsInput,
-    });
+      if (!res.success) {
+        setError(res.error || "No se pudo procesar la venta en caja.");
+        return;
+      }
 
-    setLoading(false);
-
-    if (!res.success) {
-      setError(res.error || "No se pudo procesar la venta en caja.");
-      return;
+      setSuccessReceipt({
+        trackingCode: res.trackingCode,
+        totalAmount: res.totalAmount,
+        invoiceId: res.invoiceId,
+        customerName: res.customerName,
+        customerPhone: res.customerPhone,
+        customerDocument: res.customerDocument,
+        date: new Date().toLocaleString("es-CO", { dateStyle: "medium", timeStyle: "short" }),
+      });
+    } catch {
+      setError("No se pudo conectar con el servidor. La venta no fue confirmada.");
+    } finally {
+      setLoading(false);
     }
-
-    setSuccessReceipt({
-      trackingCode: res.trackingCode,
-      totalAmount: res.totalAmount,
-      invoiceId: res.invoiceId,
-      customerName: res.customerName,
-      customerPhone: res.customerPhone,
-      customerDocument: res.customerDocument,
-      date: new Date().toLocaleString("es-CO", { dateStyle: "medium", timeStyle: "short" }),
-    });
   };
 
   const resetRegister = () => {
