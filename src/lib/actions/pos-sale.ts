@@ -29,7 +29,7 @@ export type PosSaleResponse =
     };
 
 function normalizeColombianPhone(value: string) {
-  const digits = value.replace(/\\D/g, "");
+  const digits = value.replace(/\D/g, "");
   return digits.startsWith("57") && digits.length === 12 ? digits.slice(2) : digits;
 }
 
@@ -58,7 +58,7 @@ export async function createPosSale(input: {
   if (name.length < 2 || name.length > 120) {
     return { success: false, error: "Ingresa el nombre del cliente (2 a 120 caracteres)." };
   }
-  if (!/^\\d{10}$/.test(phone)) {
+  if (!/^\d{10}$/.test(phone)) {
     return { success: false, error: "Ingresa un celular colombiano válido de 10 dígitos." };
   }
   if (doc.length < 5 || doc.length > 30) {
