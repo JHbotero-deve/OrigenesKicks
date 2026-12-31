@@ -104,7 +104,8 @@ export default function CashierRegisterClient({
     return initialProducts.filter((p) => {
       const matchSearch =
         p.name.toLowerCase().includes(search.toLowerCase()) ||
-        (p.category || "").toLowerCase().includes(search.toLowerCase());
+        (p.category || "").toLowerCase().includes(search.toLowerCase()) ||
+        p.variants.some((v) => `${v.size || ""} ${v.color || ""}`.toLowerCase().includes(search.toLowerCase()));
       const matchCat = selectedCategory === "TODOS" || p.category === selectedCategory;
       const hasStock = p.variants.some((v) => v.stock > 0);
       const matchStock = !onlyInStock || hasStock;
@@ -246,7 +247,7 @@ export default function CashierRegisterClient({
         date: new Date().toLocaleString("es-CO", { dateStyle: "medium", timeStyle: "short" }),
       });
     } catch {
-      setError("No se pudo conectar con el servidor. La venta no fue confirmada.");
+      setError("No se pudo confirmar la respuesta. Verifica el historial de pedidos antes de repetir el cobro.");
     } finally {
       setLoading(false);
     }
@@ -757,7 +758,7 @@ export default function CashierRegisterClient({
                 </div>
               </div>
               <p className="text-[9px] text-slate-400 font-medium">
-                La factura digital se enviará directamente al WhatsApp indicado.
+                Al finalizar, podrás compartir el comprobante por WhatsApp.
               </p>
             </div>
 
