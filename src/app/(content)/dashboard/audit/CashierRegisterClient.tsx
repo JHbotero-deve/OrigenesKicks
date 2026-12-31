@@ -853,7 +853,6 @@ export default function CashierRegisterClient({
                   </div>
                 </div>
               )}
-            </div>
 
             {/* Totales y Botón Cobrar */}
             <div className="space-y-3 border-t border-slate-800 pt-3">
