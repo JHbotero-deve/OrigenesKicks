@@ -260,7 +260,7 @@ export default async function OrderReviewsPage({
           </div>
           <p className="font-['Space_Grotesk'] text-2xl font-black text-white">Seguimiento</p>
           <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mt-0.5">
-            Tiempo Promedio de Entrega en Colombia
+            Consulta el estado de tu pedido
           </p>
         </div>
       </div>
