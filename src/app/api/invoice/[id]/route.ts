@@ -51,6 +51,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     TRANSFERENCIA: 'Transferencia (Nequi / Daviplata)',
     CONTRA_ENTREGA_MEDELLIN: 'Pago Contra-Entrega',
     EFECTIVO: 'Efectivo en Tienda',
+    NEQUI: 'Nequi / QR',
+    DATAFONO: 'Datáfono',
   };
 
   const paymentText = paymentLabels[factura.paymentMethod] || factura.paymentMethod;
