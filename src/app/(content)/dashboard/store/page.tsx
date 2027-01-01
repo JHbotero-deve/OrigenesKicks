@@ -14,14 +14,14 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
   const role = dbUser?.role ?? null;
   const isOwner = role === "OWNER";
   const requestedStoreId = typeof params.storeId === "string" ? params.storeId : undefined;
-  let stores: Array<{ id: string; name: string; phone: string | null; address: string | null; city: string | null }> = [];
-  let assignedStore: { id: string; name: string; phone: string | null; address: string | null; city: string | null } | null = null;
+  let stores: Array<{ id: string; name: string; phone: string | null; address: string | null; city: string | null; storefrontSettings: unknown }> = [];
+  let assignedStore: { id: string; name: string; phone: string | null; address: string | null; city: string | null; storefrontSettings: unknown } | null = null;
   try {
     stores = isOwner
-      ? await prisma.store.findMany({ where: { active: true }, orderBy: { name: "asc" }, select: { id: true, name: true, phone: true, address: true, city: true } })
+      ? await prisma.store.findMany({ where: { active: true }, orderBy: { name: "asc" }, select: { id: true, name: true, phone: true, address: true, city: true, storefrontSettings: true } })
       : [];
     assignedStore = !isOwner && dbUser?.workStoreId
-      ? await prisma.store.findFirst({ where: { id: dbUser.workStoreId, active: true }, select: { id: true, name: true, phone: true, address: true, city: true } })
+      ? await prisma.store.findFirst({ where: { id: dbUser.workStoreId, active: true }, select: { id: true, name: true, phone: true, address: true, city: true, storefrontSettings: true } })
       : null;
   } catch (err) {
     console.error("[StorePage] Error cargando tiendas:", err);
