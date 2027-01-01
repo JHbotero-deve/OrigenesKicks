@@ -22,6 +22,10 @@ export async function POST(request: Request) {
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || "Datos inválidos" }, { status: 400 });
 
   const { name, email, password, role, workStoreId } = parsed.data;
+  const ownerEmail = process.env.APP_OWNER_EMAIL?.trim().toLowerCase();
+  if (ownerEmail && email === ownerEmail) {
+    return NextResponse.json({ error: "El correo del propietario está reservado y no puede asignarse como otra cuenta." }, { status: 409 });
+  }
   if (auth.dbUser.role === "ADMIN" && role === "ADMIN") {
     return NextResponse.json({ error: "Un administrador de tienda solo puede crear vendedores y domiciliarios." }, { status: 403 });
   }
