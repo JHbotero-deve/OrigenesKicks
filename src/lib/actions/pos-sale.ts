@@ -1,6 +1,6 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import prisma from "@/lib/db";
 import { requireRole, ROLES_APPROVE_ORDERS } from "@/lib/auth-guard";
 import { revalidatePath } from "next/cache";
@@ -43,13 +43,14 @@ export async function createPosSale(input: {
   items: PosItemInput[];
 }): Promise<PosSaleResponse> {
   const auth = await requireRole(ROLES_APPROVE_ORDERS);
-  if (!auth.ok) return { success: false, error: "No tienes permisos para cobrar en caja" };
+  if (!auth.ok) return { success: false, error: "No tienes permisos para registrar ventas en caja." };
 
-  if (!input?.storeId || !Array.isArray(input.items) || input.items.length === 0 || input.items.length > 100) {
-    return { success: false, error: "La caja requiere una tienda activa y entre 1 y 100 artículos." };
+  if (!input.storeId || !Array.isArray(input.items) || input.items.length === 0) {
+    return { success: false, error: "La caja requiere una tienda activa y al menos un producto en el ticket." };
   }
+  if (input.items.length > 50) return { success: false, error: "El ticket contiene demasiados artículos." };
   if (!["EFECTIVO", "NEQUI", "DATAFONO"].includes(input.paymentMethod)) {
-    return { success: false, error: "Selecciona un método de pago válido." };
+    return { success: false, error: "El método de pago no es válido." };
   }
 
   const name = typeof input.customerName === "string" ? input.customerName.trim() : "";
@@ -65,69 +66,56 @@ export async function createPosSale(input: {
   if (doc.length < 5 || doc.length > 30) {
     return { success: false, error: "Ingresa una Cédula o NIT válido." };
   }
+  if (auth.dbUser.role !== "OWNER" && auth.dbUser.workStoreId !== input.storeId) {
+    return { success: false, error: "No tienes permiso para registrar ventas en esta tienda." };
+  }
 
-  const variantIds = input.items.map((item) => item?.variantId);
-  if (variantIds.some((id) => typeof id !== "string" || !id) || new Set(variantIds).size !== variantIds.length) {
-    return { success: false, error: "El ticket contiene artículos inválidos o repetidos." };
+  const quantities = new Map<string, number>();
+  for (const item of input.items) {
+    if (!item?.variantId || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 100) {
+      return { success: false, error: "Hay una variante o cantidad inválida en el ticket." };
+    }
+    const quantity = (quantities.get(item.variantId) ?? 0) + item.quantity;
+    if (quantity > 100) return { success: false, error: "La cantidad de una variante supera el límite permitido." };
+    quantities.set(item.variantId, quantity);
   }
 
   try {
-    const trackingCode = `POS-${randomUUID().replace(/-/g, "").slice(0, 10).toUpperCase()}`;
+    const trackingCode = `POS-${Date.now().toString().slice(-8)}-${randomBytes(2).toString("hex").toUpperCase()}`;
 
     const result = await prisma.$transaction(async (tx) => {
       const store = await tx.store.findFirst({
         where: { id: input.storeId, active: true },
         select: { id: true },
       });
-      if (!store) throw new Error("La tienda seleccionada no está activa.");
+      if (!store) throw new Error("La tienda seleccionada no existe o está inactiva.");
 
-      const validatedItems: Array<{ variantId: string; quantity: number; unitPrice: number }> = [];
-      for (const item of input.items) {
-        if (!Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 100) {
-          throw new Error("La cantidad de uno de los artículos no es válida.");
+      const variants = await tx.variant.findMany({
+        where: { id: { in: [...quantities.keys()] } },
+        include: { product: true, store: { select: { active: true } } },
+      });
+      if (variants.length !== quantities.size) throw new Error("Uno de los productos del ticket ya no existe.");
+
+      const saleItems = variants.map((variant) => {
+        const quantity = quantities.get(variant.id) ?? 0;
+        if (!variant.active || !variant.product.active || !variant.store.active || variant.storeId !== input.storeId) {
+          throw new Error("Uno de los productos no está disponible en la tienda seleccionada.");
         }
-
-        const variant = await tx.variant.findFirst({
-          where: {
-            id: item.variantId,
-            storeId: input.storeId,
-            active: true,
-            product: { is: { active: true } },
-          },
-          select: {
-            id: true,
-            stock: true,
-            price: true,
-            product: { select: { price: true } },
-          },
-        });
-
-        if (!variant || variant.stock < item.quantity) {
-          throw new Error("Stock insuficiente o artículo no disponible en la tienda seleccionada.");
-        }
-
         const unitPrice = Number(variant.price ?? variant.product.price);
-        if (!Number.isFinite(unitPrice) || unitPrice < 0) {
-          throw new Error("El precio de uno de los artículos no es válido.");
-        }
+        if (!Number.isFinite(unitPrice) || unitPrice <= 0) throw new Error("El precio de uno de los productos no es válido.");
+        return { variantId: variant.id, quantity, unitPrice };
+      });
 
-        validatedItems.push({ variantId: variant.id, quantity: item.quantity, unitPrice });
-      }
-
-      for (const item of validatedItems) {
+      let totalAmount = 0;
+      for (const item of saleItems) {
         const updated = await tx.variant.updateMany({
-          where: {
-            id: item.variantId,
-            storeId: input.storeId,
-            active: true,
-            stock: { gte: item.quantity },
-          },
+          where: { id: item.variantId, storeId: input.storeId, active: true, stock: { gte: item.quantity } },
           data: { stock: { decrement: item.quantity } },
         });
-        if (updated.count !== 1) throw new Error("El inventario cambió durante el cobro. Actualiza el catálogo e inténtalo de nuevo.");
+        if (updated.count !== 1) throw new Error("Stock insuficiente o modificado. Actualiza el ticket e inténtalo de nuevo.");
+        totalAmount += item.unitPrice * item.quantity;
       }
 
-      const totalAmount = validatedItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
       if (input.paymentMethod === "EFECTIVO" && (!Number.isFinite(input.cashReceived) || Number(input.cashReceived) < totalAmount)) {
         throw new Error("El efectivo recibido es menor al total actualizado de la venta.");
       }
@@ -155,13 +143,7 @@ export async function createPosSale(input: {
           paymentStatus: "APPROVED",
           paymentMethod: input.paymentMethod,
           totalAmount,
-          items: {
-            create: validatedItems.map((item) => ({
-              variantId: item.variantId,
-              quantity: item.quantity,
-              unitPrice: item.unitPrice,
-            })),
-          },
+          items: { create: saleItems },
         },
       });
 
@@ -177,6 +159,7 @@ export async function createPosSale(input: {
       };
     });
 
+    revalidatePath("/dashboard/audit");
     revalidatePath("/dashboard/store");
     revalidatePath("/dashboard/inventory");
     revalidatePath("/dashboard/orders");
