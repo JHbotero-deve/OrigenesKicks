@@ -39,15 +39,16 @@ export async function POST(req: NextRequest) {
         const { error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
         if (error) throw error;
       }
-
       authResult = await supabase.auth.signInWithPassword({ email, password });
-      if (!authResult.error) await prisma.user.update({ where: { id: dbUser.id }, data: { password: "" } });
     }
 
     if (authResult.error || !authResult.data.user) {
       return NextResponse.json({ error: "Correo o contraseña incorrectos." }, { status: 401 });
     }
 
+    if (dbUser.password) {
+      dbUser = await prisma.user.update({ where: { id: dbUser.id }, data: { password: "" } });
+    }
     if (isConfiguredOwner && dbUser.role !== "OWNER") {
       dbUser = await prisma.user.update({ where: { id: dbUser.id }, data: { role: "OWNER" } });
     }
