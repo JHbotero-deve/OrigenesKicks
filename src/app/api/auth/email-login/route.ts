@@ -25,8 +25,8 @@ export async function POST(req: NextRequest) {
     const supabase = await createClient();
     let authResult = await supabase.auth.signInWithPassword({ email, password });
 
-    // Migra credenciales antiguas solo si el correo ya existe como personal y la contraseña anterior es válida.
-    if (authResult.error && dbUser.password && verifyPassword(password, dbUser.password)) {
+    // Migra credenciales antiguas solo ante credenciales rechazadas y si el hash existente coincide.
+    if (authResult.error?.status === 400 && dbUser.password && verifyPassword(password, dbUser.password)) {
       const admin = createAdminClient();
       const { data: listed, error: listError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
       if (listError) throw listError;
