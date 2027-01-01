@@ -23,6 +23,7 @@ export type PosSaleResponse =
       trackingCode: string;
       totalAmount: number;
       invoiceId: string;
+      invoiceNumber: string;
       customerName: string;
       customerPhone: string;
       customerDocument: string;
@@ -153,6 +154,7 @@ export async function createPosSale(input: {
         trackingCode,
         totalAmount,
         invoiceId: confirmation.invoiceId,
+        invoiceNumber: confirmation.fullNumber,
         customerName: name,
         customerPhone: phone,
         customerDocument: doc,
