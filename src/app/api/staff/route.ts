@@ -116,6 +116,9 @@ export async function PATCH(request: Request) {
 
   const { userId, role } = parsed.data;
   const isOwner = auth.dbUser.role === "OWNER";
+  if (!isOwner && role === "ADMIN") {
+    return NextResponse.json({ error: "Solo el propietario puede asignar el rol de administrador." }, { status: 403 });
+  }
   const editableRoles: Role[] = isOwner ? ["ADMIN", "SELLER", "DELIVERY"] : ["SELLER", "DELIVERY"];
   const storeId = auth.dbUser.workStoreId;
   if (!isOwner && !storeId) return NextResponse.json({ error: "Tu cuenta no tiene una tienda asignada." }, { status: 403 });
