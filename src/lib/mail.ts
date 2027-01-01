@@ -17,23 +17,27 @@ async function sendEmail(to: string, subject: string, html: string) {
     return { success: false, error: "EMAIL_NOT_CONFIGURED" };
   }
 
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({ from, to: [to], subject, html }),
-    cache: "no-store",
-  });
+  try {
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({ from, to: [to], subject, html }),
+      cache: "no-store",
+    });
 
-  if (!response.ok) {
-    const detail = await response.text();
-    console.error("[MAIL] Resend:", response.status, detail);
+    if (!response.ok) {
+      console.error("[MAIL] Resend:", response.status);
+      return { success: false, error: "EMAIL_SEND_FAILED" };
+    }
+
+    return { success: true };
+  } catch (error) {
+    console.error("[MAIL] Error de conexión con Resend:", error);
     return { success: false, error: "EMAIL_SEND_FAILED" };
   }
-
-  return { success: true };
 }
 
 export async function sendOrderEmail(to: string, orderId: string, total: number, items: OrderEmailItem[]) {
