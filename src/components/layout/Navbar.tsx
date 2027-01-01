@@ -18,7 +18,6 @@ export const Navbar: React.FC<{ storeName?: string }> = ({ storeName }) => {
   const isDashboard = pathname.startsWith("/dashboard");
 
   const brandName = storeName || STORE_BRAND_NAME;
-  const brandShort = brandName.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
 
   const handleSignOut = async () => {
     if (isSigningOut) return;
