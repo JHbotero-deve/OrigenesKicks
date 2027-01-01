@@ -2,7 +2,7 @@
 
 ## 1. Requisitos
 
-- Repositorio GitHub: `JHbotero-deve/OrigenesKicks`.
+- Repositorio GitHub: \`JHbotero-deve/OrigenesKicks\`.
 - Proyecto de Supabase con Auth y PostgreSQL configurados.
 - Proyecto de Vercel conectado al repositorio.
 - Node.js 24 o superior para desarrollo local.
@@ -13,92 +13,105 @@ Configura las variables en **Vercel → Project Settings → Environment Variabl
 
 Variables base de Supabase y PostgreSQL:
 
-- URL de Supabase: `SUPABASE_URL` o `NEXT_PUBLIC_SUPABASE_URL`.
-- Clave pública de Supabase: `SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` o el nombre antiguo `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
-- `DATABASE_URL` (conexión de aplicación; puede usar el pooler de Supabase).
-- `DIRECT_URL` (conexión PostgreSQL usada por Prisma para migraciones).
+- URL de Supabase: \`SUPABASE_URL\` o \`NEXT_PUBLIC_SUPABASE_URL\`.
+- Clave pública de Supabase: \`SUPABASE_PUBLISHABLE_KEY\`, \`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY\` o el nombre antiguo \`NEXT_PUBLIC_SUPABASE_ANON_KEY\`.
+- \`DATABASE_URL\` (conexión de aplicación; puede usar el pooler de Supabase).
+- \`DIRECT_URL\` (conexión PostgreSQL usada por Prisma para migraciones).
+- \`SUPABASE_SECRET_KEY\` o \`SUPABASE_SERVICE_ROLE_KEY\` solo en servidor, para crear y migrar cuentas internas.
 
-Además, configura `SUPABASE_SECRET_KEY` o el nombre antiguo `SUPABASE_SERVICE_ROLE_KEY` para administrar cuentas del personal. Esta clave es solo de servidor: nunca la publiques con prefijo `NEXT_PUBLIC_`.
+Configura también:
 
-Configura también `NEXT_PUBLIC_APP_URL` con la URL pública, `APP_OWNER_EMAIL` con el correo confirmado que recibirá el rol OWNER después de autenticarse y `CRON_SECRET` para autenticar la liberación programada de reservas. Vercel Schedules invoca el endpoint cada 15 minutos en la zona `America/Bogota`; sin `CRON_SECRET`, el endpoint responde 401 y las reservas no se liberan automáticamente.
+- \`NEXT_PUBLIC_APP_URL\` con la URL pública de la aplicación.
+- \`APP_OWNER_EMAIL\` con el correo confirmado del propietario inicial.
+- \`CRON_SECRET\` para autenticar la liberación programada de reservas.
 
-Variables opcionales según las funciones que utilices:
+Variables opcionales:
 
-- `WOMPI_PUBLIC_KEY`, `WOMPI_INTEGRITY_SECRET` y `WOMPI_EVENTS_SECRET` para pagos con Wompi.
-- `RESEND_API_KEY` y `MAIL_FROM` para correos transaccionales de la aplicación. No reemplazan el SMTP de Supabase para el login.
-- `APP_LICENSE_KEY` y `APP_MASTER_PIN` solo si se usa el módulo de licencias.
-- `BRIA_API_TOKEN` para Kicks Studio AI. Se obtiene en la consola de Bria y debe configurarse como variable **solo de servidor** en Vercel (Production y Preview si se desea probar en previews). Nunca uses el prefijo `NEXT_PUBLIC_` ni guardes el token en Git.
+- \`WOMPI_PUBLIC_KEY\`, \`WOMPI_INTEGRITY_SECRET\` y \`WOMPI_EVENTS_SECRET\` para pagos con Wompi.
+- \`RESEND_API_KEY\` y \`MAIL_FROM\` para correos transaccionales de la aplicación.
+- \`APP_LICENSE_KEY\` y \`APP_MASTER_PIN\` solo si se usa el módulo de licencias.
+- \`BRIA_API_TOKEN\` solo en servidor para Kicks Studio AI.
 
-No copies los valores de ejemplo como si fueran credenciales reales.
+No copies valores de ejemplo como si fueran credenciales reales. Nunca publiques claves secretas con prefijo \`NEXT_PUBLIC_\`.
 
-El dominio de producción verificado en Vercel es `https://origenes-kicks-six.vercel.app`. Configura `NEXT_PUBLIC_APP_URL` con ese valor, incluyendo `https://` y sin una ruta. El enlace anterior `https://origenes-kicks.vercel.app` devuelve `DEPLOYMENT_NOT_FOUND`.
+El dominio de producción verificado es \`https://origenes-kicks-six.vercel.app\`. El enlace anterior \`https://origenes-kicks.vercel.app\` devuelve \`DEPLOYMENT_NOT_FOUND\`.
 
 ## 3. Base de datos
 
 Los cambios de esquema deben aplicarse mediante migraciones versionadas. Antes de publicar una versión:
 
-```bash
+\`\`\`bash
 npx prisma migrate deploy
 npx prisma generate
-```
+\`\`\`
 
-No uses `prisma db push` en producción: evita saltarse el historial de migraciones.
+No uses \`prisma db push\` en producción. El pipeline de GitHub Actions ejecuta las migraciones contra una base PostgreSQL temporal y no modifica producción.
 
-El pipeline de GitHub Actions ejecuta las migraciones contra una base PostgreSQL temporal para validar el historial. Esto no modifica la base de datos de producción.
+## 4. Acceso interno del equipo
 
-## 4. Acceso del equipo sin contraseña (Supabase Auth)
+El único sistema de autenticación es **Supabase Auth con correo y contraseña**. No existe registro público ni cuentas de clientes para iniciar sesión; las compras públicas se realizan como invitado.
 
-El panel utiliza enlaces de un solo uso por correo (Magic Link). No solicita contraseñas ni ofrece registro público de clientes. El enlace de acceso se envía únicamente a cuentas de personal registradas en PostgreSQL con rol OWNER, ADMIN, SELLER o DELIVERY, o al correo configurado en `APP_OWNER_EMAIL`. Los clientes pueden comprar como invitados desde la tienda.
+En **Supabase → Authentication → Settings** desactiva los registros públicos (Allow new users to sign up). La aplicación crea personal desde el servidor mediante la API administrativa; no se debe habilitar un formulario público de registro.
 
-En **Supabase → Authentication → URL Configuration**, configura la URL pública del sitio y agrega a **Redirect URLs** la ruta de callback de cada entorno permitido:
+La tabla \`users\` de PostgreSQL es la fuente de verdad para rol y tienda. Después de autenticar a la persona, el servidor consulta el correo en esa tabla y permite el acceso solo si la cuenta tiene uno de estos roles: \`OWNER\`, \`ADMIN\`, \`SELLER\` o \`DELIVERY\`. No se aceptan roles enviados desde el formulario ni metadatos editables del usuario.
 
-- Producción: `https://origenes-kicks-six.vercel.app/auth/callback`
-- Desarrollo local: `http://localhost:3000/auth/callback`
+Reglas de creación:
 
-Para correo, configura un proveedor SMTP propio en Supabase y la plantilla **Magic Link** con el enlace de confirmación de Supabase, por ejemplo:
+- \`OWNER\` puede crear \`ADMIN\`, \`SELLER\` y \`DELIVERY\`.
+- \`ADMIN\` puede crear únicamente \`SELLER\` y \`DELIVERY\`, limitados a su propia tienda.
+- Ningún formulario público crea cuentas.
+- \`OWNER\` se asigna únicamente al correo confirmado configurado en \`APP_OWNER_EMAIL\`; no se puede crear desde la gestión ordinaria de personal.
+- Revocar el acceso cambia el rol interno a \`CLIENT\`; el guard del servidor rechaza esa cuenta aunque siga existiendo en Supabase Auth.
 
-```html
-<a href="{{ .ConfirmationURL }}">Iniciar sesión en Orígenes Kicks</a>
-```
+Las cuentas internas nuevas se crean desde **Dashboard → Usuarios** o **Dashboard → Administración → Equipo**. El trabajador inicia sesión con el correo y la contraseña inicial asignada. Puede cambiarla después mediante recuperación por correo.
 
-El SMTP integrado tiene límites bajos y puede devolver `429`; el código no puede evitar ese límite del proveedor.
+### Migración de cuentas antiguas
 
-Si Supabase devuelve `429`, se alcanzó el límite de envío del proveedor. No se resuelve desde la aplicación: configura SMTP propio en Supabase y espera el restablecimiento del límite antes de probar de nuevo. Evita solicitar repetidamente enlaces mientras tanto.
+En el primer inicio de sesión, si la cuenta ya existe en \`users\` y la contraseña coincide con el hash heredado, el servidor crea o actualiza su identidad en Supabase Auth y elimina el hash antiguo de PostgreSQL. Esta migración no crea filas nuevas ni concede roles. El proceso requiere \`SUPABASE_SECRET_KEY\` o \`SUPABASE_SERVICE_ROLE_KEY\` en el servidor.
 
-La autenticación también depende de PostgreSQL. Comprueba `https://origenes-kicks-six.vercel.app/api/health`: una respuesta `503` significa que la aplicación no puede acceder a la base de datos, aunque Supabase haya aceptado el inicio de sesión.
+## 5. Configuración de Supabase Auth y correo
 
-## 5. Primer usuario OWNER
+En **Supabase → Authentication → URL Configuration**:
 
-Configura `APP_OWNER_EMAIL` en Vercel con el correo confirmado que debe ser propietario. Después de autenticarse con ese correo, la aplicación asigna `OWNER` a su fila de `users` y registra el cambio en `admin_access_logs`. No se concede OWNER por el dato escrito en el formulario: la sesión debe estar verificada por Supabase.
+- Site URL: \`https://origenes-kicks-six.vercel.app\`.
+- Redirect URL de producción: \`https://origenes-kicks-six.vercel.app/auth/callback\`.
+- Redirect URL local: \`http://localhost:3000/auth/callback\`.
 
-Los cambios en variables de Vercel aplican a nuevos despliegues. Publica una nueva versión después de modificar `APP_OWNER_EMAIL`.
+Configura un proveedor SMTP propio en **Supabase → Authentication → SMTP Settings** y revisa la plantilla **Reset Password**. El enlace debe completar el flujo PKCE y volver a \`/auth/callback?next=/reset-password\`. La URL de callback debe estar permitida en Redirect URLs.
 
-El rol OWNER no debe poder asignarse desde el endpoint de creación de personal.
+El servicio de correo integrado de Supabase tiene límites bajos y puede responder \`429\`; para producción utiliza SMTP propio. La aplicación no puede saltarse los límites del proveedor.
 
-## 6. Recuperación de acceso
+## 6. Recuperación de contraseña
 
-La aplicación no usa contraseñas. Las rutas `/forgot-password` y `/reset-password` redirigen al login y explican que se debe solicitar un nuevo enlace de acceso. Si se pierde acceso al correo, corrige la cuenta y el correo de autenticación en Supabase Auth.
+El usuario selecciona **¿Olvidaste tu contraseña?**, escribe el correo registrado y recibe un enlace temporal de Supabase Auth. La aplicación no revela si un correo existe. El enlace vuelve por el callback PKCE, permite establecer una contraseña de mínimo ocho caracteres y cierra las sesiones anteriores mediante Supabase Auth.
 
-## 7. Despliegue
+Si el correo no pertenece a una cuenta interna activa o el enlace venció, no se concede acceso. Si la persona ya no tiene acceso a su correo registrado, un administrador debe corregir la cuenta desde el proveedor de identidad.
 
-Vercel detecta Next.js desde el repositorio. Mantén el comando de compilación del proyecto:
+## 7. Primer usuario OWNER
 
-```bash
+Crea o verifica la identidad del correo propietario en Supabase Auth y asegúrate de que exista su fila en \`users\`. Configura \`APP_OWNER_EMAIL\` con ese mismo correo confirmado. Después de autenticarlo, la aplicación asigna \`OWNER\` a la fila existente y registra el acceso. No se crea una fila ni se concede OWNER solo por escribir ese correo.
+
+## 8. Despliegue
+
+Vercel detecta Next.js desde el repositorio. Mantén:
+
+\`\`\`bash
 npm run build
-```
+\`\`\`
 
-No ejecutes despliegues de producción hasta que el pipeline de CI esté verde y se hayan comprobado las variables de entorno.
+No despliegues a producción hasta que CI esté verde y se hayan comprobado las variables y la configuración SMTP.
 
-## 8. Verificación posterior
+## 9. Verificación posterior
 
-- Acceso del equipo mediante enlace seguro de correo con Supabase; los clientes compran como invitados.
-- Acceso al panel según el rol.
-- Creación y consulta de productos y variantes.
-- Reserva de inventario al crear un pedido.
-- Confirmación de venta y generación de factura.
-- Webhook de Wompi con firma y monto válidos.
-- Liberación de reservas vencidas mediante Vercel Schedules cada 15 minutos, protegida con `CRON_SECRET`.
-- Acceso a reportes y auditoría únicamente con OWNER.
-- Comprobación de cierres de caja y fechas en zona horaria `America/Bogota`.
+- Inicio de sesión con cuentas internas registradas.
+- Rechazo de correos inexistentes y cuentas con rol \`CLIENT\`.
+- Creación de \`ADMIN\` solo por OWNER.
+- Creación de \`SELLER\` y \`DELIVERY\` por OWNER o ADMIN de su tienda.
+- Rechazo de acceso tras revocar el rol.
+- Solicitud y uso de recuperación por correo.
+- Rechazo de enlaces vencidos o reutilizados.
+- Cierre de sesiones tras cambiar contraseña.
+- Comprobación de roles y permisos en API y páginas del servidor.
+- Verificación de que los clientes siguen comprando como invitados.
 
 No compartas secretos, datos de clientes ni tokens en incidencias o logs públicos.
