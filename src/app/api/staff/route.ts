@@ -31,31 +31,39 @@ export async function POST(request: Request) {
 
   const store = await prisma.store.findFirst({ where: { id: workStoreId, active: true }, select: { id: true, name: true } });
   if (!store) return NextResponse.json({ error: "La tienda seleccionada no existe o está inactiva." }, { status: 400 });
-  const existing = await prisma.user.findUnique({ where: { email }, select: { id: true } });
-  if (existing) return NextResponse.json({ error: "Ya existe una cuenta con ese correo." }, { status: 409 });
+  const existing = await prisma.user.findUnique({ where: { email }, select: { id: true, role: true } });
+  if (existing && existing.role !== "CLIENT") {
+    return NextResponse.json({ error: "Ya existe una cuenta interna con ese correo." }, { status: 409 });
+  }
 
   const supabase = createAdminClient();
-  const { data: created, error: authError } = await supabase.auth.admin.createUser({
-    email,
-    password,
-    email_confirm: true,
-  });
-  if (authError || !created?.user) {
-    return NextResponse.json({ error: authError?.message || "No se pudo crear la cuenta." }, { status: 400 });
+  const { data: listed, error: listError } = await supabase.auth.admin.listUsers({ page: 1, perPage: 1000 });
+  if (listError) return NextResponse.json({ error: "No se pudo verificar la cuenta de autenticación." }, { status: 503 });
+  const existingAuthUser = listed.users.find((item) => item.email?.toLowerCase() === email);
+
+  let authUserId: string;
+  if (existingAuthUser) {
+    const { data: updated, error } = await supabase.auth.admin.updateUserById(existingAuthUser.id, { password, email_confirm: true });
+    if (error || !updated.user) return NextResponse.json({ error: error?.message || "No se pudo actualizar la cuenta de autenticación." }, { status: 400 });
+    authUserId = updated.user.id;
+  } else {
+    const { data: created, error } = await supabase.auth.admin.createUser({ email, password, email_confirm: true });
+    if (error || !created?.user) return NextResponse.json({ error: error?.message || "No se pudo crear la cuenta." }, { status: 400 });
+    authUserId = created.user.id;
   }
 
   try {
-    const saved = await prisma.user.create({
-      data: { id: created.user.id, email, name, password: "", role, workStoreId },
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        role: true,
-        workStoreId: true,
-        createdAt: true,
-      },
-    });
+    const saved = existing
+      ? await prisma.user.update({
+          where: { id: existing.id },
+          data: { name, password: "", role, workStoreId },
+          select: { id: true, email: true, name: true, role: true, workStoreId: true, createdAt: true },
+        })
+      : await prisma.user.create({
+          data: { id: authUserId, email, name, password: "", role, workStoreId },
+          select: { id: true, email: true, name: true, role: true, workStoreId: true, createdAt: true },
+        });
+
     await prisma.adminAccessLog.create({
       data: {
         userId: auth.dbUser.id,
@@ -70,7 +78,7 @@ export async function POST(request: Request) {
     }).catch(() => {});
     return NextResponse.json({ success: true, user: { ...saved, workStore: { id: store.id, name: store.name } } });
   } catch (error) {
-    await supabase.auth.admin.deleteUser(created.user.id).catch(() => {});
+    if (!existingAuthUser) await supabase.auth.admin.deleteUser(authUserId).catch(() => {});
     console.error("Error guardando miembro de equipo:", error);
     return NextResponse.json({ error: "No se pudo completar el registro." }, { status: 500 });
   }
