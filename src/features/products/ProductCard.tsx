@@ -249,7 +249,7 @@ export const ProductCard: React.FC<Props> = ({
                 if (next && isGlb3d) prioritizeCard(slotId);
               }}
               aria-label={showInteractive ? "Ver fotografía" : isGlb3d ? "Ver modelo 3D real" : "Reproducir video 360"}
-              className="flex h-7 px-2 items-center justify-center gap-1 rounded-full border border-cyan-400/40 bg-slate-950/85 text-[10px] font-black text-cyan-300 backdrop-blur-md transition hover:bg-cyan-400 hover:text-slate-950 shadow"
+              className="flex h-7 px-2.5 items-center justify-center gap-1 rounded-full border border-cyan-400/40 bg-slate-950/85 text-[10px] font-black text-cyan-300 backdrop-blur-md transition-all duration-150 hover:scale-105 active:scale-90 hover:bg-cyan-400 hover:text-slate-950 shadow"
               title={showInteractive ? "Ver fotografía" : isGlb3d ? "Ver modelo 3D real" : "Reproducir video 360°"}
             >
               <Rotate3d size={12} /> {showInteractive ? "Foto" : isGlb3d ? "3D" : "360°"}
@@ -260,7 +260,7 @@ export const ProductCard: React.FC<Props> = ({
               type="button"
               onClick={() => onQuickView(product)}
               aria-label={`Vista rápida de ${product.name}`}
-              className="flex h-7 w-7 items-center justify-center rounded-full border border-white/15 bg-slate-950/75 text-slate-200 backdrop-blur-md transition hover:border-[#cca758] hover:text-[#cca758]"
+              className="flex h-7 w-7 items-center justify-center rounded-full border border-white/15 bg-slate-950/75 text-slate-200 backdrop-blur-md transition-all duration-150 hover:scale-105 active:scale-90 hover:border-[#cca758] hover:text-[#cca758]"
               title="Vista rápida"
             >
               <Eye size={14} />
@@ -339,7 +339,7 @@ export const ProductCard: React.FC<Props> = ({
                   key={color}
                   type="button"
                   onClick={() => handleSelectColor(color)}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-bold transition ${
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-bold transition-all duration-150 hover:scale-105 active:scale-95 ${
                     active
                       ? "border-[#cca758] bg-[#cca758]/15 text-white"
                       : "border-white/10 bg-white/5 text-slate-300 hover:border-white/30"
@@ -381,7 +381,7 @@ export const ProductCard: React.FC<Props> = ({
                       setSelectedSize(size);
                       setCartError(null);
                     }}
-                    className={`h-8 min-w-[2rem] rounded-lg border px-1.5 text-xs font-black transition disabled:cursor-not-allowed disabled:opacity-25 ${
+                    className={`h-8 min-w-[2rem] rounded-lg border px-1.5 text-xs font-black transition-all duration-150 hover:scale-105 active:scale-90 disabled:cursor-not-allowed disabled:opacity-25 ${
                       active
                         ? "border-[#cca758] bg-[#cca758] text-slate-950 shadow-[0_0_12px_rgba(182,242,58,0.35)]"
                         : isAvailable
@@ -420,7 +420,7 @@ export const ProductCard: React.FC<Props> = ({
               type="button"
               disabled={!previewMode && (!selectedVariant || selectedVariant.stock <= 0 || totalStock <= 0)}
               onClick={handleAdd}
-              className="flex-1 rounded-xl bg-[#cca758] px-2 py-2.5 text-[10px] font-black uppercase text-[#10140b] transition hover:bg-[#c8ff50] disabled:opacity-40 sm:px-4 sm:text-xs sm:tracking-wide"
+              className="flex-1 rounded-xl bg-[#cca758] px-2 py-2.5 text-[10px] font-black uppercase text-[#10140b] transition-all duration-150 hover:bg-[#c8ff50] hover:scale-[1.02] active:scale-95 disabled:opacity-40 sm:px-4 sm:text-xs sm:tracking-wide"
             >
               <ShoppingBag size={14} className="mr-1.5 shrink-0" />
               {previewMode
@@ -435,7 +435,7 @@ export const ProductCard: React.FC<Props> = ({
             <Link
               href={`/products/${product.id}`}
               aria-label={`Ver detalles de ${product.name}`}
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-slate-200 transition hover:border-[#cca758] hover:text-[#cca758]"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-slate-200 transition-all duration-150 hover:scale-105 active:scale-90 hover:border-[#cca758] hover:text-[#cca758]"
               title="Ver ficha completa"
             >
               <ArrowUpRight size={16} />

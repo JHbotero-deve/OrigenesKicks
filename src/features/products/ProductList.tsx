@@ -110,7 +110,7 @@ export const ProductList: React.FC<ProductListProps> = ({ products, isDemo = fal
                 key={cat}
                 type="button"
                 onClick={() => setActiveFilter(cat)}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-extrabold uppercase tracking-wide transition ${
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-extrabold uppercase tracking-wide transition-all duration-150 hover:scale-105 active:scale-95 ${
                   active
                     ? "border-[#cca758] bg-[#cca758] text-slate-950 shadow-[0_0_16px_rgba(182,242,58,0.25)]"
                     : "border-white/10 bg-[#10151d] text-slate-300 hover:border-white/30 hover:text-white"
@@ -135,7 +135,7 @@ export const ProductList: React.FC<ProductListProps> = ({ products, isDemo = fal
               setSearch("");
               setActiveFilter("Todos");
             }}
-            className="mt-4 rounded-xl bg-[#cca758] px-4 py-2 text-xs font-black uppercase text-slate-950"
+            className="mt-4 rounded-xl bg-[#cca758] px-4 py-2 text-xs font-black uppercase text-slate-950 transition-all duration-150 hover:scale-105 active:scale-95"
           >
             Ver todos los tenis
           </button>

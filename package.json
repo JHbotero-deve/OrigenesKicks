@@ -5,7 +5,7 @@
   "main": "node_modules/next/dist/bin/next",
   "scripts": {
     "dev": "next dev",
-    "build": "prisma generate && next build",
+    "build": "node scripts/safe-prisma-generate.mjs && next build",
     "postinstall": "prisma generate",
     "start": "next start",
     "lint": "eslint .",
@@ -20,6 +20,7 @@
     "@prisma/client": "^6.19.3",
     "@supabase/ssr": "^0.5.2",
     "@supabase/supabase-js": "^2.121.0",
+    "@vercel/speed-insights": "^2.1.1",
     "clsx": "^2.1.1",
     "dotenv": "^16.4.5",
     "jsonwebtoken": "^9.0.2",
