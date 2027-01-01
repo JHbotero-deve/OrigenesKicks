@@ -52,8 +52,19 @@ export async function createPosSale(input: {
   if (!["EFECTIVO", "NEQUI", "DATAFONO"].includes(input.paymentMethod)) {
     return { success: false, error: "El método de pago no es válido." };
   }
-  if (input.customerName && input.customerName.trim().length > 100) {
-    return { success: false, error: "El nombre del cliente supera el límite permitido." };
+
+  const name = typeof input.customerName === "string" ? input.customerName.trim() : "";
+  const phone = typeof input.customerPhone === "string" ? normalizeColombianPhone(input.customerPhone) : "";
+  const doc = typeof input.customerDocument === "string" ? input.customerDocument.trim() : "";
+
+  if (name.length < 2 || name.length > 120) {
+    return { success: false, error: "Ingresa el nombre del cliente (2 a 120 caracteres)." };
+  }
+  if (!/^\d{10}$/.test(phone)) {
+    return { success: false, error: "Ingresa un celular colombiano válido de 10 dígitos." };
+  }
+  if (doc.length < 5 || doc.length > 30) {
+    return { success: false, error: "Ingresa una Cédula o NIT válido." };
   }
   if (auth.dbUser.role !== "OWNER" && auth.dbUser.workStoreId !== input.storeId) {
     return { success: false, error: "No tienes permiso para registrar ventas en esta tienda." };
@@ -61,10 +72,12 @@ export async function createPosSale(input: {
 
   const quantities = new Map<string, number>();
   for (const item of input.items) {
-    if (!item?.variantId || !Number.isInteger(item.quantity) || item.quantity <= 0) {
+    if (!item?.variantId || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 100) {
       return { success: false, error: "Hay una variante o cantidad inválida en el ticket." };
     }
-    quantities.set(item.variantId, (quantities.get(item.variantId) ?? 0) + item.quantity);
+    const quantity = (quantities.get(item.variantId) ?? 0) + item.quantity;
+    if (quantity > 100) return { success: false, error: "La cantidad de una variante supera el límite permitido." };
+    quantities.set(item.variantId, quantity);
   }
 
   try {
@@ -103,7 +116,6 @@ export async function createPosSale(input: {
         totalAmount += item.unitPrice * item.quantity;
       }
 
-      const totalAmount = validatedItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
       if (input.paymentMethod === "EFECTIVO" && (!Number.isFinite(input.cashReceived) || Number(input.cashReceived) < totalAmount)) {
         throw new Error("El efectivo recibido es menor al total actualizado de la venta.");
       }
@@ -135,8 +147,16 @@ export async function createPosSale(input: {
         },
       });
 
-      await confirmOrderAsSale(tx, pedido.id, auth.dbUser.id);
-      return { pedidoId: pedido.id, trackingCode, totalAmount };
+      const confirmation = await confirmOrderAsSale(tx, pedido.id, auth.dbUser.id);
+      return {
+        pedidoId: pedido.id,
+        trackingCode,
+        totalAmount,
+        invoiceId: confirmation.invoiceId,
+        customerName: name,
+        customerPhone: phone,
+        customerDocument: doc,
+      };
     });
 
     revalidatePath("/dashboard/audit");
