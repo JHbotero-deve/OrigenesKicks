@@ -41,13 +41,18 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   }
 
   const store = factura.pedido.store;
-  const customerPhone = factura.pedido.envio?.phone || 'No especificado';
+  const customerPhone = factura.pedido.customerPhone || factura.pedido.envio?.phone || 'No especificado';
+  const customerDocument = factura.pedido.notes?.startsWith('Cédula / NIT:')
+    ? factura.pedido.notes.replace(/^Cédula \/ NIT:\s*/, '').trim()
+    : null;
 
   const paymentLabels: Record<string, string> = {
     WOMPI: 'Wompi (Pago en Línea)',
     TRANSFERENCIA: 'Transferencia (Nequi / Daviplata)',
     CONTRA_ENTREGA_MEDELLIN: 'Pago Contra-Entrega',
     EFECTIVO: 'Efectivo en Tienda',
+    NEQUI: 'Nequi / QR',
+    DATAFONO: 'Datáfono',
   };
 
   const paymentText = paymentLabels[factura.paymentMethod] || factura.paymentMethod;
@@ -109,6 +114,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
               <div style="font-size: 14px; font-weight: 800; color: #0f172a; margin-top: 2px;">${escapeHtml(factura.customerName)}</div>
               <div style="font-size: 12px; color: #475569;">${escapeHtml(factura.customerEmail || 'Sin correo registrado')}</div>
               <div style="font-size: 12px; color: #475569;">Teléfono: <strong>${escapeHtml(customerPhone)}</strong></div>
+              ${customerDocument ? `<div style="font-size: 12px; color: #475569;">Cédula / NIT: <strong>${escapeHtml(customerDocument)}</strong></div>` : ''}
             </div>
             <div style="text-align: right;">
               <div style="font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase;">FORMA DE PAGO</div>
