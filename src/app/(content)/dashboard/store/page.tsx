@@ -21,7 +21,7 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
       ? await prisma.store.findMany({ where: { active: true }, orderBy: { name: "asc" }, select: { id: true, name: true, phone: true, address: true, city: true, storefrontSettings: true } })
       : [];
     assignedStore = !isOwner && dbUser?.workStoreId
-      ? await prisma.store.findFirst({ where: { id: dbUser.workStoreId, active: true }, select: { id: true, name: true, phone: true, address: true, city: true } })
+      ? await prisma.store.findFirst({ where: { id: dbUser.workStoreId, active: true }, select: { id: true, name: true, phone: true, address: true, city: true, storefrontSettings: true } })
       : null;
   } catch (err) {
     console.error("[StorePage] Error cargando tiendas:", err);
