@@ -9,8 +9,8 @@ export async function getSessionUser() {
   try {
     const supabase = await createClient();
     const { data: { user }, error } = await supabase.auth.getUser();
-    const email = user?.email?.trim().toLowerCase();
-    if (error || !email) return { authUser: null, dbUser: null };
+    if (error || !user?.email) return { authUser: null, dbUser: null };
+    const email = user.email.trim().toLowerCase();
 
     let dbUser = await prisma.user.findUnique({ where: { email } });
     if (!dbUser) return { authUser: null, dbUser: null };
@@ -23,10 +23,7 @@ export async function getSessionUser() {
       });
     }
 
-    if (!STAFF_ROLES.includes(dbUser.role)) {
-      return { authUser: null, dbUser: null };
-    }
-
+    if (!STAFF_ROLES.includes(dbUser.role)) return { authUser: null, dbUser: null };
     return { authUser: { id: user.id, email }, dbUser };
   } catch (error) {
     console.error("[getSessionUser] Error leyendo sesión:", error);

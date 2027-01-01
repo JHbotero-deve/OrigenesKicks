@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { Suspense, useState, type FormEvent } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Lock } from "lucide-react";
 
 function ResetPasswordForm() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [loading, setLoading] = useState(false);
@@ -36,7 +37,7 @@ function ResetPasswordForm() {
         setError(result.error || "No se pudo actualizar la contraseña.");
         return;
       }
-      window.location.assign("/login?notice=password-updated");
+      router.replace("/login?notice=password-updated");
     } catch {
       setError("No se pudo conectar con el servidor.");
     } finally {
