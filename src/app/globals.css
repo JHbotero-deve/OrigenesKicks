@@ -51,6 +51,19 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 
 /* Custom Scrollbar */
+.storefront-theme {
+  background-color: var(--store-background);
+  color: var(--store-text);
+}
+
+.storefront-theme .storefront-surface {
+  background-color: var(--store-surface);
+}
+
+.storefront-theme .storefront-accent {
+  color: var(--store-primary);
+}
+
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
