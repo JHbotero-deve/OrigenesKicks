@@ -89,6 +89,7 @@ export default function CashierRegisterClient({
     trackingCode: string;
     totalAmount: number;
     invoiceId: string;
+    invoiceNumber: string;
     date: string;
     customerName: string;
     customerPhone: string;
@@ -242,6 +243,7 @@ export default function CashierRegisterClient({
         trackingCode: res.trackingCode,
         totalAmount: res.totalAmount,
         invoiceId: res.invoiceId,
+        invoiceNumber: res.invoiceNumber,
         customerName: res.customerName,
         customerPhone: res.customerPhone,
         customerDocument: res.customerDocument,
@@ -392,8 +394,8 @@ export default function CashierRegisterClient({
           {(() => {
             const domain = typeof window !== "undefined" ? window.location.origin : "";
             const invoiceUrl = `${domain}/api/invoice/${successReceipt.invoiceId}`;
-            const itemsText = cart.map((i) => `${i.quantity}x ${i.name} (Talla ${i.size})`).join(", ");
-            const waMessage = `¡Hola ${successReceipt.customerName}! 👋 Gracias por tu compra en Orígenes Kicks (${selectedStoreName}).\n\n🧾 *Comprobante POS:* ${successReceipt.trackingCode}\n🆔 *Cédula/NIT registrado:* ${successReceipt.customerDocument}\n💰 *Total Cobrado:* ${successReceipt.totalAmount.toLocaleString("es-CO")} COP\n🛍️ *Ítems:* ${itemsText}\n\nℹ️ Conserva este mensaje como constancia de tu compra. Para solicitar una copia de la factura, responde a este chat.\n\n*Garantías y Cambios:* Presenta tu número de cédula (${successReceipt.customerDocument}) o este mensaje en cualquiera de nuestras sedes. ¡Gracias por preferirnos!`;
+            const itemsText = cart.map((i) => `${i.quantity}x ${i.name} (Talla ${i.size}) - $${(i.unitPrice * i.quantity).toLocaleString("es-CO")}`).join("\\n");
+            const waMessage = `Hola ${successReceipt.customerName}, gracias por tu compra en ${selectedStoreName}.\\n\\n🧾 *Comprobante de venta:* ${successReceipt.trackingCode}\\n*Factura:* ${successReceipt.invoiceNumber}\\n*Fecha:* ${successReceipt.date}\\n*Cliente:* ${successReceipt.customerName}\\n*Cédula/NIT:* ${successReceipt.customerDocument}\\n\\n*Detalle:*\\n${itemsText}\\n\\n*Método de pago:* ${paymentMethod}\\n*Total pagado:* $${successReceipt.totalAmount.toLocaleString("es-CO")} COP\\n\\nConserva este mensaje como comprobante de tu compra. Para solicitar la factura imprimible, responde a este chat.\\n\\nGracias por elegirnos.`;
             const waLink = `https://wa.me/57${successReceipt.customerPhone}?text=${encodeURIComponent(waMessage)}`;
 
             return (
@@ -404,7 +406,7 @@ export default function CashierRegisterClient({
                   rel="noreferrer"
                   className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 py-4 text-xs font-black uppercase text-slate-950 hover:brightness-110 transition shadow-xl"
                 >
-                  <Smartphone size={18} /> Compartir Comprobante por WhatsApp (+57 {successReceipt.customerPhone})
+                  <Smartphone size={18} /> Enviar comprobante al cliente por WhatsApp (+57 {successReceipt.customerPhone})
                 </a>
 
                 <a
