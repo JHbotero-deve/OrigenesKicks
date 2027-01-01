@@ -24,6 +24,8 @@ export const InstallStaffAppButton: React.FC<{ compact?: boolean }> = ({ compact
     if (manifestLink) manifestLink.setAttribute("href", "/admin-manifest.json");
     const iconLink = document.querySelector("link[rel=\"apple-touch-icon\"]");
     if (iconLink) iconLink.setAttribute("href", "/admin-logo.svg");
+    const faviconLink = document.querySelector("link[rel=\"icon\"]");
+    if (faviconLink) faviconLink.setAttribute("href", "/admin-logo.svg");
 
     const handler = (e: Event) => {
       e.preventDefault();
