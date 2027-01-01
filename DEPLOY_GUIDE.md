@@ -68,22 +68,40 @@ Las cuentas internas nuevas se crean desde **Dashboard → Usuarios** o **Dashbo
 
 En el primer inicio de sesión, si la cuenta ya existe en `users` y la contraseña coincide con el hash heredado, el servidor crea o actualiza su identidad en Supabase Auth y elimina el hash antiguo de PostgreSQL. Esta migración no crea filas nuevas ni concede roles. El proceso requiere `SUPABASE_SECRET_KEY` o `SUPABASE_SERVICE_ROLE_KEY` en el servidor.
 
+Si ya existe una fila `CLIENT` con el correo que el propietario o administrador autorizado va a registrar como trabajador, la administración reutiliza esa fila y conserva su identificador y relaciones; no crea un duplicado.
+
 La autenticación también depende de PostgreSQL. Comprueba `https://origenes-kicks-six.vercel.app/api/health`: una respuesta `503` significa que la aplicación no puede acceder a la base de datos, aunque Supabase haya aceptado el inicio de sesión.
 
 ## 5. Configuración de Supabase Auth y correo
 
-En **Supabase → Authentication → URL Configuration**, configura la URL pública del sitio y agrega a **Redirect URLs** la ruta de callback de cada entorno permitido:
+En **Supabase → Authentication → URL Configuration**:
 
-- Producción: `https://origenes-kicks-six.vercel.app/auth/callback`
-- Desarrollo local: `http://localhost:3000/auth/callback`
+- Site URL: `https://origenes-kicks-six.vercel.app`.
+- Redirect URL de producción: `https://origenes-kicks-six.vercel.app/auth/callback`.
+- Redirect URL de recuperación: `https://origenes-kicks-six.vercel.app/auth/callback?next=/reset-password`.
+- Redirect URL local: `http://localhost:3000/auth/callback`.
+- Redirect URL local de recuperación: `http://localhost:3000/auth/callback?next=/reset-password`.
 
-Configura un proveedor SMTP propio en **Supabase → Authentication → SMTP Settings** y revisa la plantilla **Reset Password**. El enlace debe completar el flujo PKCE y volver a `/auth/callback?next=/reset-password`. La URL de callback debe estar permitida en Redirect URLs.
+Configura un proveedor SMTP propio en **Supabase → Authentication → SMTP Settings**.
+
+En **Authentication → Email Templates → Reset Password**, configura el asunto y usa un enlace que envíe el token hash al callback de la aplicación. Plantilla HTML recomendada:
+
+```html
+<h2>Restablecer contraseña de Orígenes Kicks</h2>
+<p>Recibimos una solicitud para cambiar la contraseña de tu cuenta interna.</p>
+<p><a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=recovery&next=/reset-password">Restablecer contraseña</a></p>
+<p>Si no solicitaste este cambio, puedes ignorar este correo.</p>
+```
+
+El callback procesa `token_hash` con `verifyOtp` y crea la sesión SSR antes de mostrar el formulario de nueva contraseña. No uses una URL externa como destino. Mantén `Site URL` y las Redirect URLs limitadas a los dominios reales de la aplicación.
 
 El SMTP integrado tiene límites bajos y puede devolver `429`; el código no puede evitar ese límite del proveedor. Para producción utiliza SMTP propio y evita solicitar repetidamente enlaces mientras el límite esté activo.
 
 ## 6. Recuperación de contraseña
 
-El usuario selecciona **¿Olvidaste tu contraseña?**, escribe el correo registrado y recibe un enlace temporal de Supabase Auth. La aplicación no revela si un correo existe. El enlace vuelve por el callback PKCE, permite establecer una contraseña de mínimo ocho caracteres y cierra las sesiones anteriores mediante Supabase Auth.
+El usuario selecciona **¿Olvidaste tu contraseña?**, escribe el correo registrado y recibe un enlace temporal de Supabase Auth. La aplicación no revela si un correo existe. El enlace verifica el token hash, permite establecer una contraseña de mínimo ocho caracteres y revoca los refresh tokens de las sesiones anteriores mediante el cierre global de Supabase Auth.
+
+Los JWT de acceso ya emitidos pueden seguir siendo válidos hasta que venza su expiración configurada en Supabase; la revocación global impide renovar esas sesiones.
 
 Si el correo no pertenece a una cuenta interna activa o el enlace venció, no se concede acceso. Si la persona ya no tiene acceso a su correo registrado, un administrador debe corregir la cuenta y su identidad en Supabase Auth.
 
@@ -114,7 +132,7 @@ No ejecutes despliegues de producción hasta que el pipeline de CI esté verde y
 - Rechazo de acceso tras revocar el rol.
 - Solicitud y uso de recuperación por correo.
 - Rechazo de enlaces vencidos o reutilizados.
-- Cierre de sesiones tras cambiar contraseña.
+- Revocación global de refresh tokens tras cambiar contraseña.
 - Comprobación de roles y permisos en API y páginas del servidor.
 - Verificación de que los clientes siguen comprando como invitados.
 - Comprobación de cierres de caja y fechas en zona horaria `America/Bogota`.
