@@ -10,25 +10,32 @@ function redirectWithoutCache(destination: URL) {
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
+  const tokenHash = url.searchParams.get("token_hash");
+  const type = url.searchParams.get("type");
   const requestedNext = url.searchParams.get("next");
-  const isPasswordRecovery = requestedNext === "/reset-password";
-  const next = isPasswordRecovery ? "/reset-password" : "/auth/redirect";
-
+  const isPasswordRecovery = requestedNext === "/reset-password" || type === "recovery";
+  const recoveryPage = new URL("/reset-password", url.origin);
   const recoveryError = new URL("/reset-password?error=link", url.origin);
+
+  const supabase = await createClient();
+
+  if (tokenHash && type === "recovery") {
+    const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "recovery" });
+    return redirectWithoutCache(error ? recoveryError : recoveryPage);
+  }
+
   if (!code) {
     return redirectWithoutCache(
       isPasswordRecovery ? recoveryError : new URL("/login?error=confirmation", url.origin),
     );
   }
 
-  const supabase = await createClient();
   const { error } = await supabase.auth.exchangeCodeForSession(code);
-
   if (error) {
     return redirectWithoutCache(
       isPasswordRecovery ? recoveryError : new URL("/login?error=confirmation", url.origin),
     );
   }
 
-  return redirectWithoutCache(new URL(next, url.origin));
+  return redirectWithoutCache(new URL(isPasswordRecovery ? "/reset-password" : "/auth/redirect", url.origin));
 }
