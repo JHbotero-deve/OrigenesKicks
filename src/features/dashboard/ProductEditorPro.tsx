@@ -23,7 +23,7 @@ import { compressImageToWebP, type CompressionResult } from "@/lib/image-compres
 import { Button } from "@/components/ui/Button";
 import { ProductCard } from "@/features/products/ProductCard";
 import type { Product } from "@/types/product";
-import { isProductImageFile, isProductVideoFile } from "@/lib/product-media";
+import { isProductGlbUrl, isProductImageFile, isProductVideoFile, isProductVideoUrl } from "@/lib/product-media";
 
 const SHOE_SIZES = ["35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45"];
 const SHIRT_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "Única"];
@@ -142,6 +142,72 @@ const QUICK_DESCRIPTIONS = [
   { label: "Clásico Street", text: "Diseño atemporal en materiales de alta resistencia y confort anatómico." },
 ];
 
+type ProductBackgroundPreset = { id: string; label: string; group: "professional" | "kids"; src: string };
+
+const PRODUCT_BACKGROUND_PRESETS: ProductBackgroundPreset[] = [
+  { id: "black-matte", label: "Negro mate", group: "professional", src: "/product-backgrounds/black-matte.svg" },
+  { id: "charcoal", label: "Gris carbón", group: "professional", src: "/product-backgrounds/charcoal.svg" },
+  { id: "studio", label: "Gris estudio", group: "professional", src: "/product-backgrounds/studio.svg" },
+  { id: "white", label: "Blanco catálogo", group: "professional", src: "/product-backgrounds/white.svg" },
+  { id: "ivory", label: "Marfil", group: "professional", src: "/product-backgrounds/ivory.svg" },
+  { id: "bone", label: "Hueso", group: "professional", src: "/product-backgrounds/bone.svg" },
+  { id: "blush", label: "Rosado suave", group: "professional", src: "/product-backgrounds/blush.svg" },
+  { id: "dusty-rose", label: "Rosa elegante", group: "professional", src: "/product-backgrounds/dusty-rose.svg" },
+  { id: "beige", label: "Beige cálido", group: "professional", src: "/product-backgrounds/beige.svg" },
+  { id: "taupe", label: "Topo", group: "professional", src: "/product-backgrounds/taupe.svg" },
+  { id: "kids-blue", label: "Azul pastel", group: "kids", src: "/product-backgrounds/kids-blue.svg" },
+  { id: "kids-pink", label: "Rosa pastel", group: "kids", src: "/product-backgrounds/kids-pink.svg" },
+  { id: "mint", label: "Verde menta", group: "kids", src: "/product-backgrounds/mint.svg" },
+  { id: "lavender", label: "Lavanda", group: "kids", src: "/product-backgrounds/lavender.svg" },
+  { id: "butter-yellow", label: "Amarillo mantequilla", group: "kids", src: "/product-backgrounds/butter-yellow.svg" },
+  { id: "peach", label: "Durazno suave", group: "kids", src: "/product-backgrounds/peach.svg" },
+  { id: "sky-blue", label: "Celeste", group: "kids", src: "/product-backgrounds/sky-blue.svg" },
+  { id: "kids-cream", label: "Crema", group: "kids", src: "/product-backgrounds/kids-cream.svg" },
+  { id: "aqua", label: "Aqua suave", group: "kids", src: "/product-backgrounds/aqua.svg" },
+  { id: "lilac", label: "Lila", group: "kids", src: "/product-backgrounds/lilac.svg" },
+];
+
+function loadProductCanvasImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    if (!src.startsWith("blob:") && !src.startsWith("data:")) image.crossOrigin = "anonymous";
+    image.decoding = "async";
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error("No se pudo cargar la imagen para componer el fondo."));
+    image.src = src;
+  });
+}
+
+async function composeProductBackground(
+  cutoutUrl: string,
+  preset: ProductBackgroundPreset,
+  customBackgroundUrl?: string,
+): Promise<File> {
+  const cutout = await loadProductCanvasImage(cutoutUrl);
+  const width = cutout.naturalWidth || 1200;
+  const height = cutout.naturalHeight || 1200;
+  const canvas = document.createElement("canvas");
+  const scale = Math.min(1, 1800 / Math.max(width, height));
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("No se pudo preparar el fondo del producto.");
+
+  const background = await loadProductCanvasImage(customBackgroundUrl || preset.src);
+  const backgroundScale = Math.max(canvas.width / background.naturalWidth, canvas.height / background.naturalHeight);
+  const drawWidth = background.naturalWidth * backgroundScale;
+  const drawHeight = background.naturalHeight * backgroundScale;
+  context.drawImage(background, (canvas.width - drawWidth) / 2, (canvas.height - drawHeight) / 2, drawWidth, drawHeight);
+
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = "high";
+  context.drawImage(cutout, 0, 0, canvas.width, canvas.height);
+
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.94));
+  if (!blob) throw new Error("No se pudo generar la imagen con el nuevo fondo.");
+  return new File([blob], "producto-con-fondo.webp", { type: "image/webp" });
+}
+
 const QUICK_PRESETS = [
   {
     label: "Urbano Air Pro",
@@ -221,6 +287,10 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
   const [backgroundImageUrl, setBackgroundImageUrl] = useState("");
   const [processingVideo, setProcessingVideo] = useState(false);
   const [processingMessage, setProcessingMessage] = useState("");
+  const [processingCatalog, setProcessingCatalog] = useState(false);
+  const [catalogImageUrl, setCatalogImageUrl] = useState("");
+  const [catalogApproved, setCatalogApproved] = useState(false);
+  const [catalogRequired, setCatalogRequired] = useState(false);
   const [productName, setProductName] = useState("");
   const [category, setCategory] = useState<string>("Calzado");
   const [description, setDescription] = useState("");
@@ -228,6 +298,11 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
   const [discountPrice, setDiscountPrice] = useState("");
   const [sku, setSku] = useState("");
   const [imageUrl, setImageUrl] = useState("");
+  const [galleryUrls, setGalleryUrls] = useState<string[]>([]);
+  const [processingImage, setProcessingImage] = useState(false);
+  const [cutoutImageUrl, setCutoutImageUrl] = useState("");
+  const [selectedProductBackground, setSelectedProductBackground] = useState("studio");
+  const [customProductBackgroundUrl, setCustomProductBackgroundUrl] = useState("");
   const [model3dUrl, setModel3dUrl] = useState("");
   const [storeId, setStoreId] = useState(stores[0]?.id ?? "");
   const [mainColor, setMainColor] = useState("Negro");
@@ -305,6 +380,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
   }, [localObjectUrl]);
 
   useEffect(() => () => { if (videoPreviewUrl) URL.revokeObjectURL(videoPreviewUrl); }, [videoPreviewUrl]);
+  useEffect(() => () => { if (customProductBackgroundUrl) URL.revokeObjectURL(customProductBackgroundUrl); }, [customProductBackgroundUrl]);
 
   useEffect(() => {
     if (cameraOpen && videoRef.current && streamRef.current) {
@@ -431,6 +507,13 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
     setDiscountPrice("");
     setSku("");
     setImageUrl("");
+    setGalleryUrls([]);
+    setCutoutImageUrl("");
+    setSelectedProductBackground("studio");
+    setCustomProductBackgroundUrl("");
+    setCatalogImageUrl("");
+    setCatalogApproved(false);
+    setCatalogRequired(false);
     setModel3dUrl("");
     setSourceVideoUrl("");
     setProcessedVideoUrl("");
@@ -443,6 +526,34 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
     setLocalObjectUrl("");
     setMediaStatus(null);
     setVariants(DEFAULT_SHOE_RUN.map((size) => ({ size, color: "Negro", stock: "3" })));
+  };
+
+  const generateCatalogImage = async (sourceImageUrl: string) => {
+    setProcessingCatalog(true);
+    setCatalogImageUrl("");
+    setCatalogApproved(false);
+    setMessage(null);
+    setMediaStatus("La fotografía original está guardada. Generando imagen comercial de catálogo...");
+    try {
+      const response = await fetch("/api/studio/bria/catalog", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ imageUrl: sourceImageUrl, backgroundColor: "#FFFFFF" }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.success || typeof result.imageUrl !== "string") {
+        throw new Error(result?.error || "No se pudo generar la imagen comercial.");
+      }
+      setCatalogImageUrl(result.imageUrl);
+      setMediaStatus("Imagen comercial generada. Revísala y apruébala antes de publicar.");
+      return true;
+    } catch (error) {
+      setMessage({ text: error instanceof Error ? error.message : "No se pudo generar la imagen de catálogo.", ok: false });
+      setMediaStatus("La fotografía original se conservó. Puedes volver a intentar la generación.");
+      return false;
+    } finally {
+      setProcessingCatalog(false);
+    }
   };
 
   const processMediaFile = async (file: File) => {
@@ -482,6 +593,9 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
           throw new Error(videoRes.error || "El servidor no identificó el archivo como video.");
         }
 
+        setCatalogRequired(false);
+        setCatalogApproved(false);
+        setCatalogImageUrl("");
         setModel3dUrl(videoRes.url);
         setSourceVideoUrl(videoRes.url);
         setProcessedVideoUrl("");
@@ -489,6 +603,8 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
           ? "Video cargado como MP4/WebM y portada guardada por separado."
           : "Video cargado correctamente. No se pudo crear la portada; puedes elegir una foto aparte.");
       } else {
+        setCutoutImageUrl("");
+        setCustomProductBackgroundUrl("");
         if (model3dUrl === sourceVideoUrl || model3dUrl === processedVideoUrl) setModel3dUrl("");
         setSourceVideoUrl("");
         setProcessedVideoUrl("");
@@ -515,13 +631,33 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
         }
 
         setImageUrl(uploadRes.url);
-        if (result.usedFallback || file.size < 20_480) {
+        setCatalogRequired(false);
+        setCatalogApproved(false);
+        setCatalogImageUrl("");
+
+        try {
+          const bgResponse = await fetch("/api/studio/bria/image", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ imageUrl: uploadRes.url }),
+          });
+          const bgResult = await bgResponse.json().catch(() => null);
+          if (bgResponse.ok && bgResult?.imageUrl) {
+            setImageUrl(bgResult.imageUrl);
+            setCutoutImageUrl(bgResult.imageUrl);
+            setMediaStatus(`Foto lista, optimizada y fondo eliminado automáticamente (${result.originalSizeKb} KB).`);
+          } else {
+            setMediaStatus(
+              result.usedFallback || file.size < 20_480
+                ? `Foto cargada con baja resolución (${result.originalSizeKb} KB); puede verse pixelada en la tienda.`
+                : `Foto lista y optimizada (${result.originalSizeKb} KB → ${result.compressedSizeKb} KB).`,
+            );
+          }
+        } catch {
           setMediaStatus(
-            `Foto cargada con baja resolución (${result.originalSizeKb} KB); puede verse pixelada en la tienda.`,
-          );
-        } else {
-          setMediaStatus(
-            `Foto lista y optimizada (${result.originalSizeKb} KB → ${result.compressedSizeKb} KB).`,
+            result.usedFallback || file.size < 20_480
+              ? `Foto cargada con baja resolución (${result.originalSizeKb} KB); puede verse pixelada en la tienda.`
+              : `Foto lista y optimizada (${result.originalSizeKb} KB → ${result.compressedSizeKb} KB).`,
           );
         }
       }
@@ -644,6 +780,111 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
     input.value = "";
   };
 
+  const handleGalleryChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const files = Array.from(input.files ?? []);
+    if (!files.length) return;
+    const remaining = 5 - galleryUrls.length;
+    if (remaining <= 0) {
+      setMessage({ text: "Puedes agregar hasta cinco fotografías adicionales.", ok: false });
+      input.value = "";
+      return;
+    }
+    setUploadingMedia(true);
+    setMessage(null);
+    const uploaded: string[] = [];
+    try {
+      for (const file of files.slice(0, remaining)) {
+        if (!isProductImageFile(file)) throw new Error("Todas las vistas adicionales deben ser imágenes JPG, PNG o WebP.");
+        const compressed = await compressImageToWebP(file, 1400, 0.86);
+        const uploadFile = compressed.compressedFile || file;
+        const formData = new FormData();
+        formData.append("file", uploadFile, uploadFile.name || "vista-producto.webp");
+        const result = await uploadProductImage(formData);
+        if (!result.success || !result.url || result.isVideo) throw new Error(result.error || "No se pudo subir una de las fotografías.");
+        uploaded.push(result.url);
+      }
+      setGalleryUrls((current) => [...current, ...uploaded].slice(0, 5));
+      setMediaStatus(`${uploaded.length} fotografía(s) adicional(es) cargada(s).`);
+    } catch (error) {
+      if (uploaded.length) setGalleryUrls((current) => [...current, ...uploaded].slice(0, 5));
+      setMessage({ text: error instanceof Error ? error.message : "No se pudieron subir las vistas adicionales.", ok: false });
+    } finally {
+      setUploadingMedia(false);
+      input.value = "";
+    }
+  };
+
+  const removeGalleryImage = (url: string) => setGalleryUrls((current) => current.filter((item) => item !== url));
+
+  const handleCustomProductBackground = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    if (!isProductImageFile(file) || file.size > 12 * 1024 * 1024) {
+      setMessage({ text: "Selecciona una imagen JPG, PNG o WebP de máximo 12 MB.", ok: false });
+      input.value = "";
+      return;
+    }
+    setCustomProductBackgroundUrl(URL.createObjectURL(file));
+    setMediaStatus("Fondo personalizado listo para previsualizar.");
+    input.value = "";
+  };
+
+  const applyProductBackground = async () => {
+    if (!cutoutImageUrl) return;
+    const preset = PRODUCT_BACKGROUND_PRESETS.find((item) => item.id === selectedProductBackground) ?? PRODUCT_BACKGROUND_PRESETS[1];
+    setUploadingMedia(true);
+    setMessage(null);
+    try {
+      const composedFile = await composeProductBackground(cutoutImageUrl, preset, customProductBackgroundUrl || undefined);
+      const formData = new FormData();
+      formData.append("file", composedFile, composedFile.name);
+      const result = await uploadProductImage(formData);
+      if (!result.success || !result.url || result.isVideo) throw new Error(result.error || "No se pudo guardar la imagen con el fondo.");
+      setGalleryUrls((current) => Array.from(new Set([imageUrl, cutoutImageUrl, ...current].filter(Boolean))).slice(0, 5));
+      setImageUrl(result.url);
+      setCatalogImageUrl("");
+      setCatalogApproved(false);
+      setCatalogRequired(false);
+      setMediaStatus(customProductBackgroundUrl ? "Fondo personalizado aplicado. La imagen quedó lista para publicar." : `Fondo "${preset.label}" aplicado y guardado.`);
+    } catch (error) {
+      setMessage({ text: error instanceof Error ? error.message : "No se pudo aplicar el fondo.", ok: false });
+    } finally {
+      setUploadingMedia(false);
+    }
+  };
+
+  const processImageWithBria = async () => {
+    if (!imageUrl) return;
+    const accepted = window.confirm("Eliminar el fondo con IA usa el servicio Bria y puede consumir créditos o generar un cobro en tu cuenta. ¿Deseas continuar?");
+    if (!accepted) return;
+    setProcessingImage(true);
+    setMessage(null);
+    try {
+      const response = await fetch("/api/studio/bria/image", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ imageUrl }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.imageUrl) throw new Error(result?.error || "No se pudo eliminar el fondo.");
+      setGalleryUrls((current) => Array.from(new Set([imageUrl, ...current])).slice(0, 5));
+      setCutoutImageUrl(result.imageUrl);
+      setSelectedProductBackground("studio");
+      setCustomProductBackgroundUrl("");
+      setImageUrl(result.imageUrl);
+      setCatalogImageUrl("");
+      setCatalogApproved(false);
+      setCatalogRequired(false);
+      setMediaStatus("Fondo eliminado con IA. Ahora puedes elegir un fondo predeterminado o subir uno propio.");
+    } catch (error) {
+      setMessage({ text: error instanceof Error ? error.message : "No se pudo procesar la fotografía con IA.", ok: false });
+    } finally {
+      setProcessingImage(false);
+    }
+  };
+
   const handleModelChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const input = event.currentTarget;
     const file = input.files?.[0];
@@ -672,7 +913,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (uploadingMedia) return;
+    if (uploadingMedia || processingImage) return;
 
     const validVariants = variants.filter((v) => v.size.trim() && v.color.trim() && Number(v.stock) >= 0);
     if (validVariants.length === 0) {
@@ -691,6 +932,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
         basePrice: Number(basePrice),
         discountPrice: discountPrice ? Number(discountPrice) : null,
         imageUrl: imageUrl.trim() || "",
+        galleryUrls,
         model3dUrl: model3dUrl.trim() || "",
         storeId,
         sku: sku.trim() || undefined,
@@ -715,7 +957,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
     }
   };
 
-  const previewImageUrl = imageUrl.trim() || localObjectUrl || "/placeholder-shoe.svg";
+  const previewImageUrl = (catalogImageUrl || imageUrl).trim() || localObjectUrl || "/placeholder-shoe.svg";
   const parsedBasePrice = Number(basePrice) > 0 ? Number(basePrice) : 249900;
   const parsedDiscount =
     discountPrice && Number(discountPrice) > 0 && Number(discountPrice) < parsedBasePrice
@@ -736,6 +978,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
       category,
       active: true,
       imageUrl: previewImageUrl,
+      galleryUrls,
       model3dUrl: model3dUrl.trim() || null,
       variants: variants
         .filter((v) => v.size.trim() && v.color.trim())
@@ -748,7 +991,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
           stock: Math.max(0, Number(v.stock) || 0),
         })),
     }),
-    [productName, category, description, parsedBasePrice, parsedDiscount, previewImageUrl, model3dUrl, variants, storeId],
+    [productName, category, description, parsedBasePrice, parsedDiscount, previewImageUrl, galleryUrls, model3dUrl, variants, storeId],
   );
 
   return (
@@ -761,7 +1004,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
             onClick={() => setEditorTab("single")}
             className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black uppercase transition-all active:scale-95 cursor-pointer touch-manipulation ${
               editorTab === "single"
-                ? "bg-[#b6f23a] text-slate-950 shadow-[0_0_16px_rgba(182,242,58,0.25)]"
+                ? "bg-[#cca758] text-slate-950 shadow-[0_0_16px_rgba(182,242,58,0.25)]"
                 : "border border-slate-800 bg-[#090e1a] text-slate-400 hover:text-white"
             }`}
           >
@@ -834,7 +1077,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
                       <p className="font-black text-white">{item.name}</p>
                       <p className="text-[10px] text-slate-400">Color: {item.color} · Tallas: {item.sizes.map((s) => `${s.size} (${s.stock})`).join(", ")}</p>
                     </div>
-                    <span className="font-black text-[#b6f23a]">${item.basePrice.toLocaleString("es-CO")}</span>
+                    <span className="font-black text-[#cca758]">${item.basePrice.toLocaleString("es-CO")}</span>
                   </div>
                 ))}
               </div>
@@ -868,7 +1111,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
       <div className="grid grid-cols-1 gap-6 rounded-[1.75rem] border border-slate-800 bg-[#0e1525] p-4 shadow-2xl sm:rounded-[2rem] sm:p-7 xl:grid-cols-[1.15fr_0.85fr] xl:gap-10">
         <div className="space-y-5">
           <div>
-            <span className="inline-block rounded-full border border-[#b6f23a]/30 bg-[#b6f23a]/15 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#b6f23a]">
+            <span className="inline-block rounded-full border border-[#cca758]/30 bg-[#cca758]/15 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#cca758]">
               Publicación Rápida · Sin URLs
             </span>
             <h2 className="mt-2 font-['Space_Grotesk'] text-2xl font-black uppercase tracking-tight text-white">
@@ -903,12 +1146,12 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
 
           {/* PASO 1: FOTO O VIDEO DIRECTO DESDE CÁMARA O GALERÍA */}
           <div className="space-y-2">
-            <span className="field-label mb-0 flex items-center gap-2 text-[#b6f23a]">
+            <span className="field-label mb-0 flex items-center gap-2 text-[#cca758]">
               1. Foto o video corto del zapato (Cámara o Galería)
             </span>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="space-y-2 rounded-2xl border border-[#b6f23a]/40 bg-[#090e1a] p-3 text-center">
-                <Camera className="mx-auto text-[#b6f23a]" size={28} />
+              <div className="space-y-2 rounded-2xl border border-[#cca758]/40 bg-[#090e1a] p-3 text-center">
+                <Camera className="mx-auto text-[#cca758]" size={28} />
                 <span className="block text-sm font-black uppercase text-white">Foto del par</span>
                 <Button type="button" onClick={() => openCamera("photo")} disabled={uploadingMedia} className="w-full">Abrir cámara</Button>
                 <label className="block cursor-pointer text-xs font-bold text-slate-300 underline">Elegir foto<input type="file" accept="image/*" onChange={handleMediaChange} disabled={uploadingMedia} className="sr-only" /></label>
@@ -920,8 +1163,76 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
                 <label className="block cursor-pointer text-xs font-bold text-slate-300 underline">Elegir video<input type="file" accept="video/*" onChange={handleMediaChange} disabled={uploadingMedia} className="sr-only" /></label>
               </div>
             </div>
+            <div className="rounded-xl border border-cyan-400/25 bg-[#090e1a] p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-black uppercase text-cyan-200">Más fotografías del zapato</p>
+                  <p className="mt-1 text-[11px] text-slate-400">Agrega hasta cinco vistas: lateral, suela, parte trasera y detalles.</p>
+                </div>
+                <label className="cursor-pointer rounded-lg border border-cyan-400/40 px-3 py-2 text-xs font-bold text-cyan-200 hover:bg-cyan-400/10">
+                  Agregar vistas
+                  <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={handleGalleryChange} disabled={uploadingMedia} className="sr-only" />
+                </label>
+              </div>
+              {galleryUrls.length > 0 && (
+                <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
+                  {galleryUrls.map((url, index) => (
+                    <div key={url} className="relative">
+                      <NextImage src={url} alt={`Vista adicional ${index + 1}`} width={120} height={120} unoptimized className="aspect-square w-full rounded-lg bg-slate-900 object-contain" />
+                      <button type="button" onClick={() => removeGalleryImage(url)} aria-label={`Eliminar vista ${index + 1}`} className="absolute right-1 top-1 rounded-full bg-black/80 p-1 text-rose-300">
+                        <Trash2 size={12} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+            {imageUrl && (
+              <div className="rounded-xl border border-violet-400/25 bg-violet-400/5 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-black uppercase text-violet-200">Eliminar fondo con IA</p>
+                    <p className="mt-1 text-[11px] text-slate-300">Procesa la foto principal con Bria RMBG 3.0. Puede consumir créditos de tu cuenta.</p>
+                  </div>
+                  <Button type="button" onClick={processImageWithBria} disabled={processingImage || uploadingMedia} className="shrink-0">
+                    {processingImage ? <><Loader2 className="mr-2 animate-spin" size={15} /> Procesando</> : "Quitar fondo"}
+                  </Button>
+                </div>
+              </div>
+            )}
+            {cutoutImageUrl && (
+              <section className="space-y-3 rounded-2xl border border-emerald-400/30 bg-emerald-400/5 p-3">
+                <div>
+                  <p className="text-xs font-black uppercase text-emerald-200">Fondos para tus productos</p>
+                  <p className="mt-1 text-[11px] text-slate-300">Elige un escenario listo o carga una imagen propia. La foto original se conserva en la galería.</p>
+                </div>
+                {(["professional", "kids"] as const).map((group) => (
+                  <div key={group} className="space-y-2">
+                    <p className="text-[10px] font-black uppercase tracking-wider text-slate-300">{group === "professional" ? "Fondos profesionales" : "Fondos infantiles"}</p>
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                      {PRODUCT_BACKGROUND_PRESETS.filter((preset) => preset.group === group).map((preset) => (
+                        <button key={preset.id} type="button" onClick={() => { setSelectedProductBackground(preset.id); setCustomProductBackgroundUrl(""); }} aria-pressed={selectedProductBackground === preset.id && !customProductBackgroundUrl} className={`rounded-xl border p-2 text-left transition ${selectedProductBackground === preset.id && !customProductBackgroundUrl ? "border-[#cca758] ring-2 ring-[#cca758]/25" : "border-slate-700"}`}>
+                          <span className="mb-2 block h-14 rounded-lg bg-cover bg-center" style={{ backgroundImage: `url("${preset.src}")` }} />
+                          <span className="block text-[10px] font-bold text-slate-100">{preset.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+                <label className="flex cursor-pointer items-center justify-center rounded-xl border border-dashed border-cyan-400/50 bg-cyan-400/5 px-3 py-3 text-xs font-bold text-cyan-200 hover:bg-cyan-400/10">
+                  {customProductBackgroundUrl ? "Cambiar mi fondo personalizado" : "Subir mi propio fondo"}
+                  <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleCustomProductBackground} disabled={uploadingMedia || processingImage} className="sr-only" />
+                </label>
+                <div className="overflow-hidden rounded-xl border border-slate-700 bg-cover bg-center" style={{ backgroundImage: `url("${customProductBackgroundUrl || (PRODUCT_BACKGROUND_PRESETS.find((item) => item.id === selectedProductBackground) ?? PRODUCT_BACKGROUND_PRESETS[1]).src}")` }}>
+                  <NextImage src={cutoutImageUrl} alt="Vista previa del zapato sin fondo" width={640} height={480} unoptimized className="mx-auto h-48 w-full object-contain p-3" />
+                </div>
+                <Button type="button" onClick={applyProductBackground} disabled={uploadingMedia || processingImage} className="w-full">
+                  {uploadingMedia ? "Aplicando fondo..." : "Aplicar fondo y guardar fotografía"}
+                </Button>
+              </section>
+            )}
             {uploadingMedia && (
-              <div className="flex items-center justify-center gap-2 rounded-xl bg-[#090e1a] p-3 text-xs font-bold text-[#b6f23a]">
+              <div className="flex items-center justify-center gap-2 rounded-xl bg-[#090e1a] p-3 text-xs font-bold text-[#cca758]">
                 <Loader2 className="animate-spin" size={18} />
                 Subiendo y optimizando archivo...
               </div>
@@ -964,6 +1275,9 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
                 <p className="text-[10px] text-slate-400">Límite del proveedor: 60 segundos por video. El procesamiento requiere BRIA_API_TOKEN en el servidor.</p>
               </div>
             )}
+            {processingCatalog && <div className="flex items-center gap-2 rounded-xl border border-violet-400/30 bg-violet-400/10 p-3 text-xs font-bold text-violet-200"><Loader2 className="animate-spin" size={16} /> Generando fotografía comercial con IA. No cierres esta pantalla.</div>}
+            {catalogRequired && imageUrl && !catalogImageUrl && !processingCatalog && <Button type="button" onClick={() => generateCatalogImage(imageUrl)} className="w-full">Reintentar generación de imagen comercial</Button>}
+            {catalogImageUrl && <div className="space-y-2 rounded-xl border border-lime-400/30 bg-lime-400/5 p-3"><p className="text-xs font-black uppercase text-lime-200">Resultado de catálogo · 2000 × 2000</p><div className="grid grid-cols-2 gap-2"><div className="space-y-1"><p className="text-[10px] font-bold uppercase text-slate-400">Original</p><NextImage src={imageUrl} alt="Fotografía original del producto" width={500} height={500} unoptimized className="h-40 w-full rounded-lg bg-white object-contain" /></div><div className="space-y-1"><p className="text-[10px] font-bold uppercase text-lime-200">Catálogo IA</p><NextImage src={catalogImageUrl} alt="Fotografía comercial generada para el producto" width={500} height={500} unoptimized className="h-40 w-full rounded-lg bg-white object-contain" /></div></div><p className="text-[11px] text-slate-300">Compara el resultado con la foto original. La tarjeta de la derecha utiliza esta imagen.</p><Button type="button" disabled={catalogApproved || processingCatalog} onClick={() => { setCatalogApproved(true); setMediaStatus("Imagen de catálogo aprobada. Ya puedes publicar la tarjeta."); }} className="w-full">{catalogApproved ? "Imagen de catálogo aprobada" : "Aprobar imagen y usar en la tarjeta"}</Button></div>}
             {mediaStatus && (
               <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-2.5 text-xs text-emerald-300">
                 <CheckCircle2 size={16} className="shrink-0 text-emerald-400" />
@@ -986,7 +1300,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
             <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
               Sube un modelo GLB para que el cliente pueda girar el artículo en 3D. Si no tienes el archivo, publica con foto o video 360°.
             </p>
-            {model3dUrl && <p className="mt-2 text-xs font-bold text-emerald-300">Modelo 3D listo para la previsualización.</p>}
+            {model3dUrl && <p className="mt-2 text-xs font-bold text-emerald-300">{isProductGlbUrl(model3dUrl) ? "Modelo 3D real listo para la previsualización." : isProductVideoUrl(model3dUrl) ? "Video 360° listo para la previsualización." : "Archivo de producto listo para la previsualización."}</p>}
           </div>
 
           {/* PASO 2: NOMBRE, PRECIO Y COLOR EN 10 SEGUNDOS */}
@@ -1068,7 +1382,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
                       },
                     ])
                   }
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#b6f23a]/40 bg-[#b6f23a]/15 px-2.5 py-1 text-[10px] font-black uppercase text-[#b6f23a] transition hover:bg-[#b6f23a]/25"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#cca758]/40 bg-[#cca758]/15 px-2.5 py-1 text-[10px] font-black uppercase text-[#cca758] transition hover:bg-[#cca758]/25"
                 >
                   <Plus size={12} /> Otra talla
                 </button>
@@ -1103,7 +1417,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
                     value={variant.stock}
                     onChange={(e) => updateVariant(index, "stock", e.target.value)}
                     aria-label="Unidades"
-                    className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs font-bold text-[#b6f23a]"
+                    className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs font-bold text-[#cca758]"
                   />
                   <button
                     type="button"
@@ -1217,7 +1531,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
         {/* VISTA PREVIA EXACTA DE LA TARJETA EN VITRINA */}
         <div className="flex flex-col justify-between rounded-[1.5rem] border border-slate-800 bg-[#080d18] p-4 sm:p-6">
           <div className="mb-4 flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-widest text-[#b6f23a]">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-widest text-[#cca758]">
               <Sparkles size={14} /> Así se verá en la tienda
             </span>
             <span className="rounded-full bg-slate-800 px-2.5 py-1 text-[10px] font-bold text-slate-300">
@@ -1261,8 +1575,8 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
 
       <Button
         type="submit"
-        disabled={loading || uploadingMedia || !storeId || stores.length === 0}
-        className="w-full rounded-2xl bg-gradient-to-r from-[#b6f23a] to-emerald-400 py-4 text-sm font-black uppercase tracking-wider text-slate-950 shadow-[0_8px_28px_rgba(16,185,129,0.25)] transition hover:brightness-105 disabled:opacity-40"
+        disabled={loading || uploadingMedia || processingImage || !storeId || stores.length === 0}
+        className="w-full rounded-2xl bg-gradient-to-r from-[#cca758] to-emerald-400 py-4 text-sm font-black uppercase tracking-wider text-slate-950 shadow-[0_8px_28px_rgba(16,185,129,0.25)] transition hover:brightness-105 disabled:opacity-40"
       >
         {loading ? "Publicando en la tienda..." : "⚡ Publicar modelo ahora"}
       </Button>

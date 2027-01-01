@@ -51,7 +51,7 @@ export default async function InventoryLogsPage() {
                 <td className="p-4"><p className="text-xs font-black uppercase text-white">{log.performedBy?.name || "Usuario sin nombre"}</p><p className="text-[10px] text-slate-400">{log.performedBy?.email || "—"} ({log.performedBy?.role || "—"})</p></td>
                 <td className="p-4 text-[10px] font-black uppercase text-cyan-300">{log.changeType}</td>
                 <td className="p-4"><p className="text-xs font-bold text-white">{log.variant.product.name}</p><p className="text-[10px] uppercase text-slate-400">Talla: {log.variant.size || "—"} | Color: {log.variant.color || "—"}</p></td>
-                <td className="p-4 font-black text-[#b6f23a]">{log.quantity > 0 ? `+${log.quantity}` : log.quantity}</td>
+                <td className="p-4 font-black text-[#cca758]">{log.quantity > 0 ? `+${log.quantity}` : log.quantity}</td>
                 <td className="p-4"><p className="text-xs font-medium text-slate-300">{log.reason || "—"}</p>{log.provider && <p className="mt-0.5 text-[10px] font-black uppercase text-cyan-300">{log.provider.name}</p>}</td>
               </tr>
             ))}

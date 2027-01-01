@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/db';
 import { requireAuthenticatedUser } from '@/lib/auth-guard';
+import { DEFAULT_BRAND_NAME } from '@/lib/brand';
 
 function escapeHtml(value: unknown) {
   return String(value ?? '')
@@ -40,13 +41,18 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   }
 
   const store = factura.pedido.store;
-  const customerPhone = factura.pedido.envio?.phone || 'No especificado';
+  const customerPhone = factura.pedido.customerPhone || factura.pedido.envio?.phone || 'No especificado';
+  const customerDocument = factura.pedido.notes?.startsWith('Cédula / NIT:')
+    ? factura.pedido.notes.replace(/^Cédula \/ NIT:\s*/, '').trim()
+    : null;
 
   const paymentLabels: Record<string, string> = {
     WOMPI: 'Wompi (Pago en Línea)',
     TRANSFERENCIA: 'Transferencia (Nequi / Daviplata)',
     CONTRA_ENTREGA_MEDELLIN: 'Pago Contra-Entrega',
     EFECTIVO: 'Efectivo en Tienda',
+    NEQUI: 'Nequi / QR',
+    DATAFONO: 'Datáfono',
   };
 
   const paymentText = paymentLabels[factura.paymentMethod] || factura.paymentMethod;
@@ -57,7 +63,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>Recibo de Venta ${escapeHtml(factura.fullNumber)} - Orígenes Kicks</title>
+        <title>Recibo de Venta ${escapeHtml(factura.fullNumber)} - ${DEFAULT_BRAND_NAME}</title>
         <style>
           * { box-sizing: border-box; }
           body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; padding: 30px; color: #1e293b; background: #f8fafc; }
@@ -90,9 +96,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         <div class="container">
           <div class="header">
             <div>
-              <div class="brand">ORÍGENES<span>KICKS</span></div>
-              <div style="font-size: 13px; font-weight: bold; margin-top: 4px;">${escapeHtml(store?.name || 'Sede Central Medellín')}</div>
-              <div style="font-size: 11px; color: #64748b; margin-top: 2px;">${escapeHtml(store?.address || 'Medellín, Antioquia')} — ${escapeHtml(store?.city || 'Medellín')}</div>
+              <div class="brand">${escapeHtml(store?.name || DEFAULT_BRAND_NAME)}</div>
+              <div style="font-size: 13px; font-weight: bold; margin-top: 4px;">${escapeHtml(store?.name || 'Sede Central')}</div>
+              <div style="font-size: 11px; color: #64748b; margin-top: 2px;">${escapeHtml(store?.address || 'Dirección no especificada')} — ${escapeHtml(store?.city || 'Ciudad')}</div>
               <div style="font-size: 11px; color: #64748b;">Contacto / WhatsApp: ${escapeHtml(store?.phone || '300 123 4567')}</div>
             </div>
             <div style="text-align: right;">
@@ -108,6 +114,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
               <div style="font-size: 14px; font-weight: 800; color: #0f172a; margin-top: 2px;">${escapeHtml(factura.customerName)}</div>
               <div style="font-size: 12px; color: #475569;">${escapeHtml(factura.customerEmail || 'Sin correo registrado')}</div>
               <div style="font-size: 12px; color: #475569;">Teléfono: <strong>${escapeHtml(customerPhone)}</strong></div>
+              ${customerDocument ? `<div style="font-size: 12px; color: #475569;">Cédula / NIT: <strong>${escapeHtml(customerDocument)}</strong></div>` : ''}
             </div>
             <div style="text-align: right;">
               <div style="font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase;">FORMA DE PAGO</div>
@@ -146,8 +153,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
           </div>
 
           <div class="footer">
-            <p><strong>Orígenes Kicks</strong> — Calzado Urbano y Streetwear de Colombia.</p>
-            <p>Gracias por apoyar la industria nacional y el comercio local.</p>
+            <p><strong>${escapeHtml(store?.name || DEFAULT_BRAND_NAME)}</strong> — Sistema de Ventas e Inventario.</p>
+            <p>Gracias por su compra.</p>
           </div>
         </div>
       </body>

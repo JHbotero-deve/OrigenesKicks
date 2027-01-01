@@ -69,7 +69,7 @@ export default function StoreSettingsCard({ store, role }: StoreSettingsCardProp
   return (
     <div className="rounded-2xl border border-slate-800 bg-[#0e1525] p-6 text-slate-100 shadow-xl space-y-4">
       <div className="flex items-center gap-3 border-b border-slate-800 pb-4">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#b6f23a]/20 text-[#b6f23a]">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#cca758]/20 text-[#cca758]">
           <Store size={20} />
         </div>
         <div>
@@ -88,7 +88,7 @@ export default function StoreSettingsCard({ store, role }: StoreSettingsCardProp
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Ej. Orígenes Kicks Centro"
-              className="w-full rounded-xl border border-slate-700 bg-[#090e1a] p-3 text-sm text-white outline-none focus:border-[#b6f23a]"
+              className="w-full rounded-xl border border-slate-700 bg-[#090e1a] p-3 text-sm text-white outline-none focus:border-[#cca758]"
             />
           </div>
 
@@ -102,7 +102,7 @@ export default function StoreSettingsCard({ store, role }: StoreSettingsCardProp
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="Ej. 3001234567 o +573001234567"
-                className="w-full rounded-xl border border-slate-700 bg-[#090e1a] p-3 pl-10 text-sm text-white outline-none focus:border-[#b6f23a]"
+                className="w-full rounded-xl border border-slate-700 bg-[#090e1a] p-3 pl-10 text-sm text-white outline-none focus:border-[#cca758]"
               />
             </div>
             <p className="mt-1 text-[10px] text-slate-500">Número de contacto registrado para este local.</p>
@@ -115,7 +115,7 @@ export default function StoreSettingsCard({ store, role }: StoreSettingsCardProp
               value={city}
               onChange={(e) => setCity(e.target.value)}
               placeholder="Ej. Medellín"
-              className="w-full rounded-xl border border-slate-700 bg-[#090e1a] p-3 text-sm text-white outline-none focus:border-[#b6f23a]"
+              className="w-full rounded-xl border border-slate-700 bg-[#090e1a] p-3 text-sm text-white outline-none focus:border-[#cca758]"
             />
           </div>
 
@@ -128,20 +128,20 @@ export default function StoreSettingsCard({ store, role }: StoreSettingsCardProp
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 placeholder="Ej. Calle 50 # 40-20"
-                className="w-full rounded-xl border border-slate-700 bg-[#090e1a] p-3 pl-10 text-sm text-white outline-none focus:border-[#b6f23a]"
+                className="w-full rounded-xl border border-slate-700 bg-[#090e1a] p-3 pl-10 text-sm text-white outline-none focus:border-[#cca758]"
               />
             </div>
           </div>
         </div>
 
         {error && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs font-bold text-red-400">{error}</div>}
-        {successMessage && <div role="status" className="rounded-xl border border-[#b6f23a]/30 bg-[#b6f23a]/10 p-3 text-xs font-bold text-[#b6f23a] flex items-center gap-2"><CheckCircle2 size={16} />{successMessage}</div>}
+        {successMessage && <div role="status" className="rounded-xl border border-[#cca758]/30 bg-[#cca758]/10 p-3 text-xs font-bold text-[#cca758] flex items-center gap-2"><CheckCircle2 size={16} />{successMessage}</div>}
 
         <div className="flex justify-end pt-2">
           <Button
             type="submit"
             disabled={loading}
-            className="flex items-center gap-2 rounded-xl bg-[#b6f23a] px-6 py-3 text-xs font-black uppercase text-slate-950 hover:bg-[#a3db30] disabled:opacity-50"
+            className="flex items-center gap-2 rounded-xl bg-[#cca758] px-6 py-3 text-xs font-black uppercase text-slate-950 hover:bg-[#a3db30] disabled:opacity-50"
           >
             <Save size={16} />
             {loading ? "Guardando..." : "Guardar Configuración"}

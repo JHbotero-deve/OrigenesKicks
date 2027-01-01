@@ -21,6 +21,7 @@ export async function createOrder(data: {
   clientId?: string;
   customerName: string;
   customerEmail?: string;
+  customerPhone: string;
   items: { variantId: string; quantity: number; unitPrice: number }[];
   paymentMethod: string;
   totalAmount: number;
@@ -40,6 +41,9 @@ export async function createOrder(data: {
     const dbUser = auth.ok ? auth.dbUser : null;
     const guestName = data.customerName?.trim() || "";
     const guestEmail = data.customerEmail?.trim().toLowerCase() || "";
+    const customerPhone = data.customerPhone?.trim() || data.shippingAddress?.phone?.trim() || "";
+    const phoneDigits = customerPhone.replace(/\D/g, "");
+    if (phoneDigits.length < 7 || phoneDigits.length > 15) return { success: false, error: "Ingresa un número de teléfono válido." };
 
     if (!dbUser && guestName.length < 2) {
       return { success: false, error: "Escribe el nombre completo del cliente." };
@@ -167,17 +171,12 @@ export async function createOrder(data: {
         throw new Error("No se pudo determinar la tienda del pedido.");
       }
 
-      const client =
-        dbUser ??
-        (await tx.user.create({
-          data: {
-            email: `guest-${crypto.randomUUID()}@origenes.local`,
-            password: "",
-            name: guestName,
-            role: "CLIENT",
-          },
-          select: { id: true, email: true, name: true },
-        }));
+      const client = dbUser ?? await tx.user.upsert({
+        where: { email: "comprador-invitado@origenes.local" },
+        create: { email: "comprador-invitado@origenes.local", password: "", name: "Comprador invitado", role: "CLIENT" },
+        update: {},
+        select: { id: true, email: true, name: true },
+      });
 
       const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
@@ -185,7 +184,8 @@ export async function createOrder(data: {
         data: {
           clientId: client.id,
           trackingCode,
-          customerName: dbUser ? dbUser.name : guestName,
+          customerPhone,
+          customerName: guestName || dbUser?.name || "Cliente Orígenes Kicks",
           customerEmail: dbUser ? dbUser.email : guestEmail || null,
           storeId: assignedStoreId,
           totalAmount: calculatedTotal,
@@ -304,7 +304,7 @@ export async function createOrder(data: {
       whatsappLink = buildOrderWhatsAppMessage({
         trackingCode: result.trackingCode ?? "",
         customerName: guestName || dbUser?.name || "Cliente Orígenes",
-        customerPhone: data.shippingAddress?.phone,
+        customerPhone,
         items: emailItems.map((item) => ({
           name: item.variant.product.name,
           size: item.variant.size,
@@ -470,6 +470,7 @@ export async function updateShippingStatus(
           where: { id: envio.pedidoId },
           data: {
             status: "ENTREGADO",
+            deliveredAt: new Date(),
             ...(envio.pedido.paymentMethod === "CONTRA_ENTREGA_NACIONAL" ? { paymentStatus: "COLLECTED_BY_CARRIER" } : {}),
           },
         });

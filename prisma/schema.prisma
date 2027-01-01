@@ -40,10 +40,12 @@ model Product {
   salesCount    Int       @default(0)
   displayOrder  Int       @default(0) @map("display_order")
   imageUrl      String?
+  galleryUrls   String[]  @default([]) @map("gallery_urls")
   model3dUrl    String?   @map("model3d_url")
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   variants      Variant[]
+  reviews       ProductReview[]
 
   @@map("products")
 }
@@ -57,6 +59,10 @@ model Store {
   invoicePrefix     String         @default("FAC")
   lastInvoiceNumber Int            @default(0)
   active            Boolean        @default(true)
+  brandName         String?        @map("brand_name")
+  brandTagline      String?        @map("brand_tagline")
+  brandColor        String?        @map("brand_color")
+  brandLogoUrl      String?        @map("brand_logo_url")
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
   dailyClosings     DailyClosing[]
@@ -91,6 +97,8 @@ model Variant {
 model Pedido {
   id                   String       @id @default(cuid())
   clientId             String       @map("client_id")
+  customerPhone        String?      @map("customer_phone")
+  deliveredAt          DateTime?    @map("delivered_at")
   trackingCode         String       @unique @map("tracking_code")
   customerName         String?
   customerEmail        String?
@@ -110,6 +118,8 @@ model Pedido {
   factura              Factura?
   items                PedidoItem[]
   client               User         @relation(fields: [clientId], references: [id])
+  productReviews       ProductReview[]
+  deliveryReview       DeliveryReview?
   store                Store?       @relation(fields: [storeId], references: [id])
 
   @@map("pedidos")
@@ -283,3 +293,27 @@ enum PedidoStatus {
   RECHAZADO
 }
 
+
+model ProductReview {
+  id        String   @id @default(cuid())
+  pedidoId  String   @map("pedido_id")
+  productId String   @map("product_id")
+  rating    Int
+  quality   String
+  comment   String?
+  createdAt DateTime @default(now()) @map("created_at")
+  pedido    Pedido   @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  @@unique([pedidoId, productId])
+  @@index([productId, createdAt])
+  @@map("product_reviews")
+}
+model DeliveryReview {
+  id        String   @id @default(cuid())
+  pedidoId  String   @unique @map("pedido_id")
+  rating    Int
+  comment   String?
+  createdAt DateTime @default(now()) @map("created_at")
+  pedido    Pedido   @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  @@map("delivery_reviews")
+}

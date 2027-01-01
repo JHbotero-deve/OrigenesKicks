@@ -26,8 +26,10 @@ export default async function HomeContent() {
   let catalogLoaded = false;
 
   try {
-    const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error("DB Timeout")), 2000));
-    [products, variants, stores] = await Promise.race([
+    const timeoutPromise = new Promise((_, reject) =>
+      setTimeout(() => reject(new Error("DB Timeout")), 8000)
+    );
+    [products, variants, stores] = (await Promise.race([
       Promise.all([
         prisma.product.findMany({
           where: { active: true },
@@ -41,10 +43,10 @@ export default async function HomeContent() {
         }),
       ]),
       timeoutPromise,
-    ]) as any;
+    ])) as any;
     catalogLoaded = true;
   } catch (err) {
-    console.warn("[HomeContent] Base de datos no disponible (cargando modo instantáneo):", err instanceof Error ? err.message : err);
+    console.warn("[HomeContent] Base de datos no disponible o lenta:", err instanceof Error ? err.message : err);
   }
 
   const storeMap = new Map<string, ProductStore>(
@@ -78,6 +80,7 @@ export default async function HomeContent() {
     : products.map((product) => ({
         id: product.id,
         name: product.name,
+        category: product.category ?? "Calzado",
         description: product.description ?? null,
         basePrice: Number(product.basePrice ?? product.price ?? 0),
         discountPrice: product.discountPrice == null ? null : Number(product.discountPrice),
@@ -85,13 +88,14 @@ export default async function HomeContent() {
         salesCount: Number(product.salesCount ?? 0),
         active: Boolean(product.active),
         imageUrl: product.imageUrl ?? null,
+        galleryUrls: product.galleryUrls ?? [],
         model3dUrl: product.model3dUrl ?? null,
         variants: variantsByProduct.get(product.id) ?? [],
       }));
 
   const showcaseProducts = !isDemoCatalog
     ? allProducts
-        .filter((product) => product.imageUrl || isProductGlbUrl(product.model3dUrl))
+        .filter((product) => isProductGlbUrl(product.model3dUrl))
         .filter((product) => (product.variants ?? []).some((variant) => variant.stock > 0))
         .sort((a, b) => b.salesCount - a.salesCount)
         .slice(0, 6)
@@ -103,7 +107,13 @@ export default async function HomeContent() {
         }))
     : [];
 
-  const specialProducts = allProducts.filter((product) => product.isSpecial);
+  const specialProducts = allProducts.filter(
+    (product) =>
+      product.isSpecial ||
+      (product.discountPrice != null &&
+        Number(product.discountPrice) > 0 &&
+        Number(product.discountPrice) < Number(product.basePrice)),
+  );
 
   return (
     <div className="w-full space-y-8 px-2 pb-16 sm:space-y-10 sm:px-4 lg:px-6">
@@ -117,7 +127,7 @@ export default async function HomeContent() {
       <section>
         <div className="mb-6 flex flex-col gap-2 border-b border-slate-800/80 pb-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <span className="inline-block rounded-full border border-[#b6f23a]/30 bg-[#b6f23a]/10 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#b6f23a]">
+            <span className="inline-block rounded-full border border-[#cca758]/30 bg-[#cca758]/10 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#cca758]">
               Catálogo en vivo
             </span>
             <h2 className="mt-2 font-['Space_Grotesk'] text-2xl font-black uppercase tracking-tight text-white sm:text-3xl">
@@ -125,7 +135,7 @@ export default async function HomeContent() {
             </h2>
           </div>
           <p className="max-w-md text-xs font-medium text-slate-300 sm:text-sm">
-            Selecciona color y talla directamente en cada tarjeta o abre la vista rápida en 360°.
+            Explora las fotografías de cada modelo, elige tu talla y compra con envío directo.
           </p>
         </div>
 
@@ -136,7 +146,7 @@ export default async function HomeContent() {
             </p>
           </div>
         ) : (
-          <ProductList products={allProducts} isDemo={false} />
+          <ProductList products={allProducts} />
         )}
       </section>
 

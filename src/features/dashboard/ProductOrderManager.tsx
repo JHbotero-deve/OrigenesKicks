@@ -140,58 +140,148 @@ export function ProductOrderManager({ initialProducts, canReorder }: Props) {
 
   return (
     <section className="rounded-[1.75rem] border border-slate-800 bg-[#0e1525] p-4 text-slate-100 shadow-xl sm:rounded-[2rem] sm:p-7">
-      <div className="mb-5">
-        <h2 className="font-['Space_Grotesk'] text-xl font-black uppercase tracking-tight text-white">Productos publicados</h2>
-        <p className="mt-1 text-xs text-slate-400 sm:text-sm">Toca editar para cambiar datos, imagen o promoción. Desactivar conserva el historial y oculta el producto de la tienda.</p>
+      <div className="mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800/80 pb-4">
+        <div>
+          <span className="inline-block rounded-full border border-[#cca758]/30 bg-[#cca758]/10 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#cca758]">
+            Gestor de Vitrina
+          </span>
+          <h2 className="mt-1 font-['Space_Grotesk'] text-xl font-black uppercase tracking-tight text-white sm:text-2xl">
+            Productos publicados ({products.length})
+          </h2>
+          <p className="mt-0.5 text-xs text-slate-400">
+            Organiza el orden de aparición arrastrando o con las flechas. Edita datos o cambia la promoción activa en tiempo real.
+          </p>
+        </div>
       </div>
 
       {products.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-slate-700 bg-[#090e1a] p-6 text-center text-sm text-slate-400">No hay productos activos.</p>
+        <p className="rounded-2xl border border-dashed border-slate-800 bg-[#090e1a] p-8 text-center text-sm font-semibold text-slate-400">
+          No hay productos activos en el catálogo. Publica tu primer modelo arriba.
+        </p>
       ) : (
-        <ol className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Productos publicados">
-          {products.map((product, index) => (
-            <li
-              key={product.id}
-              draggable={canReorder && !saving}
-              onDragStart={(event) => {
-                draggedIndex.current = index;
-                event.dataTransfer.effectAllowed = "move";
-                event.dataTransfer.setData("text/plain", product.id);
-              }}
-              onDragOver={(event) => {
-                event.preventDefault();
-                event.dataTransfer.dropEffect = "move";
-              }}
-              onDrop={(event) => {
-                event.preventDefault();
-                if (draggedIndex.current !== null) moveProduct(draggedIndex.current, index);
-                draggedIndex.current = null;
-              }}
-              onDragEnd={() => { draggedIndex.current = null; }}
-              className="group rounded-2xl border border-slate-800 bg-[#090e1a] p-3 transition hover:border-[#b6f23a]/50"
-            >
-              <div className="mb-2 flex items-center justify-between text-slate-400">
-                <GripVertical size={16} className={canReorder ? "cursor-grab active:cursor-grabbing" : "opacity-30"} aria-hidden="true" />
-                <span className="rounded-full border border-slate-700 px-2 py-0.5 text-[10px] font-bold">#{index + 1}</span>
-              </div>
-              <div className="mb-2 flex h-32 items-center justify-center overflow-hidden rounded-xl border border-slate-800 bg-[radial-gradient(circle_at_top,#16233b,#070b14)] p-2">
-                <PublicImage src={product.imageUrl || "/placeholder-shoe.svg"} alt={product.name} width={320} height={240} className="h-full w-full object-contain transition duration-300 group-hover:scale-105" sizes="(max-width: 640px) 50vw, 25vw" />
-              </div>
-              <p className="truncate text-xs font-black uppercase text-white" title={product.name}>{product.name}</p>
-              <p className="mt-1 text-sm font-black text-[#b6f23a]">${product.price.toLocaleString("es-CO")}</p>
-              {product.discountPrice !== null && <p className="text-[10px] text-amber-300">Promoción activa</p>}
-              <div className="mt-3 flex items-center justify-between gap-2">
-                <div className="flex gap-1">
-                  <button type="button" disabled={!canReorder || saving || index === 0} onClick={() => moveProduct(index, index - 1)} className="rounded-lg border border-slate-700 p-1.5 text-slate-300 hover:border-[#b6f23a] disabled:opacity-30" aria-label={`Mover ${product.name} arriba`}><ArrowUp size={14} /></button>
-                  <button type="button" disabled={!canReorder || saving || index === products.length - 1} onClick={() => moveProduct(index, index + 1)} className="rounded-lg border border-slate-700 p-1.5 text-slate-300 hover:border-[#b6f23a] disabled:opacity-30" aria-label={`Mover ${product.name} abajo`}><ArrowDown size={14} /></button>
+        <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-label="Productos publicados">
+          {products.map((product, index) => {
+            const hasDiscount = product.discountPrice !== null && product.discountPrice > 0 && product.discountPrice < product.basePrice;
+            const discountPercent = hasDiscount ? Math.round(((product.basePrice - product.discountPrice!) / product.basePrice) * 100) : 0;
+
+            return (
+              <li
+                key={product.id}
+                draggable={canReorder && !saving}
+                onDragStart={(event) => {
+                  draggedIndex.current = index;
+                  event.dataTransfer.effectAllowed = "move";
+                  event.dataTransfer.setData("text/plain", product.id);
+                }}
+                onDragOver={(event) => {
+                  event.preventDefault();
+                  event.dataTransfer.dropEffect = "move";
+                }}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  if (draggedIndex.current !== null) moveProduct(draggedIndex.current, index);
+                  draggedIndex.current = null;
+                }}
+                onDragEnd={() => { draggedIndex.current = null; }}
+                className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-800/90 bg-[#090e1a] p-3.5 transition duration-200 hover:border-[#cca758]/50 hover:shadow-xl"
+              >
+                {/* Header bar: Reorder handle & Pos # */}
+                <div>
+                  <div className="mb-2.5 flex items-center justify-between border-b border-slate-800/60 pb-2 text-slate-400">
+                    <div className="flex items-center gap-1.5">
+                      <GripVertical size={16} className={canReorder ? "cursor-grab active:cursor-grabbing text-slate-400 hover:text-[#cca758]" : "opacity-30"} aria-hidden="true" />
+                      <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#cca758]">
+                        {product.category || "Calzado"}
+                      </span>
+                    </div>
+                    <span className="rounded-full bg-slate-900 border border-slate-700/80 px-2 py-0.5 text-[10px] font-black text-slate-300">
+                      #{index + 1}
+                    </span>
+                  </div>
+
+                  {/* Image Stage with badges */}
+                  <div className="relative mb-3 flex h-36 w-full items-center justify-center overflow-hidden rounded-xl border border-slate-800/80 bg-[radial-gradient(circle_at_top,#141e33,#070b14)] p-3">
+                    {hasDiscount && (
+                      <span className="absolute left-2 top-2 z-10 rounded-full bg-[#cca758] px-2 py-0.5 text-[9px] font-black uppercase text-slate-950 shadow">
+                        -{discountPercent}% OFF
+                      </span>
+                    )}
+                    <PublicImage
+                      src={product.imageUrl || "/placeholder-shoe.svg"}
+                      alt={product.name}
+                      width={320}
+                      height={240}
+                      className="h-full w-full object-contain transition duration-300 group-hover:scale-105"
+                      sizes="(max-width: 640px) 50vw, 25vw"
+                    />
+                  </div>
+
+                  {/* Title and Prices */}
+                  <h3 className="truncate font-['Space_Grotesk'] text-sm font-black uppercase tracking-tight text-white" title={product.name}>
+                    {product.name}
+                  </h3>
+
+                  <div className="mt-1 flex items-baseline justify-between">
+                    <div>
+                      {hasDiscount && (
+                        <span className="mr-1.5 text-[11px] font-bold text-slate-500 line-through">
+                          ${product.basePrice.toLocaleString("es-CO")}
+                        </span>
+                      )}
+                      <span className="font-['Space_Grotesk'] text-base font-black text-[#cca758]">
+                        ${product.price.toLocaleString("es-CO")}
+                      </span>
+                    </div>
+                  </div>
                 </div>
-                <div className="flex gap-1">
-                  <button type="button" onClick={() => openEditor(product)} className="inline-flex items-center gap-1 rounded-lg border border-cyan-500/40 px-2 py-1.5 text-[10px] font-bold text-cyan-300 hover:bg-cyan-500/10"><Pencil size={12} /> Editar</button>
-                  <button type="button" onClick={() => void handleDeactivate(product)} className="rounded-lg border border-rose-500/40 p-1.5 text-rose-300 hover:bg-rose-500/10" aria-label={`Desactivar ${product.name}`} title="Desactivar producto"><Trash2 size={14} /></button>
+
+                {/* Footer Controls */}
+                <div className="mt-4 border-t border-slate-800/80 pt-3 flex items-center justify-between gap-2">
+                  <div className="flex gap-1">
+                    <button
+                      type="button"
+                      disabled={!canReorder || saving || index === 0}
+                      onClick={() => moveProduct(index, index - 1)}
+                      className="rounded-lg border border-slate-800 bg-slate-900 p-1.5 text-slate-300 hover:border-[#cca758] hover:text-white disabled:opacity-25"
+                      aria-label={`Mover ${product.name} arriba`}
+                      title="Subir posición"
+                    >
+                      <ArrowUp size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!canReorder || saving || index === products.length - 1}
+                      onClick={() => moveProduct(index, index + 1)}
+                      className="rounded-lg border border-slate-800 bg-slate-900 p-1.5 text-slate-300 hover:border-[#cca758] hover:text-white disabled:opacity-25"
+                      aria-label={`Mover ${product.name} abajo`}
+                      title="Bajar posición"
+                    >
+                      <ArrowDown size={14} />
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => openEditor(product)}
+                      className="inline-flex items-center gap-1 rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-1.5 text-[10px] font-black uppercase text-cyan-300 hover:bg-cyan-500/20 transition"
+                    >
+                      <Pencil size={12} /> Editar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleDeactivate(product)}
+                      className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-1.5 text-rose-300 hover:bg-rose-500/20 transition"
+                      aria-label={`Desactivar ${product.name}`}
+                      title="Desactivar producto"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
                 </div>
-              </div>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ol>
       )}
 
@@ -231,7 +321,7 @@ export function ProductOrderManager({ initialProducts, canReorder }: Props) {
             </div>
             <div className="flex justify-end gap-2 border-t border-slate-800 pt-3">
               <button type="button" onClick={() => setEditing(null)} disabled={editSaving} className="rounded-xl border border-slate-700 px-4 py-2 text-xs font-bold text-slate-300">Cancelar</button>
-              <button type="submit" disabled={editSaving} className="rounded-xl bg-[#b6f23a] px-4 py-2 text-xs font-black text-slate-950 disabled:opacity-50">{editSaving ? "Guardando..." : "Guardar cambios"}</button>
+              <button type="submit" disabled={editSaving} className="rounded-xl bg-[#cca758] px-4 py-2 text-xs font-black text-slate-950 disabled:opacity-50">{editSaving ? "Guardando..." : "Guardar cambios"}</button>
             </div>
           </form>
         </div>

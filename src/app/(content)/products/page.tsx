@@ -85,6 +85,7 @@ export default async function ProductsPage() {
         salesCount: Number(product.salesCount ?? 0),
         active: Boolean(product.active),
         imageUrl: product.imageUrl ?? null,
+        galleryUrls: product.galleryUrls ?? [],
         model3dUrl: product.model3dUrl ?? null,
         variants: variantsByProduct.get(product.id) ?? [],
       }));
@@ -110,7 +111,7 @@ export default async function ProductsPage() {
             </h2>
           </div>
           <p className="max-w-md text-xs font-medium text-slate-300 sm:text-sm">
-            Gira el calzado en 360°, elige color y talla y arma tu pedido en un solo lugar.
+            Explora las fotografías de cada modelo, elige color y talla y arma tu pedido en un solo lugar.
           </p>
         </div>
 

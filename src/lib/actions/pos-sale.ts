@@ -17,12 +17,29 @@ export type PosItemInput = {
 
 export type PosSaleResponse =
   | { success: false; error: string }
-  | { success: true; pedidoId: string; trackingCode: string; totalAmount: number };
+  | {
+      success: true;
+      pedidoId: string;
+      trackingCode: string;
+      totalAmount: number;
+      invoiceId: string;
+      customerName: string;
+      customerPhone: string;
+      customerDocument: string;
+    };
+
+function normalizeColombianPhone(value: string) {
+  const digits = value.replace(/\D/g, "");
+  return digits.startsWith("57") && digits.length === 12 ? digits.slice(2) : digits;
+}
 
 export async function createPosSale(input: {
   storeId: string;
-  customerName?: string;
+  customerName: string;
+  customerPhone: string;
+  customerDocument: string;
   paymentMethod: string;
+  cashReceived?: number;
   items: PosItemInput[];
 }): Promise<PosSaleResponse> {
   const auth = await requireRole(ROLES_APPROVE_ORDERS);
@@ -86,25 +103,30 @@ export async function createPosSale(input: {
         totalAmount += item.unitPrice * item.quantity;
       }
 
-      let client = await tx.user.findFirst({ where: { email: "pos-caja@origeneskicks.com" } });
-      if (!client) {
-        client = await tx.user.create({
-          data: {
-            email: "pos-caja@origeneskicks.com",
-            password: "POS_SYSTEM_USER",
-            name: "Cliente en Caja / Tienda Física",
-            role: "CLIENT",
-          },
-        });
+      const totalAmount = validatedItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+      if (input.paymentMethod === "EFECTIVO" && (!Number.isFinite(input.cashReceived) || Number(input.cashReceived) < totalAmount)) {
+        throw new Error("El efectivo recibido es menor al total actualizado de la venta.");
       }
+      const client = await tx.user.upsert({
+        where: { email: "pos-caja@origeneskicks.com" },
+        update: {},
+        create: {
+          email: "pos-caja@origeneskicks.com",
+          password: "POS_SYSTEM_USER",
+          name: "Cliente en Caja / Tienda Física",
+          role: "CLIENT",
+        },
+      });
 
       const pedido = await tx.pedido.create({
         data: {
           clientId: client.id,
           storeId: input.storeId,
           trackingCode,
-          customerName: input.customerName?.trim() || "Cliente Presencial (Caja)",
+          customerName: name,
+          customerPhone: phone,
           customerEmail: "pos@origeneskicks.com",
+          notes: `Cédula / NIT: ${doc}`,
           status: "RECIBIDO",
           paymentStatus: "APPROVED",
           paymentMethod: input.paymentMethod,

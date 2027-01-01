@@ -65,7 +65,7 @@ export function InteractiveShoe360({ imageUrl, productName }: InteractiveShoe360
 
       {/* Controles tactiles 360 */}
       <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-slate-950/80 px-3 py-1.5 text-[11px] font-black uppercase tracking-wider text-[#b6f23a] backdrop-blur-md">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-slate-950/80 px-3 py-1.5 text-[11px] font-black uppercase tracking-wider text-[#cca758] backdrop-blur-md">
           <Rotate3d size={14} /> Vista interactiva de foto
         </span>
 
@@ -74,7 +74,7 @@ export function InteractiveShoe360({ imageUrl, productName }: InteractiveShoe360
             type="button"
             onClick={(e) => { e.stopPropagation(); setZoom((z) => Math.max(0.8, +(z - 0.15).toFixed(2))); }}
             aria-label="Alejar"
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-slate-950/80 text-slate-200 hover:border-[#b6f23a] hover:text-[#b6f23a]"
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-slate-950/80 text-slate-200 hover:border-[#cca758] hover:text-[#cca758]"
           >
             <ZoomOut size={14} />
           </button>
@@ -82,7 +82,7 @@ export function InteractiveShoe360({ imageUrl, productName }: InteractiveShoe360
             type="button"
             onClick={(e) => { e.stopPropagation(); setZoom((z) => Math.min(1.6, +(z + 0.15).toFixed(2))); }}
             aria-label="Acercar"
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-slate-950/80 text-slate-200 hover:border-[#b6f23a] hover:text-[#b6f23a]"
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-slate-950/80 text-slate-200 hover:border-[#cca758] hover:text-[#cca758]"
           >
             <ZoomIn size={14} />
           </button>

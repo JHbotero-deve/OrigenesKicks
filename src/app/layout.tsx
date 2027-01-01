@@ -4,6 +4,7 @@ import Script from "next/script";
 import "./globals.css";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { OfflineManager } from "@/components/OfflineManager";
+import { DEFAULT_BRAND_NAME } from "@/lib/brand";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const space = Space_Grotesk({ subsets: ["latin"], variable: "--font-space" });
@@ -11,8 +12,8 @@ const space = Space_Grotesk({ subsets: ["latin"], variable: "--font-space" });
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Orígenes Kicks · Commerce OS",
-  description: "Panel operativo y tienda de Orígenes Kicks",
+  title: `${DEFAULT_BRAND_NAME} · Commerce OS`,
+  description: `Panel operativo y tienda de ${DEFAULT_BRAND_NAME}`,
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

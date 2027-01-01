@@ -52,3 +52,8 @@ errores_completos.txt
 
 errores_completos.txt
 .env*
+
+# backups & zips
+backup-*/
+revision-inventario.zip
+

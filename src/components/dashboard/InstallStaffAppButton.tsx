@@ -56,8 +56,8 @@ export const InstallStaffAppButton: React.FC<{ compact?: boolean }> = ({ compact
         onClick={handleInstall}
         className={
           compact
-            ? "flex w-full items-center gap-2.5 rounded-xl border border-[#b6f23a]/35 bg-[#b6f23a]/12 px-3 py-2.5 text-left text-xs font-extrabold text-[#b6f23a] transition hover:bg-[#b6f23a]/20"
-            : "inline-flex items-center gap-2.5 rounded-2xl border border-[#b6f23a]/40 bg-[#0d1626] px-4 py-3 text-xs font-black uppercase tracking-wide text-[#b6f23a] shadow-[0_0_24px_rgba(182,242,58,0.14)] transition hover:bg-[#b6f23a] hover:text-slate-950"
+            ? "flex w-full items-center gap-2.5 rounded-xl border border-[#cca758]/35 bg-[#cca758]/12 px-3 py-2.5 text-left text-xs font-extrabold text-[#cca758] transition hover:bg-[#cca758]/20"
+            : "inline-flex items-center gap-2.5 rounded-2xl border border-[#cca758]/40 bg-[#0d1626] px-4 py-3 text-xs font-black uppercase tracking-wide text-[#cca758] shadow-[0_0_24px_rgba(182,242,58,0.14)] transition hover:bg-[#cca758] hover:text-slate-950"
         }
       >
         <NextImage src="/admin-logo.svg" alt="OK Admin" width={28} height={28} className="h-7 w-7 shrink-0 rounded-lg" />
@@ -80,9 +80,9 @@ export const InstallStaffAppButton: React.FC<{ compact?: boolean }> = ({ compact
               <X size={18} />
             </button>
             <div className="flex items-center gap-3">
-              <NextImage src="/admin-logo.svg" alt="OK Admin" width={56} height={56} className="h-14 w-14 rounded-2xl border border-[#b6f23a]/40" />
+              <NextImage src="/admin-logo.svg" alt="OK Admin" width={56} height={56} className="h-14 w-14 rounded-2xl border border-[#cca758]/40" />
               <div>
-                <p className="text-[10px] font-black uppercase tracking-widest text-[#b6f23a]">App Interna</p>
+                <p className="text-[10px] font-black uppercase tracking-widest text-[#cca758]">App Interna</p>
                 <h3 className="font-[Space_Grotesk] text-lg font-black text-white">OK · Admin &amp; Ops</h3>
               </div>
             </div>
@@ -91,7 +91,7 @@ export const InstallStaffAppButton: React.FC<{ compact?: boolean }> = ({ compact
             </p>
             <ul className="mt-3 space-y-2 rounded-2xl border border-slate-800 bg-[#080d18] p-3.5 text-xs text-slate-200">
               <li className="flex items-start gap-2">
-                <Smartphone size={15} className="mt-0.5 shrink-0 text-[#b6f23a]" />
+                <Smartphone size={15} className="mt-0.5 shrink-0 text-[#cca758]" />
                 <span><strong>Android (Chrome):</strong> Toca los 3 puntos arriba a la derecha → <em>&quot;Instalar aplicación&quot;</em> o <em>&quot;Agregar a pantalla principal&quot;</em>.</span>
               </li>
               <li className="flex items-start gap-2">

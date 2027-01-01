@@ -31,6 +31,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
           basePrice: fallback.basePrice,
           discountPrice: fallback.discountPrice,
           imageUrl: fallback.imageUrl,
+          galleryUrls: fallback.galleryUrls ?? [],
           model3dUrl: getProductModel3dUrl(fallback.model3dUrl),
           variants: (fallback.variants ?? []).map((variant) => ({
             id: variant.id,
@@ -45,15 +46,22 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
     );
   }
 
+  const [reviewStats, recentReviews] = await Promise.all([
+    prisma.productReview.aggregate({ where: { productId: product.id }, _avg: { rating: true }, _count: { _all: true } }),
+    prisma.productReview.findMany({ where: { productId: product.id }, orderBy: { createdAt: "desc" }, take: 6, select: { rating: true, quality: true, comment: true, createdAt: true } }),
+  ]);
+
   return (
     <ProductDetailView
       product={{
+        reviewSummary: { average: reviewStats._avg.rating ?? 0, count: reviewStats._count._all, reviews: recentReviews.map((review) => ({ ...review, createdAt: review.createdAt.toISOString() })) },
         id: product.id,
         name: product.name,
         description: product.description,
         basePrice: product.basePrice ?? product.price,
         discountPrice: product.discountPrice,
         imageUrl: product.imageUrl,
+        galleryUrls: product.galleryUrls ?? [],
         model3dUrl: getProductModel3dUrl(product.model3dUrl),
         variants: product.variants.map((variant) => ({
           id: variant.id,

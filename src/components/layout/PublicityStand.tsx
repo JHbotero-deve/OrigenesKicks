@@ -8,7 +8,7 @@ export const PublicityStand = () => {
     <section>
       <div className="rounded-[1.75rem] border border-slate-800 bg-[#0e1525]/95 p-5 shadow-[0_20px_50px_rgba(0,0,0,0.45)] sm:rounded-[2rem] sm:p-8">
         <div className="mb-6">
-          <span className="inline-block rounded-full border border-[#b6f23a]/30 bg-[#b6f23a]/15 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#b6f23a]">
+          <span className="inline-block rounded-full border border-[#cca758]/30 bg-[#cca758]/15 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#cca758]">
             Respaldo local
           </span>
           <h2 className="mt-2 font-['Space_Grotesk'] text-xl font-black uppercase tracking-tight text-white sm:text-2xl">
@@ -17,8 +17,8 @@ export const PublicityStand = () => {
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-5">
-          <div className="rounded-2xl border border-slate-700/70 bg-[#131d33] p-5 transition hover:border-[#b6f23a]/50">
-            <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-[#b6f23a]/15 text-[#b6f23a]">
+          <div className="rounded-2xl border border-slate-700/70 bg-[#131d33] p-5 transition hover:border-[#cca758]/50">
+            <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-[#cca758]/15 text-[#cca758]">
               <Truck size={20} />
             </div>
             <h3 className="text-sm font-black uppercase text-white">Entrega en puerta</h3>

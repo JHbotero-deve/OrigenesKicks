@@ -1,5 +1,7 @@
 "use server";
 
+import { DEFAULT_BRAND_NAME } from "@/lib/brand";
+
 type OrderEmailItem = { name: string; size: string; color?: string; quantity: number; price?: number };
 
 function escapeHtml(value: string) {
@@ -8,7 +10,7 @@ function escapeHtml(value: string) {
 
 async function sendEmail(to: string, subject: string, html: string) {
   const apiKey = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.MAIL_FROM?.trim();
+  const from = process.env.MAIL_FROM?.trim() || `${DEFAULT_BRAND_NAME} <onboarding@resend.dev>`;
 
   if (!apiKey || !from) {
     console.warn("[MAIL] RESEND_API_KEY o MAIL_FROM no configurados.");
@@ -38,15 +40,15 @@ export async function sendOrderEmail(to: string, orderId: string, total: number,
   const itemsHtml = items.map((item) => `<li>${escapeHtml(item.name)} · Talla ${escapeHtml(item.size)} · Cant. ${item.quantity}</li>`).join("");
   return sendEmail(
     to,
-    `Orígenes Kicks · Pedido #${orderId.slice(0, 8)}`,
-    `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto"><h1>Orígenes Kicks</h1><p>Tu reserva fue registrada correctamente.</p><p><strong>Pedido:</strong> #${orderId.slice(0, 8)}</p><ul>${itemsHtml}</ul><p><strong>Total:</strong> $${total.toLocaleString("es-CO")}</p><p>Tienes 24 horas para confirmar el pago.</p></div>`,
+    `${DEFAULT_BRAND_NAME} · Pedido #${orderId.slice(0, 8)}`,
+    `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto"><h1>${DEFAULT_BRAND_NAME}</h1><p>Tu reserva fue registrada correctamente.</p><p><strong>Pedido:</strong> #${orderId.slice(0, 8)}</p><ul>${itemsHtml}</ul><p><strong>Total:</strong> $${total.toLocaleString("es-CO")}</p><p>Tienes 24 horas para confirmar el pago.</p></div>`,
   );
 }
 
 export async function sendInvoiceEmail(to: string, invoiceNumber: string, pdfUrl: string) {
   return sendEmail(
     to,
-    `Orígenes Kicks · Factura ${invoiceNumber}`,
+    `${DEFAULT_BRAND_NAME} · Factura ${invoiceNumber}`,
     `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto"><h1>Factura ${escapeHtml(invoiceNumber)}</h1><p>Tu factura está disponible.</p><p><a href="${encodeURI(pdfUrl)}">Ver factura</a></p></div>`,
   );
 }

@@ -26,12 +26,12 @@ export default async function ReportsPage() {
   } catch (err) {
     console.error("[ReportsPage] Error cargando reporte financiero:", err);
   }
-  const differenceClass = summary.totalDiff === 0 ? "text-[#b6f23a]" : "text-rose-400";
+  const differenceClass = summary.totalDiff === 0 ? "text-[#cca758]" : "text-rose-400";
 
   return (
     <main className="mx-auto w-full max-w-7xl space-y-8 p-4 sm:p-6 lg:p-8">
       <header>
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#b6f23a]">Administración · Solo propietario</p>
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#cca758]">Administración · Solo propietario</p>
         <h1 className="mt-2 font-['Space_Grotesk'] text-3xl font-black tracking-tight text-white">Reportes financieros</h1>
         <p className="mt-2 text-sm text-slate-400">Cierres de caja registrados durante el mes actual.</p>
       </header>
@@ -93,7 +93,7 @@ export default async function ReportsPage() {
                     <td className="px-5 py-4 font-semibold text-white">{money(Number(closing.totalSales))}</td>
                     <td className="px-5 py-4">{money(Number(closing.cashAmount))}</td>
                     <td className="px-5 py-4">{money(Number(closing.transferAmount))}</td>
-                    <td className={"px-5 py-4 font-bold " + (difference === 0 ? "text-[#b6f23a]" : "text-rose-400")}>{money(difference)}</td>
+                    <td className={"px-5 py-4 font-bold " + (difference === 0 ? "text-[#cca758]" : "text-rose-400")}>{money(difference)}</td>
                     <td className="px-5 py-4">{closing.pendingOrders}</td>
                   </tr>
                 );
