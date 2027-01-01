@@ -394,8 +394,8 @@ export default function CashierRegisterClient({
           {(() => {
             const domain = typeof window !== "undefined" ? window.location.origin : "";
             const invoiceUrl = `${domain}/api/invoice/${successReceipt.invoiceId}`;
-            const itemsText = cart.map((i) => `${i.quantity}x ${i.name} (Talla ${i.size}) - $${(i.unitPrice * i.quantity).toLocaleString("es-CO")}`).join("\\n");
-            const waMessage = `Hola ${successReceipt.customerName}, gracias por tu compra en ${selectedStoreName}.\\n\\n🧾 *Comprobante de venta:* ${successReceipt.trackingCode}\\n*Factura:* ${successReceipt.invoiceNumber}\\n*Fecha:* ${successReceipt.date}\\n*Cliente:* ${successReceipt.customerName}\\n*Cédula/NIT:* ${successReceipt.customerDocument}\\n\\n*Detalle:*\\n${itemsText}\\n\\n*Método de pago:* ${paymentMethod}\\n*Total pagado:* $${successReceipt.totalAmount.toLocaleString("es-CO")} COP\\n\\nConserva este mensaje como comprobante de tu compra. Para solicitar la factura imprimible, responde a este chat.\\n\\nGracias por elegirnos.`;
+            const itemsText = cart.map((i) => `${i.quantity}x ${i.name} (Talla ${i.size}) - $${(i.unitPrice * i.quantity).toLocaleString("es-CO")}`).join("\n");
+            const waMessage = `Hola ${successReceipt.customerName}, gracias por tu compra en ${selectedStoreName}.\n\n🧾 *Comprobante de venta:* ${successReceipt.trackingCode}\n*Factura:* ${successReceipt.invoiceNumber}\n*Fecha:* ${successReceipt.date}\n*Cliente:* ${successReceipt.customerName}\n*Cédula/NIT:* ${successReceipt.customerDocument}\n\n*Detalle:*\n${itemsText}\n\n*Método de pago:* ${paymentMethod}\n*Total pagado:* $${successReceipt.totalAmount.toLocaleString("es-CO")} COP\n\nConserva este mensaje como comprobante de tu compra. Para solicitar la factura imprimible, responde a este chat.\n\nGracias por elegirnos.`;
             const waLink = `https://wa.me/57${successReceipt.customerPhone}?text=${encodeURIComponent(waMessage)}`;
 
             return (
