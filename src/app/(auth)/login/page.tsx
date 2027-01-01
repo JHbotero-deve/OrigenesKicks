@@ -3,10 +3,13 @@
 import NextImage from "next/image";
 import React, { useState, Suspense, type FormEvent } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { InstallStaffAppButton } from "@/components/dashboard/InstallStaffAppButton";
 import { ArrowRight, Lock, Mail } from "lucide-react";
 
 function LoginFormContent() {
+  const searchParams = useSearchParams();
+  const passwordUpdated = searchParams.get("notice") === "password-updated";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -43,6 +46,7 @@ function LoginFormContent() {
 
   return (
     <form onSubmit={handleLogin} className="space-y-4">
+      {passwordUpdated && <p role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-center text-xs font-bold text-emerald-300">Contraseña actualizada. Ingresa con tu nueva contraseña.</p>}
       <label className="block">
         <span className="ml-1 text-[11px] font-black uppercase tracking-wider text-slate-300">Correo electrónico</span>
         <div className="relative mt-2">
