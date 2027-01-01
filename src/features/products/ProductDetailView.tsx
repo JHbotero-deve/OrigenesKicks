@@ -81,7 +81,7 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
     <div className="mx-auto max-w-7xl px-1 py-4 sm:px-4 sm:py-6">
       <Link
         href="/products"
-        className="mb-5 inline-flex items-center gap-2 rounded-full border border-slate-700/80 bg-[#0e1525] px-4 py-2 text-xs font-extrabold uppercase tracking-wide text-slate-200 transition-colors hover:border-[#cca758] hover:text-[#cca758] sm:mb-7"
+        className="mb-5 inline-flex items-center gap-2 rounded-full border border-slate-700/80 bg-[#0e1525] px-4 py-2 text-xs font-extrabold uppercase tracking-wide text-slate-200 transition-all duration-150 hover:scale-105 active:scale-95 hover:border-[#cca758] hover:text-[#cca758] sm:mb-7"
       >
         <ChevronLeft size={16} /> Volver a la vitrina
       </Link>
@@ -116,7 +116,7 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
                 type="button"
                 aria-label={view3d ? "Ver fotografías del producto" : isProductGlbUrl(model3dUrl) ? "Activar modelo 3D real" : "Reproducir video 360"}
                 onClick={() => setView3d(!view3d)}
-                className="absolute right-4 top-4 z-20 inline-flex items-center gap-2 rounded-full border border-cyan-400/40 bg-slate-950/85 px-4 py-2 text-xs font-black uppercase tracking-wider text-cyan-300 shadow-xl backdrop-blur-md transition hover:bg-cyan-400 hover:text-slate-950 sm:right-5 sm:top-5"
+                className="absolute right-4 top-4 z-20 inline-flex items-center gap-2 rounded-full border border-cyan-400/40 bg-slate-950/85 px-4 py-2 text-xs font-black uppercase tracking-wider text-cyan-300 shadow-xl backdrop-blur-md transition-all duration-150 hover:scale-105 active:scale-90 hover:bg-cyan-400 hover:text-slate-950 sm:right-5 sm:top-5"
               >
                 {view3d ? <Eye size={15} /> : <Rotate3d size={15} />}
                 {view3d ? "Ver fotos" : isProductGlbUrl(model3dUrl) ? "Modelo 3D real" : isProductVideoUrl(model3dUrl) ? "Video 360°" : "Ver producto"}
@@ -126,7 +126,7 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
           {!view3d && galleryImages.length > 1 && (
             <div className="mt-3 grid grid-cols-5 gap-2 sm:gap-3" aria-label="Fotografías del producto">
               {galleryImages.map((url, index) => (
-                <button key={url} type="button" onClick={() => setSelectedImageUrl(url)} aria-label={`Ver fotografía ${index + 1}`} aria-pressed={selectedImageUrl === url} className={`overflow-hidden rounded-xl border-2 bg-[#0e1525] p-1 transition ${selectedImageUrl === url ? "border-[#cca758]" : "border-slate-700 hover:border-slate-500"}`}>
+                <button key={url} type="button" onClick={() => setSelectedImageUrl(url)} aria-label={`Ver fotografía ${index + 1}`} aria-pressed={selectedImageUrl === url} className={`overflow-hidden rounded-xl border-2 bg-[#0e1525] p-1 transition-all duration-150 hover:scale-105 active:scale-95 ${selectedImageUrl === url ? "border-[#cca758]" : "border-slate-700 hover:border-slate-500"}`}>
                   <TransparentProductImage src={url} alt={`${product.name}, vista ${index + 1}`} className="aspect-square w-full" />
                 </button>
               ))}
@@ -194,7 +194,7 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
                           setCartError(null);
                         }}
                         disabled={!hasStock}
-                        className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-bold uppercase transition disabled:opacity-35 ${
+                        className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-bold uppercase transition-all duration-150 hover:scale-105 active:scale-95 disabled:opacity-35 ${
                           active
                             ? "border-[#cca758] bg-[#cca758]/15 text-white"
                             : "border-slate-700 bg-[#090e1a] text-slate-300 hover:border-slate-500"
@@ -215,7 +215,7 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
                 <button
                   type="button"
                   onClick={() => setShowSizeGuide(true)}
-                  className="text-xs font-bold text-[#cca758] underline underline-offset-4 hover:text-emerald-300"
+                  className="text-xs font-bold text-[#cca758] underline underline-offset-4 hover:text-emerald-300 transition-all active:scale-95"
                 >
                   Guía de tallas
                 </button>
@@ -241,7 +241,7 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
                       }}
                       disabled={!hasStock}
                       aria-pressed={active}
-                      className={`flex h-12 min-w-[3.25rem] flex-col items-center justify-center rounded-xl border px-3 text-sm font-black transition disabled:cursor-not-allowed disabled:opacity-25 ${
+                      className={`flex h-12 min-w-[3.25rem] flex-col items-center justify-center rounded-xl border px-3 text-sm font-black transition-all duration-150 hover:scale-105 active:scale-90 disabled:cursor-not-allowed disabled:opacity-25 ${
                         active
                           ? "border-[#cca758] bg-[#cca758] text-slate-950 shadow-[0_0_16px_rgba(182,242,58,0.3)]"
                           : "border-slate-700 bg-[#090e1a] text-slate-200 hover:border-emerald-400/60"
@@ -265,7 +265,7 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
                       disabled={variant.stock <= 0}
                       onClick={() => setSelectedVariant(variant)}
                       aria-pressed={selectedVariant?.id === variant.id}
-                      className={`rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                      className={`rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition-all duration-150 hover:scale-[1.01] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 ${
                         selectedVariant?.id === variant.id
                           ? "border-[#cca758] bg-[#cca758]/15 text-white"
                           : "border-slate-700 bg-[#090e1a] text-slate-300"
@@ -305,7 +305,7 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
             )}
 
             <Button
-              className="w-full rounded-2xl bg-gradient-to-r from-[#cca758] to-emerald-400 py-4 text-sm font-black uppercase tracking-wider text-slate-950 shadow-[0_10px_28px_rgba(16,185,129,0.28)] transition hover:brightness-105 sm:py-5 sm:text-base"
+              className="w-full rounded-2xl bg-gradient-to-r from-[#cca758] to-emerald-400 py-4 text-sm font-black uppercase tracking-wider text-slate-950 shadow-[0_10px_28px_rgba(16,185,129,0.28)] transition-all duration-150 hover:brightness-110 hover:scale-[1.01] active:scale-[0.97] sm:py-5 sm:text-base"
               onClick={() => {
                 if (!selectedVariant || selectedVariant.stock <= 0 || !Number.isFinite(salePrice) || salePrice <= 0) return;
                 const addedToCart = addItem({
@@ -332,7 +332,7 @@ export const ProductDetailView: React.FC<Props> = ({ product }) => {
             </Button>
 
             <Button
-              className="w-full rounded-2xl border border-slate-700 bg-[#090e1a] py-3.5 text-xs font-extrabold uppercase tracking-wider text-slate-100 hover:border-emerald-400/60 hover:bg-slate-800"
+              className="w-full rounded-2xl border border-slate-700 bg-[#090e1a] py-3.5 text-xs font-extrabold uppercase tracking-wider text-slate-100 hover:border-emerald-400/60 hover:bg-slate-800 transition-all duration-150 hover:scale-[1.01] active:scale-[0.97]"
               onClick={handleWhatsApp}
               disabled={!selectedVariant?.store?.phone}
             >
