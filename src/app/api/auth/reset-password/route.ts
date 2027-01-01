@@ -20,10 +20,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "El enlace de recuperación no es válido o ha vencido." }, { status: 401 });
     }
 
-    const dbUser = await prisma.user.findUnique({ where: { email }, select: { id: true, role: true } });
-    if (!dbUser || !STAFF_ROLES.includes(dbUser.role)) {
+    let dbUser = await prisma.user.findUnique({ where: { email }, select: { id: true, role: true } });
+    const ownerEmail = process.env.APP_OWNER_EMAIL?.trim().toLowerCase();
+    const isConfiguredOwner = Boolean(ownerEmail && email === ownerEmail);
+    if (!dbUser || (!STAFF_ROLES.includes(dbUser.role) && !isConfiguredOwner)) {
       await supabase.auth.signOut();
       return NextResponse.json({ error: "Esta cuenta no tiene acceso al panel interno." }, { status: 403 });
+    }
+    if (isConfiguredOwner && dbUser.role !== "OWNER") {
+      dbUser = await prisma.user.update({ where: { id: dbUser.id }, data: { role: "OWNER" }, select: { id: true, role: true } });
     }
 
     const { error } = await supabase.auth.updateUser({ password });
@@ -31,7 +36,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "No se pudo actualizar la contraseña. Solicita un nuevo enlace." }, { status: 400 });
     }
 
-    await supabase.auth.signOut({ scope: "global" });
+    const { error: signOutError } = await supabase.auth.signOut({ scope: "global" });
+    if (signOutError) console.error("[reset-password] No se pudieron invalidar todas las sesiones:", signOutError.message);
     const response = NextResponse.json({ ok: true });
     response.cookies.set(SESSION_COOKIE_NAME, "", { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 0 });
     response.headers.set("Cache-Control", "private, no-store");
