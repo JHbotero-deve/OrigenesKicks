@@ -90,6 +90,7 @@ export default async function HomeContent() {
         salesCount: Number(product.salesCount ?? 0),
         active: Boolean(product.active),
         imageUrl: product.imageUrl ?? null,
+        cardBackgroundUrl: product.cardBackgroundUrl ?? null,
         galleryUrls: product.galleryUrls ?? [],
         model3dUrl: product.model3dUrl ?? null,
         variants: variantsByProduct.get(product.id) ?? [],

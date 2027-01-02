@@ -9,6 +9,7 @@ export interface Product {
   category?: string | null;
   active: boolean;
   imageUrl?: string | null;
+  cardBackgroundUrl?: string | null;
   galleryUrls?: string[];
   model3dUrl?: string | null;
   sku?: string | null;

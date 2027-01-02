@@ -168,47 +168,6 @@ const PRODUCT_BACKGROUND_PRESETS: ProductBackgroundPreset[] = [
   { id: "lilac", label: "Lila", group: "kids", src: "/product-backgrounds/lilac.svg" },
 ];
 
-function loadProductCanvasImage(src: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    if (!src.startsWith("blob:") && !src.startsWith("data:")) image.crossOrigin = "anonymous";
-    image.decoding = "async";
-    image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error("No se pudo cargar la imagen para componer el fondo."));
-    image.src = src;
-  });
-}
-
-async function composeProductBackground(
-  cutoutUrl: string,
-  preset: ProductBackgroundPreset,
-  customBackgroundUrl?: string,
-): Promise<File> {
-  const cutout = await loadProductCanvasImage(cutoutUrl);
-  const width = cutout.naturalWidth || 1200;
-  const height = cutout.naturalHeight || 1200;
-  const canvas = document.createElement("canvas");
-  const scale = Math.min(1, 1800 / Math.max(width, height));
-  canvas.width = Math.max(1, Math.round(width * scale));
-  canvas.height = Math.max(1, Math.round(height * scale));
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("No se pudo preparar el fondo del producto.");
-
-  const background = await loadProductCanvasImage(customBackgroundUrl || preset.src);
-  const backgroundScale = Math.max(canvas.width / background.naturalWidth, canvas.height / background.naturalHeight);
-  const drawWidth = background.naturalWidth * backgroundScale;
-  const drawHeight = background.naturalHeight * backgroundScale;
-  context.drawImage(background, (canvas.width - drawWidth) / 2, (canvas.height - drawHeight) / 2, drawWidth, drawHeight);
-
-  context.imageSmoothingEnabled = true;
-  context.imageSmoothingQuality = "high";
-  context.drawImage(cutout, 0, 0, canvas.width, canvas.height);
-
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.94));
-  if (!blob) throw new Error("No se pudo generar la imagen con el nuevo fondo.");
-  return new File([blob], "producto-con-fondo.webp", { type: "image/webp" });
-}
-
 const QUICK_PRESETS = [
   {
     label: "Urbano Air Pro",
@@ -304,6 +263,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
   const [cutoutImageUrl, setCutoutImageUrl] = useState("");
   const [selectedProductBackground, setSelectedProductBackground] = useState("studio");
   const [customProductBackgroundUrl, setCustomProductBackgroundUrl] = useState("");
+  const selectedCardBackgroundUrl = customProductBackgroundUrl || (PRODUCT_BACKGROUND_PRESETS.find((item) => item.id === selectedProductBackground) ?? PRODUCT_BACKGROUND_PRESETS.find((item) => item.id === "studio"))?.src || "/product-backgrounds/studio.svg";
   const [model3dUrl, setModel3dUrl] = useState("");
   const [storeId, setStoreId] = useState(stores[0]?.id ?? "");
   const [mainColor, setMainColor] = useState("Negro");
@@ -818,7 +778,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
 
   const removeGalleryImage = (url: string) => setGalleryUrls((current) => current.filter((item) => item !== url));
 
-  const handleCustomProductBackground = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleCustomProductBackground = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const input = event.currentTarget;
     const file = input.files?.[0];
     if (!file) return;
@@ -827,32 +787,20 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
       input.value = "";
       return;
     }
-    setCustomProductBackgroundUrl(URL.createObjectURL(file));
-    setMediaStatus("Fondo personalizado listo para previsualizar.");
-    input.value = "";
-  };
-
-  const applyProductBackground = async () => {
-    if (!cutoutImageUrl) return;
-    const preset = PRODUCT_BACKGROUND_PRESETS.find((item) => item.id === selectedProductBackground) ?? PRODUCT_BACKGROUND_PRESETS[1];
     setUploadingMedia(true);
     setMessage(null);
     try {
-      const composedFile = await composeProductBackground(cutoutImageUrl, preset, customProductBackgroundUrl || undefined);
       const formData = new FormData();
-      formData.append("file", composedFile, composedFile.name);
+      formData.append("file", file, file.name);
       const result = await uploadProductImage(formData);
-      if (!result.success || !result.url || result.isVideo) throw new Error(result.error || "No se pudo guardar la imagen con el fondo.");
-      setGalleryUrls((current) => Array.from(new Set([imageUrl, cutoutImageUrl, ...current].filter(Boolean))).slice(0, 5));
-      setImageUrl(result.url);
-      setCatalogImageUrl("");
-      setCatalogApproved(false);
-      setCatalogRequired(false);
-      setMediaStatus(customProductBackgroundUrl ? "Fondo personalizado aplicado. La imagen quedó lista para publicar." : `Fondo "${preset.label}" aplicado y guardado.`);
+      if (!result.success || !result.url || result.isVideo) throw new Error(result.error || "No se pudo guardar el fondo personalizado.");
+      setCustomProductBackgroundUrl(result.url);
+      setMediaStatus("Fondo personalizado guardado y aplicado a toda la tarjeta.");
     } catch (error) {
-      setMessage({ text: error instanceof Error ? error.message : "No se pudo aplicar el fondo.", ok: false });
+      setMessage({ text: error instanceof Error ? error.message : "No se pudo guardar el fondo personalizado.", ok: false });
     } finally {
       setUploadingMedia(false);
+      input.value = "";
     }
   };
 
@@ -933,6 +881,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
         basePrice: Number(basePrice),
         discountPrice: discountPrice ? Number(discountPrice) : null,
         imageUrl: imageUrl.trim() || "",
+        cardBackgroundUrl: selectedCardBackgroundUrl,
         galleryUrls,
         model3dUrl: model3dUrl.trim() || "",
         storeId,
@@ -979,6 +928,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
       category,
       active: true,
       imageUrl: previewImageUrl,
+      cardBackgroundUrl: selectedCardBackgroundUrl,
       galleryUrls,
       model3dUrl: model3dUrl.trim() || null,
       variants: variants
@@ -992,7 +942,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
           stock: Math.max(0, Number(v.stock) || 0),
         })),
     }),
-    [productName, category, description, parsedBasePrice, parsedDiscount, previewImageUrl, galleryUrls, model3dUrl, variants, storeId],
+    [productName, category, description, parsedBasePrice, parsedDiscount, previewImageUrl, selectedCardBackgroundUrl, galleryUrls, model3dUrl, variants, storeId],
   );
 
   return (
@@ -1205,7 +1155,7 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
               <section className="space-y-3 rounded-2xl border border-emerald-400/30 bg-emerald-400/5 p-3">
                 <div>
                   <p className="text-xs font-black uppercase text-emerald-200">Fondos para tus productos</p>
-                  <p className="mt-1 text-[11px] text-slate-300">Elige un escenario listo o carga una imagen propia. La foto original se conserva en la galería.</p>
+                  <p className="mt-1 text-[11px] text-slate-300">Elige un escenario o carga una imagen propia. El mismo fondo cubrirá toda la tarjeta sin modificar la fotografía del producto.</p>
                 </div>
                 {(["professional", "kids"] as const).map((group) => (
                   <div key={group} className="space-y-2">
@@ -1227,9 +1177,6 @@ export const ProductEditorPro = ({ stores, canChooseStore }: { stores: StoreOpti
                 <div className="overflow-hidden rounded-xl border border-slate-700 bg-cover bg-center" style={{ backgroundImage: `url("${customProductBackgroundUrl || (PRODUCT_BACKGROUND_PRESETS.find((item) => item.id === selectedProductBackground) ?? PRODUCT_BACKGROUND_PRESETS[1]).src}")` }}>
                   <NextImage src={cutoutImageUrl} alt="Vista previa del zapato sin fondo" width={640} height={480} unoptimized className="mx-auto h-48 w-full object-contain p-3" />
                 </div>
-                <Button type="button" onClick={applyProductBackground} disabled={uploadingMedia || processingImage} className="w-full">
-                  {uploadingMedia ? "Aplicando fondo..." : "Aplicar fondo y guardar fotografía"}
-                </Button>
               </section>
             )}
             {uploadingMedia && (
