@@ -1,40 +1,87 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <linearGradient id="opsBg" x1="0%" y1="0%" x2="100%" y2="100%">
+    <linearGradient id="adminBg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#06090E"/>
-      <stop offset="55%" stop-color="#0B1322"/>
-      <stop offset="100%" stop-color="#071816"/>
+      <stop offset="50%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#181308"/>
     </linearGradient>
-    <linearGradient id="opsNeon" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#cca758"/>
-      <stop offset="55%" stop-color="#34D399"/>
-      <stop offset="100%" stop-color="#22D3EE"/>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFE57F"/>
+      <stop offset="30%" stop-color="#FACC15"/>
+      <stop offset="70%" stop-color="#CA8A04"/>
+      <stop offset="100%" stop-color="#854D0E"/>
     </linearGradient>
-    <filter id="opsGlow" x="-20%" y="-20%" width="140%" height="140%">
+    <linearGradient id="goldLight" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FEF08A"/>
+      <stop offset="100%" stop-color="#EAB308"/>
+    </linearGradient>
+    <filter id="goldGlow" x="-20%" y="-20%" width="140%" height="140%">
       <feGaussianBlur stdDeviation="12" result="blur"/>
       <feComposite in="SourceGraphic" in2="blur" operator="over"/>
     </filter>
+    <filter id="dropShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#000000" flood-opacity="0.6"/>
+    </filter>
   </defs>
 
-  <!-- Base redondeada estilo App Icon -->
-  <rect width="512" height="512" rx="116" fill="url(#opsBg)"/>
-  <rect x="14" y="14" width="484" height="484" rx="102" fill="none" stroke="url(#opsNeon)" stroke-width="5" opacity="0.55"/>
+  <!-- App Icon Rounded Container -->
+  <rect width="512" height="512" rx="116" fill="url(#adminBg)" stroke="url(#goldGrad)" stroke-width="8"/>
+  <rect x="16" y="16" width="480" height="480" rx="98" fill="none" stroke="url(#goldLight)" stroke-width="2" opacity="0.4"/>
 
-  <!-- Halo sutil -->
-  <circle cx="256" cy="215" r="145" fill="url(#opsNeon)" opacity="0.12" filter="url(#opsGlow)"/>
-
-  <!-- Escudo técnico superior -->
-  <path d="M256 64 L368 104 L368 202 C368 274 320 328 256 352 C192 328 144 274 144 202 L144 104 Z" fill="#0D1627" stroke="url(#opsNeon)" stroke-width="6"/>
-
-  <!-- Silueta de calzado dentro del escudo -->
-  <g transform="translate(174, 152) scale(0.82)">
-    <path d="M16 86 C32 66 62 60 92 66 L142 76 C172 82 196 105 196 134 L196 152 C196 162 186 172 176 172 L26 172 C12 172 8 158 12 142 Z" fill="url(#opsNeon)"/>
-    <path d="M12 156 L196 156 L196 174 C196 184 186 192 176 192 L24 192 C14 192 8 184 12 170 Z" fill="#FFFFFF" opacity="0.92"/>
-    <path d="M44 76 L72 48 C82 38 96 38 106 48 L134 76" fill="none" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Gear (Top Left Background) -->
+  <g transform="translate(65, 80) scale(1.1)" opacity="0.85" filter="url(#dropShadow)">
+    <path d="M 50 15 L 58 20 C 62 19, 66 21, 69 25 L 75 30 C 78 33, 80 37, 79 41 L 74 49 C 78 54, 78 60, 74 65 L 79 73 C 80 77, 78 81, 75 84 L 69 89 C 66 93, 62 95, 58 94 L 50 99 C 46 102, 41 102, 37 99 L 29 94 C 25 95, 21 93, 18 89 L 12 84 C 9 81, 7 77, 8 73 L 13 65 C 9 60, 9 54, 13 49 L 8 41 C 7 37, 9 33, 12 30 L 18 25 C 21 21, 25 19, 29 20 L 37 15 C 41 12, 46 12, 50 15 Z" fill="url(#goldGrad)" stroke="#451A03" stroke-width="3"/>
+    <circle cx="43.5" cy="57" r="16" fill="#0F172A"/>
   </g>
 
-  <!-- Insignia OPS -->
-  <rect x="146" y="372" width="220" height="46" rx="23" fill="url(#opsNeon)"/>
-  <text x="256" y="403" font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-size="26" fill="#06090E" letter-spacing="4" text-anchor="middle">OK · ADMIN</text>
-  <text x="256" y="452" font-family="system-ui, -apple-system, sans-serif" font-weight="800" font-size="20" fill="#94A3B8" letter-spacing="5" text-anchor="middle">INVENTARIO &amp; OPS</text>
+  <!-- Dashboard Analytics Panel (Top Right) -->
+  <g transform="translate(290, 75) scale(0.9)" filter="url(#dropShadow)">
+    <!-- Panel Background Box -->
+    <rect width="150" height="110" rx="16" fill="#0F172A" stroke="url(#goldGrad)" stroke-width="4"/>
+    <!-- Chart Bars -->
+    <rect x="25" y="65" width="16" height="30" rx="4" fill="url(#goldLight)"/>
+    <rect x="50" y="45" width="16" height="50" rx="4" fill="url(#goldGrad)"/>
+    <rect x="75" y="30" width="16" height="65" rx="4" fill="#34D399"/>
+    <!-- Trend Line -->
+    <path d="M 25 60 L 50 40 L 75 25 L 105 15" fill="none" stroke="#22D3EE" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Profile Badge Icon (Bottom Right of panel) -->
+    <circle cx="120" cy="80" r="15" fill="url(#goldGrad)"/>
+    <circle cx="120" cy="75" r="6" fill="#0F172A"/>
+    <path d="M 106 92 C 106 86, 112 85, 120 85 C 128 85, 134 86, 134 92 Z" fill="#0F172A"/>
+  </g>
+
+  <!-- Luxury Sneaker (Center) -->
+  <g transform="translate(70, 140) scale(1.15)" filter="url(#dropShadow)">
+    <!-- Sole -->
+    <path d="M 15 155 C 20 145, 45 140, 85 142 L 185 152 C 210 155, 230 168, 230 185 C 230 195, 215 205, 195 205 L 25 205 C 12 205, 8 190, 15 175 Z" fill="#1C1917" stroke="url(#goldGrad)" stroke-width="3"/>
+    <path d="M 20 185 L 210 185 C 220 185, 220 198, 205 198 L 30 198 C 15 198, 12 188, 20 185 Z" fill="#FFFFFF"/>
+
+    <!-- Upper Main Body -->
+    <path d="M 25 150 C 35 125, 75 110, 115 115 L 180 130 C 195 135, 210 148, 215 162 L 200 165 C 190 145, 170 135, 140 130 L 75 120 C 50 117, 30 130, 25 150 Z" fill="#18181B"/>
+
+    <!-- Toe Box -->
+    <path d="M 25 150 C 35 168, 55 180, 85 180 L 115 180 L 110 140 L 75 125 C 45 125, 30 135, 25 150 Z" fill="#FAFAFA"/>
+    <path d="M 45 150 L 95 150 L 90 165 L 50 165 Z" fill="#E4E4E7"/>
+
+    <!-- Gold Panels / Collar -->
+    <path d="M 115 115 L 180 130 L 195 105 C 198 95, 185 85, 170 88 L 120 98 Z" fill="url(#goldGrad)"/>
+    <path d="M 85 112 L 115 95 L 140 118 L 105 125 Z" fill="url(#goldLight)"/>
+
+    <!-- Nike-style Swoosh (Gold) -->
+    <path d="M 60 135 C 90 130, 140 135, 170 120 C 175 118, 180 125, 172 132 C 140 150, 90 155, 60 150 Z" fill="url(#goldGrad)"/>
+
+    <!-- Laces -->
+    <path d="M 85 112 L 75 92 M 95 115 L 85 95 M 105 118 L 95 98 M 115 121 L 105 101" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+  </g>
+
+  <!-- Typography -->
+  <!-- ORÍGENES -->
+  <text x="256" y="395" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-weight="900" font-size="54" fill="#FFFFFF" letter-spacing="4" text-anchor="middle" filter="url(#dropShadow)">ORÍGENES</text>
+
+  <!-- KICKS ADMIN -->
+  <text x="256" y="445" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-weight="900" font-style="italic" font-size="34" fill="url(#goldGrad)" letter-spacing="8" text-anchor="middle" filter="url(#dropShadow)">KICKS · ADMIN</text>
+
+  <!-- Subtitle badge -->
+  <rect x="146" y="460" width="220" height="32" rx="16" fill="url(#goldGrad)" opacity="0.9"/>
+  <text x="256" y="482" font-family="system-ui, -apple-system, sans-serif" font-weight="800" font-size="14" fill="#06090E" letter-spacing="3" text-anchor="middle">PANEL DE OPERACIONES</text>
 </svg>

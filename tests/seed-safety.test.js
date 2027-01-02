@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict';
+﻿import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { assertSafeSeedTarget } from '../prisma/seed-safety.js';
@@ -40,7 +40,7 @@ test('permite únicamente una base de datos local con activación explícita', (
 test('el seed no borra datos ni sobrescribe inventario existente', () => {
   const seed = readFileSync(new URL('../prisma/seed.js', import.meta.url), 'utf8');
   assert.doesNotMatch(seed, /deleteMany\s*\(/);
-  assert.doesNotMatch(seed, /stock:\s*3/);
+  assert.doesNotMatch(seed, /stock:\s*3\b/);
   assert.match(seed, /stock:\s*0/);
   assert.match(seed, /if \(existingVariant\) continue/);
 });

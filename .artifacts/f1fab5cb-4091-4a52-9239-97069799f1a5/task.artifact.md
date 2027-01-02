@@ -1,0 +1,6 @@
+- `[x]` Analizar código y requerimientos `[stepId: ANALYZE]`
+- `[/]` Redactar plan de implementación `[stepId: PLAN]`
+- `[ ]` Implementar Server Action `createStore` y formulario de creación de tiendas `[stepId: STORE_ACTION]`
+- `[ ]` Robustecer `createProduct` con auto-asignación/creación de tienda por defecto `[stepId: PRODUCT_ACTION]`
+- `[ ]` Mejorar transiciones de botones y diseño responsive en vistas clave `[stepId: RESPONSIVE_BUTTONS]`
+- `[ ]` Verificar compilación y funcionamiento general `[stepId: VERIFY]`

@@ -145,6 +145,7 @@ const QUICK_DESCRIPTIONS = [
 type ProductBackgroundPreset = { id: string; label: string; group: "professional" | "kids"; src: string };
 
 const PRODUCT_BACKGROUND_PRESETS: ProductBackgroundPreset[] = [
+  { id: "ocean", label: "Acuario / Mar", group: "professional", src: "/product-backgrounds/ocean.svg" },
   { id: "black-matte", label: "Negro mate", group: "professional", src: "/product-backgrounds/black-matte.svg" },
   { id: "charcoal", label: "Gris carbón", group: "professional", src: "/product-backgrounds/charcoal.svg" },
   { id: "studio", label: "Gris estudio", group: "professional", src: "/product-backgrounds/studio.svg" },
