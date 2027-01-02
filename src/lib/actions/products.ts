@@ -14,6 +14,7 @@ const ProductSchema = z.object({
   basePrice: z.number().finite().positive(),
   discountPrice: z.number().finite().positive().nullable().optional(),
   imageUrl: z.string().trim().url().max(1000).optional().or(z.literal("")),
+  cardBackgroundUrl: z.string().trim().max(1000).refine((value) => value === "" || /^\/product-backgrounds\/[a-z0-9-]+\.svg$/i.test(value) || /^https?:\/\/[a-z0-9.-]+(?::\d+)?(?:\/|$)/i.test(value)).optional(),
   galleryUrls: z.array(z.string().trim().url().max(1000)).max(5).optional(),
   model3dUrl: z.string().trim().url().max(1000).optional().or(z.literal("")),
   storeId: z.string().trim().min(1).max(128).optional(),
@@ -90,6 +91,7 @@ export async function createProduct(data: unknown) {
     basePrice: input.basePrice,
     discountPrice,
     imageUrl: input.imageUrl || null,
+    cardBackgroundUrl: input.cardBackgroundUrl || null,
     galleryUrls: input.galleryUrls ?? [],
     model3dUrl: input.model3dUrl || null,
     variants: {
@@ -145,6 +147,7 @@ const UpdateProductSchema = z.object({
   basePrice: z.number().finite().positive(),
   discountPrice: z.number().finite().positive().nullable(),
   imageUrl: z.string().trim().url().max(1000).nullable(),
+  cardBackgroundUrl: z.string().trim().max(1000).refine((value) => value === "" || /^\/product-backgrounds\/[a-z0-9-]+\.svg$/i.test(value) || /^https?:\/\/[a-z0-9.-]+(?::\d+)?(?:\/|$)/i.test(value)).optional(),
 });
 
 export async function updateProduct(data: unknown) {
@@ -179,6 +182,7 @@ export async function updateProduct(data: unknown) {
         discountPrice: input.discountPrice,
         price: input.discountPrice ?? input.basePrice,
         imageUrl: input.imageUrl,
+        ...(input.cardBackgroundUrl !== undefined ? { cardBackgroundUrl: input.cardBackgroundUrl || null } : {}),
       },
       select: { id: true, name: true },
     });

@@ -209,10 +209,11 @@ export const ProductCard: React.FC<Props> = ({
   return (
     <article
       ref={cardRef}
-      className="group relative flex min-w-0 flex-col overflow-hidden rounded-[1.5rem] border border-slate-800 bg-[#0e1525] text-slate-100 shadow-[0_16px_42px_rgba(0,0,0,0.28)] transition duration-300 hover:-translate-y-1 hover:border-slate-700 hover:shadow-[0_24px_55px_rgba(0,0,0,0.4)]"
+      className="group relative flex min-w-0 flex-col overflow-hidden rounded-[1.5rem] border border-slate-800 bg-[#0e1525] bg-cover bg-center text-slate-100 shadow-[0_16px_42px_rgba(0,0,0,0.28)] transition duration-300 hover:-translate-y-1 hover:border-slate-700 hover:shadow-[0_24px_55px_rgba(0,0,0,0.4)]"
+      style={product.cardBackgroundUrl ? { backgroundImage: `url("${product.cardBackgroundUrl}")` } : undefined}
     >
       {/* Clean Professional Product Stage */}
-      <div className="relative aspect-square w-full overflow-hidden bg-[#090e1a] p-6 flex items-center justify-center">
+      <div className="relative aspect-square w-full overflow-hidden bg-transparent p-6 flex items-center justify-center">
         {/* Product badges */}
         <div className="pointer-events-none absolute left-3 top-3 z-20 flex flex-wrap gap-1.5">
           {isDemo && (
