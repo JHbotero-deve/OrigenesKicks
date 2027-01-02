@@ -70,7 +70,6 @@ export default async function OrdersPage() {
       <div className="space-y-4">
         {orders.map((order) => {
           const isPending = order.status === "RECIBIDO";
-          const storePhone = order.store?.phone?.replace(/\D/g, "");
           const isWompiPending = order.paymentMethod === "WOMPI" && order.paymentStatus !== "APPROVED";
           const envio = order.envio;
           const shippingAddress = envio && envio.address && envio.city && envio.phone
@@ -84,7 +83,8 @@ export default async function OrdersPage() {
           const whatsappLink = buildOrderWhatsAppMessage({
             trackingCode: order.trackingCode || order.id.slice(0, 8).toUpperCase(),
             customerName: order.customerName || order.client.name || "Cliente",
-            customerPhone: order.envio?.phone ? String(order.envio.phone) : undefined,
+            customerPhone: String(order.customerPhone || order.envio?.phone || ""),
+            storeName: order.store?.name || "la tienda",
             items: order.items.map((i) => ({
               name: i.variant.product.name,
               size: i.variant.size ?? undefined,
@@ -95,7 +95,6 @@ export default async function OrdersPage() {
             totalAmount: Number(order.totalAmount),
             paymentMethod: order.paymentMethod || "TRANSFERENCIA",
             shippingAddress,
-            storePhone: order.store?.phone ? String(order.store.phone) : undefined,
           });
 
           return (
@@ -132,9 +131,9 @@ export default async function OrdersPage() {
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-2">
-                  {!isStaff && isPending && storePhone && (
+                  {canApprovePayments && whatsappLink && (
                     <a href={whatsappLink} target="_blank" rel="noopener noreferrer">
-                      <Button className="w-full bg-emerald-500 py-3.5 text-xs font-black uppercase text-slate-950 hover:bg-emerald-400">Enviar verificación de datos y pedido</Button>
+                      <Button className="w-full bg-emerald-500 py-3.5 text-xs font-black uppercase text-slate-950 hover:bg-emerald-400">Enviar confirmación al cliente por WhatsApp</Button>
                     </a>
                   )}
 

@@ -61,6 +61,57 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 
 /* Custom Scrollbar */
+.storefront-theme {
+  background-color: var(--store-background);
+  color: var(--store-text);
+}
+
+.storefront-theme .storefront-surface {
+  background-color: var(--store-surface);
+}
+
+.storefront-theme .storefront-accent {
+  color: var(--store-primary);
+}
+
+.storefront-theme [class~="bg-[#10151d]"],
+.storefront-theme [class~="bg-[#0e1525]/95"],
+.storefront-theme [class~="bg-[#0e1525]"],
+.storefront-theme [class~="bg-[#131d33]"],
+.storefront-theme [class~="bg-[#0d1424]/80"],
+.storefront-theme [class~="bg-[#0d1424]/90"] {
+  background-color: var(--store-surface) !important;
+}
+
+.storefront-theme [class~="text-white"],
+.storefront-theme [class~="text-slate-100"] {
+  color: var(--store-text) !important;
+}
+
+.storefront-theme [class~="text-slate-300"],
+.storefront-theme [class~="text-slate-400"] {
+  color: color-mix(in srgb, var(--store-text) 72%, transparent) !important;
+}
+
+.storefront-theme [class~="text-[#cca758]"] {
+  color: var(--store-primary) !important;
+}
+
+.storefront-theme [class~="bg-[#cca758]"] {
+  background-color: var(--store-primary) !important;
+}
+
+.storefront-theme [class~="border-[#cca758]"] {
+  border-color: var(--store-primary) !important;
+}
+
+.storefront-theme [class~="border-slate-800"],
+.storefront-theme [class~="border-slate-700"] {
+  border-color: color-mix(in srgb, var(--store-text) 16%, transparent) !important;
+}
+
+
+
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;

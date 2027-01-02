@@ -5,7 +5,7 @@ import { useCartStore } from "@/stores/useCartStore";
 import { Button } from "@/components/ui/Button";
 import { createOrder } from "@/lib/actions";
 import { useAuth } from "@/contexts/AuthContext";
-import { ShoppingBag, Trash2, X, CheckCircle2, ShieldCheck, MapPin, CreditCard, Truck, ArrowRight, MessageCircle } from "lucide-react";
+import { ShoppingBag, Trash2, X, CheckCircle2, ShieldCheck, MapPin, CreditCard, Truck, ArrowRight } from "lucide-react";
 import { PublicImage } from "@/components/ui/PublicImage";
 
 export const CartDrawer: React.FC = () => {
@@ -24,7 +24,6 @@ export const CartDrawer: React.FC = () => {
   const [customerName, setCustomerName] = React.useState("");
   const [customerEmail, setCustomerEmail] = React.useState("");
   const [lastTrackingCode, setLastTrackingCode] = React.useState("");
-  const [lastWhatsAppLink, setLastWhatsAppLink] = React.useState("");
   const [error, setError] = React.useState("");
   const [success, setSuccess] = React.useState("");
 
@@ -85,7 +84,6 @@ export const CartDrawer: React.FC = () => {
 
       if (res.success) {
         setLastTrackingCode(res.trackingCode ?? "");
-        setLastWhatsAppLink(res.whatsappLink ?? "");
 
         if (paymentMethod === "WOMPI") {
           if (!res.checkoutUrl) {
@@ -221,19 +219,9 @@ export const CartDrawer: React.FC = () => {
                   <p className="text-[10px] font-black uppercase tracking-widest text-emerald-700">Pedido Creado con Éxito</p>
                   <p className="text-2xl font-black tracking-widest text-slate-950">{lastTrackingCode}</p>
                   <p className="text-xs font-medium text-emerald-950 leading-relaxed">
-                    Tu reserva de 24h quedó registrada. Envía los detalles directamente a nuestro WhatsApp para agilizar la entrega.
+                    Tu reserva de 24h quedó registrada. La tienda revisará tu pedido y se pondrá en contacto contigo para confirmar los detalles.
                   </p>
                   <div className="pt-2 flex flex-col sm:flex-row gap-2 justify-center">
-                    {lastWhatsAppLink && (
-                      <a
-                        href={lastWhatsAppLink}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-xs font-black uppercase text-white hover:bg-emerald-700 shadow-md"
-                      >
-                        <MessageCircle size={16} /> Enviar verificación y pedido
-                      </a>
-                    )}
                     <a
                       href="/posventa"
                       className="inline-flex items-center justify-center rounded-xl bg-slate-950 px-5 py-3 text-xs font-black uppercase text-[#cca758] hover:bg-slate-800"

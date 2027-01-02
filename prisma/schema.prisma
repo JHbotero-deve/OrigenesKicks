@@ -63,6 +63,7 @@ model Store {
   brandTagline      String?        @map("brand_tagline")
   brandColor        String?        @map("brand_color")
   brandLogoUrl      String?        @map("brand_logo_url")
+  storefrontSettings Json?         @map("storefront_settings")
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
   dailyClosings     DailyClosing[]

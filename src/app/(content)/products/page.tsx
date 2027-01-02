@@ -7,6 +7,7 @@ import prisma from "@/lib/db";
 import { releaseExpiredReservationsSafe } from "@/lib/reservations";
 import type { Product, ProductStore, Variant } from "@/types/product";
 import { getDemoProducts } from "@/lib/demo-products";
+import { getStorefrontStyle } from "@/lib/storefront-theme";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +38,7 @@ export default async function ProductsPage() {
         }),
         prisma.store.findMany({
           where: { active: true },
+          orderBy: { createdAt: "asc" },
         }),
       ]),
       timeoutPromise,
@@ -91,9 +93,10 @@ export default async function ProductsPage() {
       }));
 
   const specialProducts = allProducts.filter((product) => product.isSpecial);
+  const storefrontSettings = stores[0]?.storefrontSettings ?? null;
 
   return (
-    <div className="w-full px-2 sm:px-4 lg:px-6 space-y-10 pb-16">
+    <div className="storefront-theme min-h-screen w-full px-2 sm:px-4 lg:px-6 space-y-10 pb-16" style={getStorefrontStyle(storefrontSettings)}>
       <PromoBanner />
 
       {specialProducts.length > 0 && (
@@ -101,16 +104,16 @@ export default async function ProductsPage() {
       )}
 
       <section>
-        <div className="mb-6 flex flex-col gap-2 border-b border-slate-800/80 pb-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="mb-6 flex flex-col gap-2 border-b pb-4 sm:flex-row sm:items-end sm:justify-between" style={{ borderColor: "var(--store-primary)" }}>
           <div>
-            <span className="inline-block rounded-full border border-cyan-400/30 bg-cyan-500/10 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-cyan-300">
+            <span className="inline-block rounded-full border px-3 py-1 text-[10px] font-black uppercase tracking-wider" style={{ borderColor: "var(--store-primary)", color: "var(--store-primary)" }}>
               Medellín · Vitrina directa
             </span>
             <h2 className="mt-2 font-['Space_Grotesk'] text-2xl font-black uppercase tracking-tight text-white sm:text-3xl">
               Catálogo completo
             </h2>
           </div>
-          <p className="max-w-md text-xs font-medium text-slate-300 sm:text-sm">
+          <p className="max-w-md text-xs font-medium sm:text-sm" style={{ color: "var(--store-text)" }}>
             Explora las fotografías de cada modelo, elige color y talla y arma tu pedido en un solo lugar.
           </p>
         </div>

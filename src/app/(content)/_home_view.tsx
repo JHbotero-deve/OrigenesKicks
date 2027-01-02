@@ -10,6 +10,7 @@ import { releaseExpiredReservationsSafe } from "@/lib/reservations";
 import { isProductGlbUrl } from "@/lib/product-media";
 import type { Product, ProductStore, Variant } from "@/types/product";
 import { getDemoProducts } from "@/lib/demo-products";
+import { getStorefrontStyle } from "@/lib/storefront-theme";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +41,7 @@ export default async function HomeContent() {
         }),
         prisma.store.findMany({
           where: { active: true },
+          orderBy: { createdAt: "asc" },
         }),
       ]),
       timeoutPromise,
@@ -114,9 +116,10 @@ export default async function HomeContent() {
         Number(product.discountPrice) > 0 &&
         Number(product.discountPrice) < Number(product.basePrice)),
   );
+  const storefrontSettings = stores[0]?.storefrontSettings ?? null;
 
   return (
-    <div className="w-full space-y-8 px-2 pb-16 sm:space-y-10 sm:px-4 lg:px-6">
+    <div className="storefront-theme min-h-screen w-full space-y-8 px-2 pb-16 sm:space-y-10 sm:px-4 lg:px-6" style={getStorefrontStyle(storefrontSettings)}>
       {showcaseProducts.length > 0 && <ShoeShowcase3D products={showcaseProducts} />}
       <PromoBanner />
 
@@ -127,14 +130,14 @@ export default async function HomeContent() {
       <section>
         <div className="mb-6 flex flex-col gap-2 border-b border-slate-800/80 pb-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <span className="inline-block rounded-full border border-[#cca758]/30 bg-[#cca758]/10 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#cca758]">
+            <span className="inline-block rounded-full border px-3 py-1 text-[10px] font-black uppercase tracking-wider" style={{ borderColor: "var(--store-primary)", color: "var(--store-primary)", backgroundColor: "color-mix(in srgb, var(--store-primary) 12%, transparent)" }}>
               Catálogo en vivo
             </span>
             <h2 className="mt-2 font-['Space_Grotesk'] text-2xl font-black uppercase tracking-tight text-white sm:text-3xl">
               Elige tus próximos Kicks
             </h2>
           </div>
-          <p className="max-w-md text-xs font-medium text-slate-300 sm:text-sm">
+          <p className="max-w-md text-xs font-medium sm:text-sm" style={{ color: "var(--store-text)" }}>
             Explora las fotografías de cada modelo, elige tu talla y compra con envío directo.
           </p>
         </div>
