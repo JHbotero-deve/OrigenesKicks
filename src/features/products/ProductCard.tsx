@@ -209,10 +209,10 @@ export const ProductCard: React.FC<Props> = ({
   return (
     <article
       ref={cardRef}
-      className="group relative flex min-w-0 flex-col overflow-hidden rounded-[1.5rem] border border-white/10 bg-transparent text-slate-100 shadow-[0_16px_42px_rgba(0,0,0,0.28)] transition duration-300 hover:-translate-y-1 hover:border-white/20 hover:shadow-[0_24px_55px_rgba(0,0,0,0.4)]"
+      className="group relative flex min-w-0 flex-col overflow-hidden rounded-[1.5rem] border border-slate-800 bg-[#0e1525] text-slate-100 shadow-[0_16px_42px_rgba(0,0,0,0.28)] transition duration-300 hover:-translate-y-1 hover:border-slate-700 hover:shadow-[0_24px_55px_rgba(0,0,0,0.4)]"
     >
-      {/* Clean product photography stage */}
-      <div className="relative aspect-square w-full overflow-hidden bg-transparent">
+      {/* Clean Professional Product Stage */}
+      <div className="relative aspect-square w-full overflow-hidden bg-[#090e1a] p-6 flex items-center justify-center">
         {/* Product badges */}
         <div className="pointer-events-none absolute left-3 top-3 z-20 flex flex-wrap gap-1.5">
           {isDemo && (
@@ -279,19 +279,16 @@ export const ProductCard: React.FC<Props> = ({
             className="!h-full !min-h-0"
           />
         ) : (
-          <div className="relative flex h-full w-full items-center justify-center overflow-hidden">
-            <TransparentProductImage
-              src={product.imageUrl || "/placeholder-shoe.svg"}
-              alt={product.name}
-              className="h-full w-full object-contain p-7 drop-shadow-[0_18px_22px_rgba(0,0,0,0.12)] pointer-events-none"
-            />
-          </div>
+          <TransparentProductImage
+            src={product.imageUrl || "/placeholder-shoe.svg"}
+            alt={product.name}
+            className="h-full w-full object-contain drop-shadow-[0_18px_25px_rgba(0,0,0,0.35)] transition-transform duration-300 group-hover:scale-105 pointer-events-none"
+          />
         )}
-
       </div>
 
-      {/* Card Body with tight, clean spacing */}
-      <div className="flex flex-1 flex-col p-3 sm:p-4">
+      {/* Card Body */}
+      <div className="flex flex-1 flex-col p-4 sm:p-5">
         {localPreviewNote && (
           <p className="mb-2 rounded-lg border border-amber-400/40 bg-amber-500/15 px-2.5 py-1 text-[10px] font-bold text-amber-200">
             {localPreviewNote}
@@ -339,10 +336,10 @@ export const ProductCard: React.FC<Props> = ({
                   key={color}
                   type="button"
                   onClick={() => handleSelectColor(color)}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-bold transition-all duration-150 hover:scale-105 active:scale-95 ${
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-bold backdrop-blur-md transition-all duration-150 hover:scale-105 active:scale-95 ${
                     active
-                      ? "border-[#cca758] bg-[#cca758]/15 text-white"
-                      : "border-white/10 bg-white/5 text-slate-300 hover:border-white/30"
+                      ? "border-[#cca758] bg-[#cca758]/20 text-white"
+                      : "border-white/15 bg-slate-950/60 text-slate-300 hover:border-white/30"
                   } ${!colorHasStock ? "opacity-45" : ""}`}
                 >
                   <span
@@ -356,11 +353,11 @@ export const ProductCard: React.FC<Props> = ({
           </div>
         )}
 
-        {/* Size Pills */}
-        {sizes.length > 0 && (
+        {/* Size Pills - Only for footwear with shoe sizes */}
+        {sizes.some((s) => /^(3[5-9]|4[0-8])$/.test(s)) && (
           <div className="mt-2.5">
             <div className="mb-1 flex items-center justify-between text-[10px]">
-              <span className="font-bold uppercase tracking-wider text-slate-400">Talla</span>
+              <span className="font-bold uppercase tracking-wider text-slate-300">Talla</span>
               {selectedVariant && (
                 <span className={`font-bold ${selectedVariant.stock > 0 ? "text-emerald-300" : "text-rose-400"}`}>
                   {selectedVariant.stock > 0 ? `${selectedVariant.stock} disp.` : "Agotado"}
@@ -369,6 +366,7 @@ export const ProductCard: React.FC<Props> = ({
             </div>
             <div className="flex flex-wrap gap-1.5">
               {sizes.map((size) => {
+                if (!/^(3[5-9]|4[0-8])$/.test(size)) return null;
                 const varItem = colorVariants.find((v) => v.size === size);
                 const isAvailable = Boolean(varItem && varItem.stock > 0);
                 const active = effectiveSize === size;
@@ -381,12 +379,12 @@ export const ProductCard: React.FC<Props> = ({
                       setSelectedSize(size);
                       setCartError(null);
                     }}
-                    className={`h-8 min-w-[2rem] rounded-lg border px-1.5 text-xs font-black transition-all duration-150 hover:scale-105 active:scale-90 disabled:cursor-not-allowed disabled:opacity-25 ${
+                    className={`h-8 min-w-[2rem] rounded-lg border px-1.5 text-xs font-black backdrop-blur-md transition-all duration-150 hover:scale-105 active:scale-90 disabled:cursor-not-allowed disabled:opacity-25 ${
                       active
                         ? "border-[#cca758] bg-[#cca758] text-slate-950 shadow-[0_0_12px_rgba(182,242,58,0.35)]"
                         : isAvailable
-                          ? "border-white/10 bg-white/5 text-slate-200 hover:border-cyan-400/50"
-                          : "border-white/5 bg-white/5 text-slate-500 line-through"
+                          ? "border-white/20 bg-slate-950/75 text-slate-200 hover:border-cyan-400/50"
+                          : "border-white/10 bg-slate-950/40 text-slate-500 line-through"
                     }`}
                   >
                     {size}
@@ -398,13 +396,13 @@ export const ProductCard: React.FC<Props> = ({
         )}
 
         {variants.length === 0 && (
-          <p className="mt-2.5 rounded-lg border border-amber-400/30 bg-amber-500/10 px-2.5 py-1.5 text-[10px] font-semibold text-amber-200">
+          <p className="mt-2.5 rounded-lg border border-amber-400/30 bg-amber-500/10 px-2.5 py-1.5 text-[10px] font-semibold text-amber-200 backdrop-blur-md">
             Agrega al menos una talla y color.
           </p>
         )}
 
         {cartError && (
-          <p role="alert" className="mt-2 rounded-lg bg-rose-500/15 px-2.5 py-1.5 text-[10px] font-semibold text-rose-300">
+          <p role="alert" className="mt-2 rounded-lg bg-rose-500/15 px-2.5 py-1.5 text-[10px] font-semibold text-rose-300 backdrop-blur-md">
             {cartError}
           </p>
         )}
@@ -412,7 +410,7 @@ export const ProductCard: React.FC<Props> = ({
         {/* CTA Footer */}
         <div className="mt-auto flex items-center gap-2 pt-3">
           {added ? (
-            <div className="flex-1 rounded-xl border border-[#cca758]/50 bg-[#cca758]/20 py-2.5 text-center text-xs font-black uppercase text-[#cca758]">
+            <div className="flex-1 rounded-xl border border-[#cca758]/50 bg-[#cca758]/20 py-2.5 text-center text-xs font-black uppercase text-[#cca758] backdrop-blur-md">
               {previewMode ? "¡Así se añade!" : "¡En el carrito!"}
             </div>
           ) : (
@@ -420,7 +418,7 @@ export const ProductCard: React.FC<Props> = ({
               type="button"
               disabled={!previewMode && (!selectedVariant || selectedVariant.stock <= 0 || totalStock <= 0)}
               onClick={handleAdd}
-              className="flex-1 rounded-xl bg-[#cca758] px-2 py-2.5 text-[10px] font-black uppercase text-[#10140b] transition-all duration-150 hover:bg-[#c8ff50] hover:scale-[1.02] active:scale-95 disabled:opacity-40 sm:px-4 sm:text-xs sm:tracking-wide"
+              className="flex-1 rounded-xl bg-[#cca758] px-2 py-2.5 text-[10px] font-black uppercase text-[#10140b] transition-all duration-150 hover:bg-[#c8ff50] hover:scale-[1.02] active:scale-95 disabled:opacity-40 sm:px-4 sm:text-xs sm:tracking-wide shadow-lg"
             >
               <ShoppingBag size={14} className="mr-1.5 shrink-0" />
               {previewMode
@@ -435,7 +433,7 @@ export const ProductCard: React.FC<Props> = ({
             <Link
               href={`/products/${product.id}`}
               aria-label={`Ver detalles de ${product.name}`}
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-slate-200 transition-all duration-150 hover:scale-105 active:scale-90 hover:border-[#cca758] hover:text-[#cca758]"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-slate-950/75 text-slate-200 backdrop-blur-md transition-all duration-150 hover:scale-105 active:scale-90 hover:border-[#cca758] hover:text-[#cca758]"
               title="Ver ficha completa"
             >
               <ArrowUpRight size={16} />

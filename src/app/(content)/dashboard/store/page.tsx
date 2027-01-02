@@ -6,6 +6,7 @@ import OrderCard from "./OrderCard";
 import ClosingSection from "./ClosingSection";
 import StoreControls from "./StoreControls";
 import StoreSettingsCard from "./StoreSettingsCard";
+import CreateStoreCard from "./CreateStoreCard";
 
 export const dynamic = "force-dynamic";
 
@@ -80,6 +81,8 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
       )}
 
       {selectedStore && <StoreSettingsCard key={selectedStore.id} store={selectedStore} role={role} />}
+
+      <CreateStoreCard isOwner={isOwner} />
 
       <StoreControls storeId={storeId} role={role} />
 

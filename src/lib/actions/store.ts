@@ -76,3 +76,50 @@ export async function updateStoreSettings(data: {
     return { success: false, error: "No se pudo actualizar la configuración de la tienda." };
   }
 }
+
+export async function createStore(data: {
+  name: string;
+  phone: string;
+  address?: string;
+  city?: string;
+}): Promise<{ success: boolean; store?: { id: string; name: string }; error?: string }> {
+  try {
+    const auth = await requireAuthenticatedUser();
+    if (!auth.ok || !auth.dbUser || auth.dbUser.role !== "OWNER") {
+      return { success: false, error: "No autorizado. Solo el Propietario puede crear nuevas tiendas." };
+    }
+
+    const name = data.name?.trim();
+    const phone = data.phone?.trim();
+    const address = data.address?.trim() || null;
+    const city = data.city?.trim() || "Medellín";
+
+    if (!name || name.length < 2) {
+      return { success: false, error: "El nombre de la tienda es obligatorio (mínimo 2 caracteres)." };
+    }
+    if (!phone || phone.length < 7) {
+      return { success: false, error: "Ingresa un número de teléfono válido para la tienda." };
+    }
+
+    const store = await prisma.store.create({
+      data: {
+        name,
+        phone,
+        address,
+        city,
+        active: true,
+      },
+      select: { id: true, name: true },
+    });
+
+    revalidatePath("/dashboard/store");
+    revalidatePath("/dashboard");
+    revalidatePath("/");
+    revalidatePath("/products");
+
+    return { success: true, store };
+  } catch (error) {
+    console.error("[createStore] Error:", error);
+    return { success: false, error: "No se pudo crear la tienda. Verifica que el nombre no esté duplicado." };
+  }
+}

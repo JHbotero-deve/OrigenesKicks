@@ -48,14 +48,23 @@ export async function createProduct(data: unknown) {
   }
 
   const requestedStoreId = auth.dbUser.role === "OWNER" ? input.storeId : auth.dbUser.workStoreId;
-  if (!requestedStoreId) {
-    return { success: false, error: "Selecciona una tienda activa para asociar el inventario" };
+  let store = requestedStoreId ? await prisma.store.findFirst({ where: { id: requestedStoreId, active: true }, select: { id: true } }) : null;
+
+  if (!store) {
+    store = await prisma.store.findFirst({ where: { active: true }, select: { id: true } });
   }
-  const store = await prisma.store.findFirst({
-    where: { id: requestedStoreId, active: true },
-    select: { id: true },
-  });
-  if (!store) return { success: false, error: "No existe una tienda activa para asociar el producto" };
+  if (!store) {
+    store = await prisma.store.create({
+      data: {
+        name: "Orígenes Kicks Principal",
+        phone: "3000000000",
+        address: "Sede Principal",
+        city: "Medellín",
+        active: true,
+      },
+      select: { id: true },
+    });
+  }
 
   const variantSkus = input.variants.map((variant, index) =>
     `${input.sku || slug}-${variant.size}-${index + 1}`.toUpperCase().replace(/[^A-Z0-9-]/g, "-")
